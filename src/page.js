@@ -95,6 +95,7 @@ module.exports = function (K, cfg) {
     if (a === 'toggle') a = v.paused ? 'play' : 'pause';
     if (a === 'play') { p = v.play(); if (p && p.catch) p.catch(function () {}); }
     else if (a === 'pause') v.pause();
+    else if (a[0] === 'x') v.playbackRate = Number(a.slice(1));
     else if (a === 'mute') v.muted = !v.muted;
     else if (a === 'full') {
       if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
@@ -156,7 +157,7 @@ module.exports = function (K, cfg) {
     for (var i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime + 0.5 && v.buffered.end(i) > v.currentTime) ahead = v.buffered.end(i) - v.currentTime;
     var n = { f: q.totalVideoFrames, d: q.droppedVideoFrames, s: stalls, c: v.currentTime, t: Date.now(), v: v }, o = last && last.v === v ? last : null;
     last = n;
-    return { h: v.videoHeight, a: Math.round(ahead), d: o && n.f > o.f ? Math.round(100 * (n.d - o.d) / (n.f - o.f)) : 0, s: o ? n.s - o.s : 0, live: v.duration === Infinity, can: choice && !low };
+    return { h: v.videoHeight, a: Math.round(ahead), d: o && n.f > o.f ? Math.round(100 * (n.d - o.d) / (n.f - o.f)) : 0, s: o ? n.s - o.s : 0, live: v.duration === Infinity, can: choice && !low, lv: levels };
   }
   var said = false;
   var check = function () {
@@ -174,15 +175,21 @@ module.exports = function (K, cfg) {
   // --- Kalite: otomatikte 1080p ile başlar, donma sürerse 720p'ye iner ---
   var store = null, low = false, choice = false;
   try { store = window.sessionStorage; low = store.getItem('tv720') === '1'; } catch (e) {}
-  if (cfg.q !== '1080') {
-    var limit = cfg.q === '720' || low ? 720 : 1080;
+  // Elle seçilince yalnızca o kalite bırakılır.
+  var levels = [], auto = cfg.q === 'auto';
+  if (cfg.q) {
+    var limit = auto ? (low ? 720 : 1080) : Number(cfg.q), exact = !auto;
     var trim = function (s) {
       if (typeof s !== 'string' || s.slice(0, 7) !== '#EXTM3U' || s.indexOf('#EXT-X-STREAM-INF') < 0) return s;
-      var L = s.split('\n'), keep = [], cut = 0, ok = 0, hi = 0, lo = 0;
+      var L = s.split('\n'), keep = [], cut = 0, ok = 0, hi = 0, lo = 0, hs = [];
+      s.replace(/#EXT-X-STREAM-INF[^\n]*RESOLUTION=\d+x(\d+)/g, function (a, h) { if (hs.indexOf(+h) < 0) hs.push(+h); return a; });
+      hs.sort(function (a, b) { return b - a; });
+      if (hs.length > 1) levels = hs;
+      var best = hs.filter(function (h) { return h <= limit; })[0] || hs[hs.length - 1];
       for (var i = 0; i < L.length; i++) {
         var inf = L[i].indexOf('#EXT-X-STREAM-INF') === 0, m = inf && /RESOLUTION=\d+x(\d+)/.exec(L[i]);
         if (m) { if (Number(m[1]) > 720) hi++; else lo++; }
-        if (m && Number(m[1]) > limit) { cut++; i++; while (i < L.length && (!L[i].trim() || L[i][0] === '#')) i++; continue; }
+        if (m && (exact ? Number(m[1]) !== best : Number(m[1]) > limit)) { cut++; i++; while (i < L.length && (!L[i].trim() || L[i][0] === '#')) i++; continue; }
         if (inf) ok++;
         keep.push(L[i]);
       }
@@ -198,15 +205,17 @@ module.exports = function (K, cfg) {
   }
 
   // 720p'ye geçiş: videonun olduğu çerçeve yenilenir, kaldığı yerden sürer.
-  api.lower = function () {
-    if (!last || !last.v || !store || low || !choice) return false;
+  api.lower = function () { return !low && choice && swap(true); };
+  api.quality = function () { return levels.length > 1 && swap(false); };
+  function swap(down) {
+    if (!last || !last.v || !store) return false;
     try {
-      store.setItem('tv720', '1');
+      if (down) store.setItem('tv720', '1'); else store.removeItem('tv720');
       if (last.v.duration !== Infinity) store.setItem('tvyer', JSON.stringify({ c: last.v.currentTime, d: last.v.duration, u: location.href }));
     } catch (e) { return false; }
     setTimeout(function () { location.reload(); }, 50);
     return true;
-  };
+  }
   var back = null;
   try { back = JSON.parse(store.getItem('tvyer')); store.removeItem('tvyer'); } catch (e) {}
   if (back && back.u === location.href) {
