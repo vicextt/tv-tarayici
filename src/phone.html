@@ -76,7 +76,7 @@ body.nocast #scr,body.nocast #pk{display:none}
 <form id="bf"><input id="b" placeholder="Engellenecek alan adı" autocapitalize="off" autocomplete="off"><button class="ac">Ekle</button></form><div id="blk"></div>
 <h2>Görünüm</h2><div class="zo"><span>TV'de sayfa boyutu</span><div><button id="zm" aria-label="Küçült">−</button><b id="zv"></b><button id="zp" aria-label="Büyüt">+</button></div></div>
 <button class="sw" role="switch" id="cs"><span>TV ekranını telefonda göster<small>TV yavaşlarsa kapatın</small></span><i></i></button>
-<h2>Sorun giderme</h2><button class="sw" role="switch" data-c="alt" id="s3"><span>Diğer tıklama yöntemi<small>Dokunmak işe yaramıyorsa açın</small></span><i></i></button><p id="dg" style="font-size:13px;color:var(--mu);margin:14px 0 0"></p></div></dialog>
+<h2>Sorun giderme</h2><button class="sw" role="switch" data-c="alt" id="s3"><span>Diğer tıklama yöntemi<small>Dokunmak işe yaramıyorsa açın</small></span><i></i></button><button class="sw" data-c="update"><span>Güncelleme<small id="us"></small></span><b class="sm" id="ub2"></b></button><p id="dg" style="font-size:13px;color:var(--mu);margin:14px 0 0"></p></div></dialog>
 
 <dialog id="ps"><div class="in"><div class="hd"><h1>Oynatıcı ayarları</h1><button class="sm" data-x>Kapat</button></div>
 <h2>Kalite</h2><div id="ql" role="radiogroup" aria-label="Kalite"></div><p id="qt"></p>
@@ -88,7 +88,7 @@ body.nocast #scr,body.nocast #pk{display:none}
 <script>
 const $ = i => document.getElementById(i), all = q => document.querySelectorAll(q);
 const get = k => { try { return localStorage[k] || ''; } catch (e) { return ''; } }, put = (k, v) => { try { localStorage[k] = v; } catch (e) {} };
-let frames = 0, code = location.hash.slice(1) || get('code'), s = null, w = null, tt, denied = false, tapped = 0, picking = false, show = get('cast') !== '0', edit = false;
+let ver = '', frames = 0, code = location.hash.slice(1) || get('code'), s = null, w = null, tt, denied = false, tapped = 0, picking = false, show = get('cast') !== '0', edit = false;
 put('code', code); const keep = () => { try { history.replaceState(null, '', code ? '/#' + code : '/'); } catch (e) {} }; keep();
 const send = o => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
 function toast(t) { $('toast').textContent = t; $('toast').style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => $('toast').style.display = 'none', 3200); }
@@ -108,7 +108,7 @@ function open() {
     if (m.nocast) { setShow(false, true); toast('Bu TV ekran görüntüsü vermiyor, dokunmatik alanı kullanın'); }
     if (m.toast) toast(m.toast);
     if (m.state) {
-      const p = s || {}; s = m.state; gate(false); draw();
+      const p = s || {}; s = m.state; if (ver && ver !== s.ver) { try { sessionStorage.yeni = s.ver; } catch (e) {} return location.reload(); } ver = s.ver; gate(false); draw();
       if (first) { keep(); first = false; cast(); }
       if (s.playing && !p.playing) tab('play');
       if (s.typing && !p.typing) { tab('keys'); if (Date.now() - tapped < 2500) $('t').focus(); }
@@ -143,6 +143,7 @@ function draw() {
   $('ql').replaceChildren(...[0, ...lv].map(h => { const b = el('button', 'op'), t = el('span', '', h ? h + 'p' : 'Otomatik'); if (!h) t.append(el('small', '', '1080p ile başlar, donma sürerse 720p\'ye geçer')); b.append(t); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', h === pickd); b.onclick = () => { send({ c: 'q', v: h ? String(h) : 'auto' }); $('ps').close(); }; return b; }));
   $('qt').textContent = s.levels.length > 1 ? 'Bu videonun sunduğu kaliteler.' : 'Video başlayınca sitenin sunduğu kaliteler burada görünür. Bazı siteler buradan değiştirmeye izin vermez.';
   $('gl').textContent = s.q === 'auto' ? 'Otomatik' : pickd + 'p';
+  $('us').textContent = s.upd ? s.upd + ' hazır, ana sayfaya dönünce kendiliğinden kurulur' : 'Sürüm ' + s.ver + ', kendiliğinden güncellenir'; $('ub2').textContent = s.upd ? 'Şimdi kur' : 'Denetle';
   $('dg').textContent = 'Sürüm ' + s.ver + ' · ' + s.engine + ' · ekran: ' + (show ? s.way + ', ' + frames + ' kare, ' + ($('im').naturalWidth || 0) + '×' + ($('im').naturalHeight || 0) + ', parlaklık ' + bright : 'kapalı');
   $('pi').innerHTML = s.playing ? '<path d="M8 5v14M16 5v14" stroke-width="4"/>' : '<path d="M8 5l11 7-11 7z"/>';
   $('s1').setAttribute('aria-checked', s.ad); $('s2').setAttribute('aria-checked', on); $('s2').hidden = s.home || !s.ad; $('sd').textContent = site; $('s3').setAttribute('aria-checked', s.alt);
@@ -238,4 +239,5 @@ $('bar').onpointerdown = e => { $('bar').setPointerCapture(e.pointerId); by = e.
 $('bar').onpointermove = e => { if (by !== null) { sy += (e.clientY - by) * 5; by = e.clientY; } };
 $('bar').onpointerup = $('bar').onpointercancel = () => by = null;
 tab('touch'); setShow(show); open();
+try { if (sessionStorage.yeni) { toast('Güncellendi: ' + sessionStorage.yeni); delete sessionStorage.yeni; } } catch (e) {}
 </script></body></html>

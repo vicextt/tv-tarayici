@@ -20,6 +20,9 @@ Samsung TV (Tizen) için reklam engelleyicili, telefondan kontrol edilen tarayı
 2. `kullaniciadiniz/tv-tarayici` yazın.
 3. Listeden TV Tarayıcı'yı açın, ekrandaki QR kodu telefonla okutun. Telefon ve TV aynı ağda olmalı.
 
+## Güncelleme
+Tarayıcı açılışta ve 6 saatte bir bu depodaki `package.json` sürümüne bakar. Daha yenisi varsa ana sayfadayken kendiliğinden geçer. Yeni sürüm yayınlamak için sürüm numarasını artırıp `main` dalına gönderin.
+
 ## Sorun giderme
 - "Servis başlamadı": depo adını, deponun herkese açık olduğunu ve `service.js` dosyasının yüklendiğini kontrol edin.
 - "Tarayıcı kapısı bulunamadı": Host PC IP `127.0.0.1` olmalı.

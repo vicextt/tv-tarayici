@@ -7,6 +7,9 @@ var url = require('url');
 var crypto = require('crypto');
 var qrcode = require('qrcode-generator');
 var ws = require('./ws.js');
+var update = require('./update.js');
+var VER = require('../package.json').version;
+var REPO = 'vicextt/tv-tarayici';
 var pageScript = require('./page.js');
 var phoneHtml = require('./phone.html');
 var homeHtml = require('./home.html');
@@ -439,6 +442,7 @@ function run(m, who) {
   if (/^(tapat|pick)$/.test(m.c)) snap(700);
   switch (m.c) {
     case 'cast': who.wants = m.on === true; checkCast(); break;
+    case 'update': look(true); break;
     case 'dark': darker(); break;
     case 'q':
       if (!/^(auto|\d{3,4})$/.test(m.v)) break;
@@ -498,7 +502,7 @@ function send(o) { var s = JSON.stringify(o); phones.forEach(function (p) { p.se
 function state() {
   return { state: {
     on: !!conn, url: st.url === HOME ? '' : st.url, home: st.url === HOME, title: st.title, blocked: st.blocked, zoom: st.zoom, playing: playing, loading: st.loading, typing: st.typing,
-    ad: cfg.ad, siteOff: allowed(st.url), favs: cfg.favs, recent: cfg.recent, block: cfg.block, alt: cfg.altClick, q: cfg.q, levels: st.levels || [], health: st.health || null, ver: '1.6.0', engine: (/Chrome\/[\d.]+/.exec(engine) || ['?'])[0] + ' ' + ((/Tizen [\d.]+/.exec(engine) || [''])[0]), way: ['canlı', 'görüntü', 'görüntü 2'][way], net: netOn, hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
+    ad: cfg.ad, siteOff: allowed(st.url), favs: cfg.favs, recent: cfg.recent, block: cfg.block, alt: cfg.altClick, q: cfg.q, levels: st.levels || [], health: st.health || null, ver: VER, upd: upd ? upd.ver : '', engine: (/Chrome\/[\d.]+/.exec(engine) || ['?'])[0] + ' ' + ((/Tizen [\d.]+/.exec(engine) || [''])[0]), way: ['canlı', 'görüntü', 'görüntü 2'][way], net: netOn, hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
   } };
 }
 function push() { if (!pushT) pushT = setTimeout(function () { pushT = null; send(state()); }, 120); }
@@ -554,7 +558,7 @@ var server = http.createServer(function (req, res) {
   }
   out(404, 'text/plain', 'Bulunamadı');
 });
-var fails = {};
+var fails = {}, timers = [], socks = [], upd = null, gone = false;
 server.on('upgrade', function (req, sock, head) {
   sock.on('error', function () {});
   var ip = req.socket.remoteAddress, now = Date.now(), f = fails[ip];
@@ -578,6 +582,54 @@ server.on('upgrade', function (req, sock, head) {
   };
   c.onclose = function () { phones = phones.filter(function (p) { return p !== c; }); checkCast(); if (ok) setTimeout(paired, 4000); };
 });
-server.on('error', function (e) { console.log('Sunucu hatası: ' + e.message); });
+server.on('error', function (e) {
+  console.log('Sunucu hatası: ' + e.message);
+  if (e.code === 'EADDRINUSE' && !gone) setTimeout(function () { if (!gone) server.listen(PORT, '0.0.0.0'); }, 700);
+});
+
+// ---------- Güncelleme ----------
+function look(asked) {
+  if (upd) { if (asked) swap(); return; }
+  update.check(REPO, VER, function (e, u) {
+    if (gone) return;
+    if (e) { console.log('Güncelleme: ' + e.message); if (asked) send({ toast: 'Güncelleme denetlenemedi' }); return; }
+    if (!u) { if (asked) send({ toast: 'En güncel sürümü kullanıyorsunuz' }); return; }
+    upd = u; push();
+    if (asked) swap(); else swapIfIdle();
+  });
+}
+// Kullanımı bölmemek için yalnızca ana sayfadayken veya tarayıcı kapalıyken geçilir.
+function swapIfIdle() { if (upd && (!conn || (st.url === HOME && !st.typing))) swap(); }
+function swap() {
+  if (gone || !upd) return;
+  if (conn && st.url !== HOME) { cdp('Page.navigate', { url: HOME }); return setTimeout(swap, 1500); }
+  var u = upd, on = !!conn;
+  gone = true;
+  stopCast(); setPlaying(false); save();
+  timers.forEach(function (t) { clearInterval(t); clearTimeout(t); });
+  clearTimeout(saveT);
+  if (conn) { var w = conn; conn = null; w.onclose = function () {}; w.close(); }
+  server.close();
+  socks.slice().forEach(function (s) { s.destroy(); });
+  setTimeout(function () {
+    try { new Function('require', 'module', 'tvDevir', u.src)(require, { exports: {} }, on); console.log('Güncellendi: ' + u.ver); }
+    catch (e) {
+      // Yeni sürüm açılmadıysa eskisiyle sürdür.
+      console.log('Yeni sürüm açılamadı: ' + e.message);
+      gone = false; upd = null; active = on; server.listen(PORT, '0.0.0.0');
+      if (on) setTimeout(attach, 500);
+    }
+  }, 400);
+}
+server.on('connection', function (s) { socks.push(s); s.on('close', function () { socks.splice(socks.indexOf(s), 1); }); });
 server.listen(PORT, '0.0.0.0');
-setInterval(function () { phones.forEach(function (p) { p.ping(); }); }, 20000);
+timers.push(setInterval(function () { phones.forEach(function (p) { p.ping(); }); }, 20000));
+
+// Güncellemeden sonra açık olan ana sayfaya kendiliğinden yeniden bağlan.
+if (typeof tvDevir !== 'undefined' && tvDevir) {
+  tvDevir = null; active = true;
+  var tries = 0, re = setInterval(function () { if (conn || ++tries > 15) return clearInterval(re); active = true; attach(); }, 700);
+}
+timers.push(setTimeout(function () { look(false); }, 4000));
+timers.push(setInterval(function () { look(false); }, 6 * 3600 * 1000));
+timers.push(setInterval(swapIfIdle, 5000));
