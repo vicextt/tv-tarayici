@@ -16,6 +16,7 @@ svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:
 .ac{background:var(--ac);color:var(--on);font-weight:650}
 #top{padding:8px 12px;display:flex;gap:8px}
 #ub{flex:1;min-width:0;justify-content:flex-start;background:var(--s1);min-height:46px;border-radius:23px;padding:0 16px}#ub span{overflow:hidden;text-overflow:ellipsis}#ub svg{width:20px;color:var(--mu)}
+#pw{background:var(--s1);border-radius:23px;width:46px;min-height:46px;padding:0}#pw svg{width:20px}
 #sh{background:var(--s1);border-radius:23px;min-height:46px;padding:0 14px;color:var(--ac);font-weight:650;font-variant-numeric:tabular-nums}#sh.off{color:var(--mu)}#sh svg{width:20px}
 #scr{width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;touch-action:none;position:relative;flex:none;user-select:none;-webkit-user-select:none}
 #scr img{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;opacity:0}#scr.has img{opacity:1}#scr.has #hint{display:none}
@@ -31,7 +32,7 @@ svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:
 #pad,#bar{background:var(--s1);border-radius:20px;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mu);font-size:14px}#pad{flex:1}#bar{width:56px}#pad.d{background:var(--s2)}
 #play{flex-direction:column;justify-content:safe center;gap:16px}#play div{display:flex;align-items:center;justify-content:center;gap:12px}
 #play button{background:var(--s1);min-height:56px;min-width:68px;border-radius:18px}#play .big{width:84px;height:84px;border-radius:50%;background:var(--ac);color:var(--on)}.big svg{width:36px;height:36px;fill:currentColor}.op{width:100%;justify-content:space-between;padding:0;min-height:54px;border-radius:0;border-bottom:1px solid var(--s2);text-align:left;white-space:normal}.op small{display:block;color:var(--mu);font-size:13px}.op::after{content:"";flex:none;width:22px;height:22px;border-radius:50%;border:2px solid var(--s3)}.op[aria-checked=true]::after{border:7px solid var(--ac)}.op[aria-checked=true] span{font-weight:600}.op small{font-weight:400}
-#play .ph{justify-content:flex-end;margin-bottom:auto;gap:10px}#play .ph~div:last-child{margin-bottom:auto}#play #nx{align-self:stretch;min-height:52px;margin-bottom:auto;font-weight:600}#play:has(#nx:not([hidden])) .ph~div{margin-bottom:0!important}
+#play .ph{justify-content:flex-end;margin-bottom:auto;gap:10px}#play .ph~div:last-child{margin-bottom:auto}#play .vr{align-self:stretch;gap:8px;margin-bottom:auto}#play .ph~div:not(.vr){margin-bottom:0}.vol{flex:1;gap:0!important;background:var(--s1);border-radius:18px}#play .vol button{flex:1;min-width:44px;min-height:52px;background:none}#play #nx{flex:1.1;min-height:52px;font-weight:600;padding:0 8px}
 #play{overflow-y:auto}#play>*{flex:none}
 @media (max-height:720px) and (orientation:portrait){#scr{aspect-ratio:auto;height:25dvh}#play{gap:8px!important;padding-top:6px;padding-bottom:4px}#nav button{min-height:46px}#info{padding-top:4px;min-height:44px}#tabs{margin-top:4px}#play .big{width:64px!important;height:64px!important}#play button{min-height:46px!important}}
 #play #ge{flex:none;min-height:44px;min-width:0;border-radius:22px;font-size:14px;padding:0 14px;color:var(--tx)}#ge svg{width:20px;height:20px}
@@ -48,6 +49,7 @@ dialog{border:0;padding:0;color:var(--tx);background:var(--bg);width:100%;max-wi
 .sw{width:100%;justify-content:space-between;min-height:58px;padding:0;border-bottom:1px solid var(--s2);border-radius:0;white-space:normal;text-align:left}.sw small{display:block;color:var(--mu);font-size:13px}.sw i{flex:none;width:50px;height:30px;border-radius:15px;background:var(--s3);position:relative;transition:background .15s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}.sw[aria-checked=true] i{background:var(--ac)}.sw[aria-checked=true] i::after{transform:translateX(20px)}
 .zo{display:flex;align-items:center;justify-content:space-between;min-height:58px}.zo div{display:flex;align-items:center;background:var(--s2);border-radius:14px}.zo b{min-width:52px;text-align:center;font-weight:600}.zo button{font-size:22px;width:48px}
 .seg{display:flex;background:var(--s1);border-radius:14px;padding:4px}.seg button{flex:1;padding:0;border-radius:11px;color:var(--mu)}.seg button[aria-pressed=true]{background:var(--s3);color:var(--tx);font-weight:600}#qt,.nt{font-size:13px;color:var(--mu);margin:8px 0 0}
+.two{display:flex;gap:8px;margin-top:18px}.two button{flex:1;min-height:50px;background:var(--s2)}.two .ac{background:var(--ac)}
 #ask .in>div{display:flex;gap:8px;margin-top:18px}#ask button{flex:1;min-height:50px;background:var(--s2)}#ask .ac{background:var(--ac)}
 #toast{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));background:var(--tx);color:var(--on);padding:13px 16px;border-radius:14px;font-weight:600;display:none;z-index:9;text-align:center}
 #gate{position:fixed;inset:0;background:var(--bg);padding:20vh 24px 0;display:none;z-index:5}#gate p{color:var(--mu);margin:8px 0 20px}#gate form{display:flex;gap:8px}
@@ -56,13 +58,13 @@ body.nocast #scr,body.nocast #pk{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header id="top"><button id="ub" aria-label="Adres yazın veya arayın"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span id="ut">Adres yazın veya arayın</span></button>
-<button id="sh" aria-label="Reklam engelleme"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.400-1.500-7.500-4.900-7.500-9.500V6z"/></svg><span id="bl">0</span></button></header>
+<button id="pw" aria-label="TV'yi kapat"><svg viewBox="0 0 24 24"><path d="M12 3.500v8M7 6.500a8 8 0 1 0 10 0"/></svg></button><button id="sh" aria-label="Reklam engelleme"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.400-1.500-7.500-4.900-7.500-9.500V6z"/></svg><span id="bl">0</span></button></header>
 <div id="scr"><img id="im" alt="TV ekranı"><div id="hint">TV ekranı bekleniyor…</div><div id="dot"></div><button id="bg" aria-label="Ekranı büyüt"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="sn" hidden>Görüntüyü yenile</button></div>
 <div id="info"><span id="ti">Bağlanıyor…</span><button id="pk" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M9.500 5.600A10 10 0 0 1 12 5.300c5.500 0 9 6.700 9 6.700a16 16 0 0 1-2.800 3.600M6.200 7.700A16 16 0 0 0 3 12s3.500 6.700 9 6.700a9.500 9.500 0 0 0 4.200-1"/></svg>Reklam gizle</button></div>
 <div id="tabs" role="tablist"><button role="tab" data-t="touch">Dokunmatik</button><button role="tab" data-t="play">Oynatıcı</button><button role="tab" data-t="keys">Klavye</button></div>
 <div class="pn" id="touch"><div id="pad">Kaydırın: imleç<br>Dokunun: tıkla</div><div id="bar" aria-label="Sayfayı kaydır"><svg viewBox="0 0 24 24"><path d="M8 7l4-4 4 4M8 17l4 4 4-4M12 3v18"/></svg></div></div>
 <div class="pn" id="play" hidden><div class="ph"><p id="he" hidden></p><button id="ge" aria-label="Oynatıcı ayarları"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.200"/><path d="M12 2.800v2.700M12 18.500v2.700M2.800 12h2.700M18.500 12h2.700M5.500 5.500l1.900 1.900M16.600 16.600l1.900 1.900M18.500 5.500l-1.900 1.900M7.400 16.600l-1.900 1.900"/><circle cx="12" cy="12" r="6.500"/></svg><span id="gl"></span></button></div><div><button data-m="-10">−10 sn</button><button class="big" data-m="toggle" aria-label="Oynat veya duraklat"><svg viewBox="0 0 24 24" id="pi"><path d="M8 5l11 7-11 7z"/></svg></button><button data-m="10">+10 sn</button></div>
-<div><button data-m="-60">−1 dk</button><button class="lo" data-m="full"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Tam ekran</button><button data-m="mute" aria-label="Videonun sesini kapat veya aç" id="mu"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></svg></button><button data-m="60">+1 dk</button></div><button id="nx" data-c="next" hidden>Sonraki bölüm<svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM19 5v14"/></svg></button></div>
+<div><button data-m="-60">−1 dk</button><button class="lo" data-m="full"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Tam ekran</button><button data-m="60">+1 dk</button></div><div class="vr"><div class="vol" role="group" aria-label="TV sesi"><button data-v="down" aria-label="TV sesini kıs"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button data-v="mute" aria-label="TV sesini kapat veya aç"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/></svg></button><button data-v="up" aria-label="TV sesini aç"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div><button id="nx" data-c="next" hidden>Sonraki bölüm<svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM19 5v14"/></svg></button></div></div>
 <div class="pn" id="keys" hidden><form id="type"><input id="t" placeholder="TV'deki kutuya yazın" enterkeyhint="send" autocomplete="off"><button class="ac">Yaz</button></form><div><button data-k="Backspace">Sil</button><button data-k="Tab">Sonraki kutu</button><button data-k="Enter">Enter</button></div></div>
 <nav id="nav"><button data-c="back" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-c="fwd" aria-label="İleri"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button data-c="home" aria-label="Ana sayfa"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button><button data-c="reload" aria-label="Yenile"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></svg></button><button id="more" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button></nav>
 
@@ -80,12 +82,14 @@ body.nocast #scr,body.nocast #pk{display:none}
 <form id="bf"><input id="b" placeholder="Engellenecek alan adı" autocapitalize="off" autocomplete="off"><button class="ac">Ekle</button></form><div id="blk"></div>
 <h2>Görünüm</h2><div class="zo"><span>TV'de sayfa boyutu</span><div><button id="zm" aria-label="Küçült">−</button><b id="zv"></b><button id="zp" aria-label="Büyüt">+</button></div></div>
 <button class="sw" role="switch" id="cs"><span>TV ekranını telefonda göster<small>TV yavaşlarsa kapatın</small></span><i></i></button>
-<h2>Sorun giderme</h2><button class="sw" role="switch" data-c="alt" id="s3"><span>Diğer tıklama yöntemi<small>Dokunmak işe yaramıyorsa açın</small></span><i></i></button><button class="sw" data-c="update"><span>Güncelleme<small id="us"></small></span><b class="sm" id="ub2"></b></button><p id="dg" style="font-size:13px;color:var(--mu);margin:14px 0 0"></p></div></dialog>
+<h2>Sorun giderme</h2><button class="sw" data-c="rcpair"><span>Ses ve kapatma<small id="rs"></small></span><b class="sm" id="rb"></b></button><button class="sw" role="switch" data-c="alt" id="s3"><span>Diğer tıklama yöntemi<small>Dokunmak işe yaramıyorsa açın</small></span><i></i></button><button class="sw" data-c="update"><span>Güncelleme<small id="us"></small></span><b class="sm" id="ub2"></b></button><p id="dg" style="font-size:13px;color:var(--mu);margin:14px 0 0"></p></div></dialog>
 
 <dialog id="ps"><div class="in"><div class="hd"><h1>Oynatıcı ayarları</h1><button class="sm" data-x>Kapat</button></div>
 <h2>Kalite</h2><div id="ql" role="radiogroup" aria-label="Kalite"></div><p id="qt"></p>
-<h2>Uyku zamanlayıcısı</h2><div class="seg" id="sl"><button data-s="0">Kapalı</button><button data-s="30">30 dk</button><button data-s="60">60 dk</button><button data-s="90">90 dk</button><button data-s="end">Bitince</button></div><p class="nt" id="st"></p>
+<h2>Uyku zamanlayıcısı</h2><div class="seg" id="sl"><button data-s="0">Kapalı</button><button data-s="30">30 dk</button><button data-s="60">60 dk</button><button data-s="90">90 dk</button><button data-s="end">Bitince</button></div><p class="nt" id="st"></p><button class="sw" role="switch" data-c="sleepoff" id="so"><span>Süre dolunca TV'yi de kapat<small>Açınca TV bir kez izin sorar</small></span><i></i></button>
 <h2>Oynatma hızı</h2><div class="seg"><button data-r="0.75">0,75×</button><button data-r="1">1×</button><button data-r="1.25">1,25×</button><button data-r="1.5">1,5×</button><button data-r="2">2×</button></div></div></dialog>
+
+<dialog id="off"><div class="in"><h1>TV kapatılsın mı?</h1><div class="two"><button data-x>Vazgeç</button><button class="ac" id="ok">Kapat</button></div></div></dialog>
 
 <dialog id="ask"><div class="in"><h1 id="as"></h1><p id="aq"></p><div><button id="no">Hayır</button><button id="yes" class="ac">Evet</button></div></div></dialog>
 <div id="gate"><h1>Kodu girin</h1><p>Kod şimdi TV ekranının köşesinde görünüyor. Film açıksa kapatmanız gerekmez.</p><form id="gf"><input id="g" autocapitalize="off" autocomplete="off" autocorrect="off"><button class="ac">Bağlan</button></form></div>
@@ -149,8 +153,11 @@ function draw() {
   $('qt').textContent = s.levels.length > 1 ? 'Bu videonun sunduğu kaliteler.' : 'Video başlayınca sitenin sunduğu kaliteler burada görünür. Bazı siteler buradan değiştirmeye izin vermez.';
   $('gl').textContent = (s.q === 'auto' ? 'Otomatik' : pickd + 'p') + (s.sleep ? s.sleep.m ? ' · uyku ' + s.sleep.m + ' dk' : ' · uyku' : '');
   all('[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === String(s.sleep ? s.sleep.v : 0)));
-  $('st').textContent = !s.sleep ? 'Süre dolunca video durur. TV açık kalır.' : s.sleep.m ? s.sleep.m + ' dakika sonra video duracak.' : 'Bu video bitince durur, sonraki bölüm başlamaz.';
+  $('st').textContent = !s.sleep ? 'Süre dolunca video durur.' : s.sleep.m ? s.sleep.m + ' dakika sonra ' + (s.sleepOff ? 'TV kapanacak.' : 'video duracak.') : s.sleepOff ? 'Bu video bitince TV kapanır.' : 'Bu video bitince durur, sonraki bölüm başlamaz.';
   $('nx').hidden = !s.next;
+  $('so').setAttribute('aria-checked', s.sleepOff);
+  $('rs').textContent = { ok: 'Hazır', bekle: 'TV ekranındaki soruya İzin ver deyin', izin: "TV izin vermedi. TV'de Ayarlar > Genel > Harici Cihaz Yöneticisi > Cihaz Bağlantı Yöneticisi > Cihaz Listesi'nden TV Tarayici'ye izin verin, sonra yeniden deneyin", yok: 'TV kabul etmedi (' + s.rcWhy + ')', '': 'İlk kullanımda TV izin sorar' }[s.rc];
+  $('rb').textContent = s.rc === 'ok' ? '' : s.rc === 'bekle' ? '…' : s.rc ? 'Yeniden dene' : 'Hazırla';
   $('us').textContent = s.upd ? s.upd + ' hazır, ana sayfaya dönünce kendiliğinden kurulur' : 'Sürüm ' + s.ver + ', kendiliğinden güncellenir'; $('ub2').textContent = s.upd ? 'Şimdi kur' : 'Denetle';
   $('dg').textContent = 'Sürüm ' + s.ver + ' · ' + s.engine + ' · ekran: ' + (show ? s.way + ', ' + frames + ' kare, ' + ($('im').naturalWidth || 0) + '×' + ($('im').naturalHeight || 0) + ', parlaklık ' + bright : 'kapalı');
   $('pi').innerHTML = s.playing ? '<path d="M8 5v14M16 5v14" stroke-width="4"/>' : '<path d="M8 5l11 7-11 7z"/>';
@@ -174,6 +181,14 @@ all('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d
 $('ub').onclick = () => { edit = false; if (s) draw(); $('u').value = s ? s.url : ''; $('sheet').showModal(); $('u').focus(); $('u').select(); };
 $('ed').onclick = () => { edit = !edit; draw(); };
 $('more').onclick = $('sh').onclick = () => $('d').showModal();
+// TV sesi: basılı tutunca sürer
+all('[data-v]').forEach(b => {
+  let t = null; const stop = () => { clearTimeout(t); t = null; }, k = b.dataset.v, hit = () => send({ c: 'tv', k });
+  b.onpointerdown = e => { e.preventDefault(); stop(); hit(); if (k !== 'mute' && s && s.rc === 'ok') { const again = () => { hit(); t = setTimeout(again, 170); }; t = setTimeout(again, 450); } };
+  b.onpointerup = b.onpointercancel = b.onpointerleave = stop; b.oncontextmenu = e => e.preventDefault();
+  b.onclick = e => { if (!e.detail) hit(); };
+});
+$('pw').onclick = () => $('off').showModal(); $('ok').onclick = () => { send({ c: 'tv', k: 'off' }); $('off').close(); };
 // Yapıştırılan bağlantı beklemeden TV'de açılır (paylaşılan metnin içindeki bağlantı da bulunur)
 $('u').onpaste = e => { const m = /https?:\/\/[^\s"'<>]+/.exec(e.clipboardData.getData('text')); if (m) { e.preventDefault(); $('u').value = m[0]; toast('TV\'de açılıyor'); go(m[0]); } };
 $('addr').onsubmit = e => { e.preventDefault(); if ($('u').value.trim()) go($('u').value); };

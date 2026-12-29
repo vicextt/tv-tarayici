@@ -8,6 +8,7 @@ var crypto = require('crypto');
 var qrcode = require('qrcode-generator');
 var ws = require('./ws.js');
 var update = require('./update.js');
+var remote = require('./rc.js');
 var VER = require('../package.json').version;
 var REPO = 'vicextt/tv-tarayici';
 var pageScript = require('./page.js');
@@ -29,7 +30,7 @@ function newCode() {
   return s;
 }
 var cfg = {
-  code: newCode(), ad: true, hide: {}, allow: [], block: [], recent: [], altClick: false, q: 'auto',
+  code: newCode(), ad: true, hide: {}, allow: [], block: [], recent: [], altClick: false, q: 'auto', tvKey: '', sleepOff: false,
   favs: [{ t: 'Google', u: 'https://www.google.com/' }, { t: 'Vikipedi', u: 'https://tr.wikipedia.org/' }]
 };
 try {
@@ -57,7 +58,7 @@ function call(fn, args) { page('window.' + K + '&&' + K + '.' + fn + '(' + args.
 function candidates() {
   var seen = {}, out = [];
   (process._getActiveHandles ? process._getActiveHandles() : []).forEach(function (h) {
-    if (!h || !h.remotePort || !h.remoteAddress || h.localPort === PORT || h.localPort === 8081) return;
+    if (!h || !h.remotePort || !h.remoteAddress || h.localPort === PORT || h.localPort === 8081 || h.remotePort === 8001 || h.remotePort === 8002) return;
     var ip = h.remoteAddress.replace(/^::ffff:/, ''), key = ip + ':' + h.remotePort;
     if (h.remotePort === 443 || h.remotePort === 26101 || seen[key]) return;
     seen[key] = 1; out.push({ ip: ip, port: h.remotePort });
@@ -167,6 +168,7 @@ var events = {
     if (p.args.length !== 2 || p.args[0].value !== SECRET) return;
     var m;
     try { m = JSON.parse(p.args[1].value); } catch (e) { return; }
+    if (/^(move|click|back|home|media)$/.test(m.t)) keepOn();
     if (m.t === 'move') move(m.x, m.y, true);
     else if (m.t === 'click') click();
     else if (m.t === 'back') back(true);
@@ -246,6 +248,25 @@ function remember() {
 }
 function paired() { if (st.url === HOME) page("document.body.className='" + (phones.length ? 'on' : '') + "'"); }
 
+// ---------- TV kumandası: ses ve kapatma ----------
+var rcState = '', rcWhy = '';
+var rc = remote({
+  ip: lanIp,
+  token: function () { return cfg.tvKey; },
+  save: function (t) { cfg.tvKey = t; save(); },
+  status: function (s, why) {
+    var was = rcState;
+    rcState = s; rcWhy = why; push();
+    if (s === 'bekle') { send({ toast: 'TV izin soruyor, kumandayla İzin ver deyin' }); }
+    else if (s === 'ok' && was === 'bekle') send({ toast: 'TV izin verdi, ses ve kapatma hazır' });
+    else if (s === 'izin') send({ toast: 'TV izin vermedi. Ayarlar içindeki "Ses ve kapatma" satırına bakın' });
+    else if (s === 'yok') send({ toast: 'Bu TV ses ve kapatma komutunu kabul etmiyor' });
+  }
+});
+var offT = null;
+function powerIn(ms) { clearTimeout(offT); offT = setTimeout(function () { offT = null; rc.key('off'); }, ms); }
+function keepOn() { if (offT) { clearTimeout(offT); offT = null; send({ toast: 'TV kapatma iptal edildi' }); } }
+
 // ---------- Uyku zamanlayıcısı ----------
 var sleep = null, sleepT = null, quiet = 0;
 function everywhere(expr) { Object.keys(contexts).forEach(function (id) { cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.' + expr, contextId: Number(id) }); }); }
@@ -258,12 +279,18 @@ function setSleep(v) {
 function tickSleep() {
   var left = sleep.at - Date.now();
   if (left <= 0) return doSleep();
-  if (left <= 60000 && !sleep.warned) { sleep.warned = true; everywhere('note("Uyku zamanlayıcısı: 1 dakika sonra duracak")'); send({ toast: 'Video 1 dakika sonra duracak' }); push(); }
+  if (left <= 60000 && !sleep.warned) { sleep.warned = true; everywhere('note("Uyku zamanlayıcısı: 1 dakika sonra ' + (cfg.sleepOff ? 'TV kapanacak' : 'duracak') + '")'); send({ toast: cfg.sleepOff ? 'TV 1 dakika sonra kapanacak' : 'Video 1 dakika sonra duracak' }); push(); }
 }
 function doSleep() {
+  var end = sleep && sleep.v === 'end';
   setSleep(null);
   quiet = Date.now() + 60000; // kendiliğinden başlayan sonraki bölümü de durdur
-  everywhere('media("pause")'); everywhere('note("Uyku zamanlayıcısı videoyu durdurdu")');
+  everywhere('media("pause")'); if (cfg.sleepOff) {
+    var s = end ? 'Video bitti, TV 30 saniye sonra kapanacak. Vazgeçmek için bir tuşa basın' : 'TV kapanıyor';
+    everywhere('note(' + JSON.stringify(s) + ')'); send({ toast: s });
+    return powerIn(end ? 30000 : 3000);
+  }
+  everywhere('note("Uyku zamanlayıcısı videoyu durdurdu")');
   send({ toast: 'Uyku zamanlayıcısı videoyu durdurdu' });
 }
 var nextT = null;
@@ -504,11 +531,14 @@ function adChanged(msg) {
 function num(v, lim) { v = Number(v) || 0; return Math.max(-lim, Math.min(lim, v)); }
 
 function run(m, who) {
-  if (/^(tap|tapat|media|go|next)$/.test(m.c)) quiet = 0;
+  if (/^(tap|tapat|media|go|next|move|back|home|scroll|scrollat|key|text)$/.test(m.c)) { if (/^(tap|tapat|media|go|next)$/.test(m.c)) quiet = 0; keepOn(); }
   if (/^(go|home|back|fwd|reload|next|text|key)$/.test(m.c)) meantAt = Date.now();
   if (/^(tapat|pick)$/.test(m.c)) snap(700);
   switch (m.c) {
     case 'cast': who.wants = m.on === true; checkCast(); break;
+    case 'tv': if (/^(up|down|mute|off)$/.test(m.k)) rc.key(m.k); break;
+    case 'rcpair': rc.pair(); break;
+    case 'sleepoff': cfg.sleepOff = !cfg.sleepOff; save(); push(); if (cfg.sleepOff) rc.pair(); break;
     case 'sleep': setSleep(m.v === 'end' ? 'end' : [30, 60, 90].indexOf(m.v) >= 0 ? m.v : null); break;
     case 'next':
       net(true);
@@ -574,7 +604,7 @@ function send(o) { var s = JSON.stringify(o); phones.forEach(function (p) { p.se
 function state() {
   return { state: {
     on: !!conn, url: st.url === HOME ? '' : st.url, home: st.url === HOME, title: st.title, blocked: st.blocked, zoom: st.zoom, playing: playing, loading: st.loading, typing: st.typing,
-    ad: cfg.ad, siteOff: allowed(st.url), favs: cfg.favs, recent: cfg.recent, block: cfg.block, alt: cfg.altClick, sleep: sleep ? { v: sleep.v, m: sleep.at ? Math.max(1, Math.ceil((sleep.at - Date.now()) / 60000)) : 0 } : null, next: !!st.next, q: cfg.q, levels: st.levels || [], health: st.health || null, ver: VER, upd: upd ? upd.ver : '', engine: (/Chrome\/[\d.]+/.exec(engine) || ['?'])[0] + ' ' + ((/Tizen [\d.]+/.exec(engine) || [''])[0]), way: ['canlı', 'görüntü', 'görüntü 2'][way], net: netOn, hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
+    ad: cfg.ad, siteOff: allowed(st.url), favs: cfg.favs, recent: cfg.recent, block: cfg.block, alt: cfg.altClick, rc: rcState || (cfg.tvKey ? 'ok' : ''), rcWhy: rcWhy, sleepOff: cfg.sleepOff, sleep: sleep ? { v: sleep.v, m: sleep.at ? Math.max(1, Math.ceil((sleep.at - Date.now()) / 60000)) : 0 } : null, next: !!st.next, q: cfg.q, levels: st.levels || [], health: st.health || null, ver: VER, upd: upd ? upd.ver : '', engine: (/Chrome\/[\d.]+/.exec(engine) || ['?'])[0] + ' ' + ((/Tizen [\d.]+/.exec(engine) || [''])[0]), way: ['canlı', 'görüntü', 'görüntü 2'][way], net: netOn, hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
   } };
 }
 function push() { if (!pushT) pushT = setTimeout(function () { pushT = null; send(state()); }, 120); }
@@ -686,7 +716,7 @@ function swap() {
   gone = true;
   stopCast(); setPlaying(false); save();
   timers.forEach(function (t) { clearInterval(t); clearTimeout(t); });
-  clearTimeout(saveT); clearInterval(sleepT);
+  clearTimeout(saveT); clearInterval(sleepT); clearTimeout(offT); rc.close();
   if (conn) { var w = conn; conn = null; w.onclose = function () {}; w.close(); }
   server.close();
   socks.slice().forEach(function (s) { s.destroy(); });
