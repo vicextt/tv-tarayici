@@ -19,6 +19,7 @@ svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:
 #pw{background:var(--s1);border-radius:23px;width:46px;min-height:46px;padding:0}#pw svg{width:20px}
 #sh{background:var(--s1);border-radius:23px;min-height:46px;padding:0 14px;color:var(--ac);font-weight:650;font-variant-numeric:tabular-nums}#sh.off{color:var(--mu)}#sh svg{width:20px}
 #scr{width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;touch-action:none;position:relative;flex:none;user-select:none;-webkit-user-select:none}
+#scr iframe{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;border:0;background:#fff}
 #scr img{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;opacity:0}#scr.has img{opacity:1}#scr.has #hint{display:none}
 #hint{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);font-size:14px}
 #scr.pick{box-shadow:inset 0 0 0 3px var(--ac)}#scr.pick::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--ac);pointer-events:none}
@@ -59,7 +60,7 @@ body.nocast #scr,body.nocast #pk{display:none}
 </style></head><body>
 <header id="top"><button id="ub" aria-label="Adres yazın veya arayın"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span id="ut">Adres yazın veya arayın</span></button>
 <button id="pw" aria-label="TV'yi kapat"><svg viewBox="0 0 24 24"><path d="M12 3.500v8M7 6.500a8 8 0 1 0 10 0"/></svg></button><button id="sh" aria-label="Reklam engelleme"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.400-1.500-7.500-4.900-7.500-9.500V6z"/></svg><span id="bl">0</span></button></header>
-<div id="scr"><img id="im" alt="TV ekranı"><div id="hint">TV ekranı bekleniyor…</div><div id="dot"></div><button id="bg" aria-label="Ekranı büyüt"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="sn" hidden>Görüntüyü yenile</button></div>
+<div id="scr"><img id="im" alt="TV ekranı"><iframe id="dm" sandbox="allow-same-origin" referrerpolicy="no-referrer" tabindex="-1" title="TV'deki sayfa" hidden></iframe><div id="hint">TV ekranı bekleniyor…</div><div id="dot"></div><button id="bg" aria-label="Ekranı büyüt"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="sn" hidden>Görüntüyü yenile</button></div>
 <div id="info"><span id="ti">Bağlanıyor…</span><button id="pk" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M9.500 5.600A10 10 0 0 1 12 5.300c5.500 0 9 6.700 9 6.700a16 16 0 0 1-2.800 3.600M6.200 7.700A16 16 0 0 0 3 12s3.500 6.700 9 6.700a9.500 9.500 0 0 0 4.200-1"/></svg>Reklam gizle</button></div>
 <div id="tabs" role="tablist"><button role="tab" data-t="touch">Dokunmatik</button><button role="tab" data-t="play">Oynatıcı</button><button role="tab" data-t="keys">Klavye</button></div>
 <div class="pn" id="touch"><div id="pad">Kaydırın: imleç<br>Dokunun: tıkla</div><div id="bar" aria-label="Sayfayı kaydır"><svg viewBox="0 0 24 24"><path d="M8 7l4-4 4 4M8 17l4 4 4-4M12 3v18"/></svg></div></div>
@@ -110,8 +111,9 @@ function open() {
   const c = w = new WebSocket('ws://' + location.host + '/ws'); let first = true;
   c.onopen = () => c.send(JSON.stringify({ code }));
   c.onmessage = e => {
-    if (e.data.startsWith('{"img"')) { $('im').src = 'data:image/jpeg;base64,' + e.data.slice(8, -2); $('scr').classList.add('has'); frames++; return send({ c: 'got' }); }
+    if (e.data.startsWith('{"img"')) { dw = 0; $('dm').hidden = true; $('im').hidden = false; $('im').src = 'data:image/jpeg;base64,' + e.data.slice(8, -2); $('scr').classList.add('has'); frames++; return send({ c: 'got' }); }
     const m = JSON.parse(e.data);
+    if (m.dom) { try { page(m.dom); } catch (x) { console.log(x); } frames++; return send({ c: 'got' }); }
     if (m.denied) { denied = true; code = ''; put('code', ''); toast('Kod yanlış veya değişmiş'); w = null; c.onclose = null; open(); }
     if ('ask' in m) { if (m.ask) { $('as').textContent = m.site + ' soruyor'; $('aq').textContent = m.ask; if (!$('ask').open) $('ask').showModal(); } else if ($('ask').open) $('ask').close(); }
     if (m.nocast) { setShow(false, true); toast('Bu TV ekran görüntüsü vermiyor, dokunmatik alanı kullanın'); }
@@ -156,10 +158,10 @@ function draw() {
   $('st').textContent = !s.sleep ? 'Süre dolunca video durur.' : s.sleep.m ? s.sleep.m + ' dakika sonra ' + (s.sleepOff ? 'TV kapanacak.' : 'video duracak.') : s.sleepOff ? 'Bu video bitince TV kapanır.' : 'Bu video bitince durur, sonraki bölüm başlamaz.';
   $('nx').hidden = !s.next;
   $('so').setAttribute('aria-checked', s.sleepOff);
-  $('rs').textContent = { ok: 'Hazır', bekle: 'TV ekranındaki soruya İzin ver deyin', izin: "TV izin vermedi. TV'de Ayarlar > Genel > Harici Cihaz Yöneticisi > Cihaz Bağlantı Yöneticisi > Cihaz Listesi'nden TV Tarayici'ye izin verin, sonra yeniden deneyin", yok: 'TV kabul etmedi (' + s.rcWhy + ')', '': 'İlk kullanımda TV izin sorar' }[s.rc];
+  $('rs').textContent = { ok: 'Hazır', bekle: 'TV ekranındaki soruya İzin ver deyin', izin: "TV izin vermedi. TV'de Ayarlar > Genel > Harici Cihaz Yöneticisi > Cihaz Bağlantı Yöneticisi'nde Erişim Bildirimi'ni İlk Seferde yapın, Cihaz Listesi'nde TV Tarayici engelliyse izin verin, sonra yeniden deneyin. (" + s.rcWhy + ')', yok: 'TV kabul etmedi (' + s.rcWhy + ')', '': 'İlk kullanımda TV izin sorar' }[s.rc];
   $('rb').textContent = s.rc === 'ok' ? '' : s.rc === 'bekle' ? '…' : s.rc ? 'Yeniden dene' : 'Hazırla';
   $('us').textContent = s.upd ? s.upd + ' hazır, ana sayfaya dönünce kendiliğinden kurulur' : 'Sürüm ' + s.ver + ', kendiliğinden güncellenir'; $('ub2').textContent = s.upd ? 'Şimdi kur' : 'Denetle';
-  $('dg').textContent = 'Sürüm ' + s.ver + ' · ' + s.engine + ' · ekran: ' + (show ? s.way + ', ' + frames + ' kare, ' + ($('im').naturalWidth || 0) + '×' + ($('im').naturalHeight || 0) + ', parlaklık ' + bright : 'kapalı');
+  $('dg').textContent = 'Sürüm ' + s.ver + ' · ' + s.engine + ' · ekran: ' + (show ? s.way + ', ' + frames + ' kare, ' + (dw || $('im').naturalWidth || 0) + '×' + (dh || $('im').naturalHeight || 0) : 'kapalı');
   $('pi').innerHTML = s.playing ? '<path d="M8 5v14M16 5v14" stroke-width="4"/>' : '<path d="M8 5l11 7-11 7z"/>';
   $('s1').setAttribute('aria-checked', s.ad); $('s2').setAttribute('aria-checked', on); $('s2').hidden = s.home || !s.ad; $('sd').textContent = site; $('s3').setAttribute('aria-checked', s.alt);
   $('s4').textContent = s.hidden || 0; $('uh').hidden = !s.hidden; $('zv').textContent = '%' + Math.round(s.zoom * 100); $('fa').hidden = s.home || !site;
@@ -198,12 +200,38 @@ $('gf').onsubmit = e => { e.preventDefault(); code = $('g').value.trim().toLower
 $('yes').onclick = () => { send({ c: 'answer', yes: true }); $('ask').close(); }; $('no').onclick = $('ask').oncancel = () => { send({ c: 'answer', yes: false }); $('ask').close(); };
 $('zm').onclick = () => send({ c: 'zoom', d: -.25 }); $('zp').onclick = () => send({ c: 'zoom', d: .25 });
 // TV ekranı
+let dw = 0, dh = 0, dy0 = 0, dx0 = 0;
+// TV'den gelen sayfa kopyası. Betik çalışmaz; yalnızca değişen yerler yenilenir ki titremesin.
+function same(a, b) {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return a.replaceWith(a.ownerDocument.importNode(b, true));
+  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }
+  if (a.isEqualNode(b)) return;
+  for (const t of [...a.attributes]) if (!b.hasAttribute(t.name)) a.removeAttribute(t.name);
+  for (const t of b.attributes) if (a.getAttribute(t.name) !== t.value) { try { a.setAttribute(t.name, t.value); } catch (e) {} }
+  const x = [...a.childNodes], y = [...b.childNodes];
+  y.forEach((n, i) => x[i] ? same(x[i], n) : a.append(a.ownerDocument.importNode(n, true)));
+  x.slice(y.length).forEach(n => n.remove());
+}
+const DSS = '<style>html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;scroll-behavior:auto!important}*{animation-duration:0s!important;transition:none!important}::-webkit-scrollbar{display:none}[data-tvvideo]{background:#000 center/cover no-repeat!important;box-shadow:inset 0 0 0 2px #444!important}[data-tvvideo]::after{content:"\\25B6";display:flex;height:100%;align-items:center;justify-content:center;color:#f2b544;font:90px sans-serif}</style>';
+let durl = '';
+function place() { const w = $('dm').contentWindow; if (!w || !w.document.body) return; w.scrollTo(dx0, dy0); w.document.querySelectorAll('[data-tvkay]').forEach(e => { e.scrollTop = +e.dataset.tvkay; }); }
+function page(o) {
+  const f = $('dm');
+  if (dw !== o.w || dh !== o.h) { dw = o.w; dh = o.h; f.style.width = dw + 'px'; f.style.height = dh + 'px'; }
+  dx0 = o.x; dy0 = o.y; f.hidden = false; $('im').hidden = true; $('scr').classList.add('has'); fit();
+  if (o.html) {
+    const h = /<\/head>/i.test(o.html) ? o.html.replace(/<\/head>/i, m => DSS + m) : DSS + o.html, d = f.contentDocument, u = s ? s.url : '';
+    if (durl === u && d && d.body && d.body.childNodes.length) same(d.documentElement, new DOMParser().parseFromString(h, 'text/html').documentElement);
+    else { durl = u; f.onload = place; f.srcdoc = h; setTimeout(place, 400); setTimeout(place, 1500); }
+  }
+  place();
+}
 let vx = 0, vy = 0, vz = 1, bw = 1, bh = 1;
 function fit() {
-  const W = $('scr').clientWidth, H = $('scr').clientHeight, iw = $('im').naturalWidth || 1280, ih = $('im').naturalHeight || 720, k = Math.min(W / iw, H / ih);
+  const W = $('scr').clientWidth, H = $('scr').clientHeight, iw = dw || $('im').naturalWidth || 1280, ih = dh || $('im').naturalHeight || 720, k = Math.min(W / iw, H / ih);
   bw = iw * k; bh = ih * k; const a = bw * vz, h = bh * vz;
   vx = a <= W ? (W - a) / 2 : Math.min(0, Math.max(W - a, vx)); vy = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, vy));
-  $('im').style.transform = 'translate(' + vx + 'px,' + vy + 'px) scale(' + k * vz + ')';
+  $(dw ? 'dm' : 'im').style.transform = 'translate(' + vx + 'px,' + vy + 'px) scale(' + k * vz + ')';
 }
 // Siyah gelen görüntüyü fark edip TV'den başka yöntem ister
 const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true }); cv.width = 32; cv.height = 18;

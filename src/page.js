@@ -109,6 +109,7 @@ module.exports = function (K, S, cfg) {
     if (a === 'toggle') a = v.paused ? 'play' : 'pause';
     if (a === 'play') { p = v.play(); if (p && p.catch) p.catch(function () {}); }
     else if (a === 'pause') v.pause();
+    else if (a === 'v+' || a === 'v-') { v.muted = false; v.volume = Math.max(0, Math.min(1, Math.round((v.volume + (a === 'v+' ? 0.1 : -0.1)) * 10) / 10)); api.note('Video sesi %' + Math.round(v.volume * 100)); }
     else if (a[0] === 'x') v.playbackRate = Number(a.slice(1));
     else if (a === 'mute') v.muted = !v.muted;
     else if (a === 'full') {
@@ -187,6 +188,62 @@ module.exports = function (K, S, cfg) {
     document.addEventListener(n, function (e) { if (e.target && e.target.tagName === 'VIDEO') setTimeout(check, 100); }, true);
   });
 
+  // --- Film öncesi reklam ---
+  // 1) Oynatıcının istediği reklam listesi (VAST) boş gösterilir. 2) Kısa reklam videosu sonuna sarılır, "Reklamı geç"e basılır.
+  var tube = /(^|\.)(youtube(-nocookie)?\.com|youtu\.be)$/.test(location.hostname), noAds = !off() && !tube;
+  var EMPTY = '<VAST version="3.0"></VAST>';
+  function isVast(s) { return typeof s === 'string' && s.length < 2e6 && /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)?<(VAST|vmap:VMAP|VMAP)[\s>]/i.test(s.slice(0, 2000)); }
+  if (noAds) {
+    var rx = Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, 'responseXML');
+    if (rx && rx.get) Object.defineProperty(XMLHttpRequest.prototype, 'responseXML', { configurable: true, enumerable: true, get: function () {
+      var d = rx.get.call(this), n = d && d.documentElement && d.documentElement.nodeName;
+      return n && /^(vmap:)?(VAST|VMAP)$/i.test(n) ? new DOMParser().parseFromString(EMPTY, 'text/xml') : d;
+    } });
+    var small = function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.width < 700 && r.height < 200; };
+    var near = function (v) {
+      var b = v, i = 0;
+      while (b.parentElement && b.parentElement !== root() && i++ < 5) b = b.parentElement;
+      return b;
+    };
+    var adSay = /reklam|\badvert|\bad\s*(\d|will|ends)|sponsor/i, skipSay = /reklam[ıi]?\s*(geç|atla|kapat)|skip\s*(this\s*)?ad|^\s*(geç|atla|skip)\s*[»>›]*\s*$/i;
+    var adNow = function (v) {
+      if (!(v.duration > 3 && v.duration <= 125) || v.loop) return null;
+      var b = near(v), hit = /(jw-flag-ads|vjs-ad-(playing|loading)|ima-ad|fluid_.*ad|plyr--ads|ad-(playing|active|showing))/.test(b.className + ' ' + (v.parentElement ? v.parentElement.className : ''));
+      var skip = null;
+      [].forEach.call(b.querySelectorAll('button,a,div,span,p'), function (e) {
+        if (e.children.length > 3) return;
+        var t = (e.textContent || '').trim();
+        if (!t || t.length > 70 || !small(e)) return;
+        if (skipSay.test(t)) { skip = e; hit = true; } else if (adSay.test(t)) hit = true;
+      });
+      return hit ? { skip: skip } : null;
+    };
+    var adT = null, adSeen = null, jumped = { src: '', n: 0 };
+    var chase = function (v) {
+      clearInterval(adT);
+      var n = 0;
+      adT = setInterval(function () {
+        if (++n > 120 || !v.isConnected || v.paused && n > 20) return clearInterval(adT);
+        var a = adNow(v);
+        if (!a) { if (n > 12) clearInterval(adT); return; }
+        if (adSeen !== v.currentSrc) { adSeen = v.currentSrc; tell({ t: 'hidden', n: 1 }); }
+        v.muted = true; v.setAttribute('data-tvreklam', '1');
+        // Site sarmaya izin vermezse (iki deneme) 16 kat hızla geçir.
+        if (jumped.src !== v.currentSrc) jumped = { src: v.currentSrc, n: 0 };
+        try { v.playbackRate = 16; if (!v.seeking && jumped.n < 2 && v.duration - v.currentTime > 1) { jumped.n++; v.currentTime = v.duration - 0.4; } } catch (e) {}
+        if (a.skip && !a.skip.disabled) { tell({ t: 'skip' }); a.skip.click(); }
+      }, 400);
+    };
+    ['loadedmetadata', 'playing'].forEach(function (n) {
+      document.addEventListener(n, function (e) {
+        var v = e.target;
+        if (v.tagName !== 'VIDEO') return;
+        if (v.duration > 125 && v.hasAttribute('data-tvreklam') || v.hasAttribute('data-tvreklam') && v.currentSrc !== jumped.src && !adNow(v)) { v.removeAttribute('data-tvreklam'); v.muted = false; v.playbackRate = 1; }
+        if (v.duration > 3 && v.duration <= 125) chase(v);
+      }, true);
+    });
+  }
+
   // --- Kalite: otomatikte 1080p ile başlar, donma sürerse 720p'ye iner ---
   var store = null, low = false, choice = false;
   try { store = window.sessionStorage; low = store.getItem('tv720') === '1'; } catch (e) {}
@@ -195,6 +252,7 @@ module.exports = function (K, S, cfg) {
   if (cfg.q) {
     var limit = auto ? (low ? 720 : 1080) : Number(cfg.q), exact = !auto;
     var trim = function (s) {
+      if (noAds && isVast(s)) { tell({ t: 'hidden', n: 1 }); return EMPTY; }
       if (typeof s !== 'string' || s.slice(0, 7) !== '#EXTM3U' || s.indexOf('#EXT-X-STREAM-INF') < 0) return s;
       var L = s.split('\n'), keep = [], cut = 0, ok = 0, hi = 0, lo = 0, hs = [];
       s.replace(/#EXT-X-STREAM-INF[^\n]*RESOLUTION=\d+x(\d+)/g, function (a, h) { if (hs.indexOf(+h) < 0) hs.push(+h); return a; });
@@ -285,6 +343,24 @@ module.exports = function (K, S, cfg) {
       e.style.setProperty('display', 'none', 'important');
       e.setAttribute('data-tvgizli', ''); count++;
     };
+    var stuck = function (e) {
+      for (var i = 0; e && e !== document.body && i < 5; i++, e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return true;
+      return false;
+    };
+    // Bağlantısı olmayan (koda bağlı) yapışık afişler
+    var loose = function () {
+      [].forEach.call(document.querySelectorAll('div,aside,section'), function (d) {
+        if (d.hasAttribute('data-tvgizli')) return;
+        var c = getComputedStyle(d);
+        if (c.position !== 'fixed' && c.position !== 'sticky') return;
+        var r = d.getBoundingClientRect(), area = r.width * r.height / (innerWidth * innerHeight);
+        if (r.width < 100 || r.height < 60 || area > 0.4 || d.querySelector('video,input,nav,button[aria-label],ul') || d.closest('header,nav')) return;
+        var pic = d.querySelector('img,iframe') || /url\(/.test(c.backgroundImage);
+        if (!pic || d.innerText.replace(/\s+/g, '').length > 40) return;
+        var side = r.height / r.width >= 1.7 && (r.left < innerWidth * 0.05 || r.right > innerWidth * 0.95);
+        if (side || bad.test(d.innerHTML.replace(location.hostname, '').slice(0, 5000))) kill(d);
+      });
+    };
     var scan = function () {
       timer = null;
       var before = count;
@@ -295,13 +371,16 @@ module.exports = function (K, S, cfg) {
         if (r.width < 160 || r.height < 24) return;
         var away = site(a.hostname) !== site(location.hostname);
         var words = a.href + ' ' + a.title + ' ' + (m ? (m.currentSrc || m.src || '') + ' ' + (m.alt || '') : '');
-        var wide = r.width / r.height >= 3, spam = bad.test(words.replace(location.hostname, ''));
-        if ((wide && (away || spam || jump.test(a.href))) || (away && spam)) kill(a);
+        var wide = r.width / r.height >= 3, tall = r.height / r.width >= 1.7, spam = bad.test(words.replace(location.hostname, ''));
+        // Kenara yapışık duran, kaydırınca kalan resimli bağlantı: yan sütun veya alt şerit reklamı.
+        var pinned = stuck(a) && (away || spam || jump.test(a.href) || tall || wide) && !a.closest('header,nav');
+        if (((wide || tall) && (away || spam || jump.test(a.href))) || (away && spam) || pinned) kill(a);
       });
       [].forEach.call(document.querySelectorAll('img:not([data-tvgizli])'), function (i) {
         var r = i.getBoundingClientRect();
         if (r.width >= 160 && r.height >= 24 && r.width / r.height >= 3 && bad.test(i.src.replace(location.hostname, '') + ' ' + i.alt)) kill(i);
       });
+      loose();
       if (count > before) tell({ t: 'hidden', n: count - before });
     };
     var later = function () {
@@ -350,6 +429,65 @@ module.exports = function (K, S, cfg) {
     }
     [].forEach.call(document.querySelectorAll(q), function (n) { n.style.setProperty('display', 'none', 'important'); });
     return str({ h: location.hostname, q: q });
+  };
+  // --- Telefona sayfanın kendisini yollama ---
+  // Bazı TV'ler ekran görüntüsü vermiyor. O zaman sayfanın sade bir kopyası yollanır, telefon çizer.
+  var rev = 1, watching = false;
+  function ours(n) { return n === cur || n === toastEl; }
+  function bump(l) {
+    for (var i = 0; i < l.length; i++) {
+      var m = l[i];
+      if (ours(m.target)) continue;
+      if (m.type === 'childList') {
+        var all = [].slice.call(m.addedNodes).concat([].slice.call(m.removedNodes));
+        if (all.length && all.every(ours)) continue;
+      }
+      rev++; return;
+    }
+  }
+  api.dom = function (have) {
+    if (!root() || !document.body) return null;
+    if (!watching) {
+      watching = true;
+      new MutationObserver(bump).observe(root(), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'src', 'hidden', 'open', 'value'] });
+      document.addEventListener('input', function () { rev++; }, true);
+      document.addEventListener('load', function (e) { if (e.target.tagName === 'LINK') rev++; }, true);
+    }
+    var o = { r: rev, w: innerWidth, h: innerHeight, x: Math.round(window.pageXOffset), y: Math.round(window.pageYOffset) };
+    if (have === rev) return str(o);
+    var t = Date.now(), copy = root().cloneNode(true), A = root().querySelectorAll('*'), B = copy.querySelectorAll('*'), drop = [];
+    for (var i = 0; i < A.length; i++) {
+      var a = A[i], b = B[i], n = a.tagName;
+      if (/^(SCRIPT|NOSCRIPT|TEMPLATE|BASE|META)$/.test(n) || ours(a) || a.hasAttribute('data-tvgizli') || (n === 'LINK' && a.rel !== 'stylesheet')) { drop.push(b); continue; }
+      if (n === 'STYLE') {
+        // Kodla eklenen kurallar metinde görünmez.
+        try { if (a.sheet && !a.textContent.trim() && a.sheet.cssRules.length) b.textContent = [].map.call(a.sheet.cssRules, function (r) { return r.cssText; }).join('\n'); } catch (e) {}
+      } else if (n === 'IMG') {
+        b.removeAttribute('srcset'); b.removeAttribute('loading'); b.setAttribute('src', a.currentSrc || a.src);
+      } else if (n === 'SOURCE') drop.push(b);
+      else if (n === 'INPUT' && a.type !== 'password' && a.type !== 'file') { b.setAttribute('value', a.value); if (a.checked) b.setAttribute('checked', ''); }
+      else if (n === 'INPUT') b.setAttribute('value', a.type === 'password' ? a.value.replace(/./g, '•') : '');
+      else if (n === 'TEXTAREA') b.textContent = a.value;
+      else if (/^(IFRAME|VIDEO|CANVAS|OBJECT|EMBED)$/.test(n)) {
+        var r = a.getBoundingClientRect(), d = document.createElement('div'), c = getComputedStyle(a);
+        if (r.width < 2 || r.height < 2) { drop.push(b); continue; }
+        d.style.cssText = 'width:' + r.width + 'px;height:' + r.height + 'px;position:' + c.position + ';left:' + c.left + ';top:' + c.top + ';right:' + c.right + ';bottom:' + c.bottom + ';margin:' + c.margin + ';z-index:' + c.zIndex + ';float:' + c.cssFloat + ';display:' + (c.display === 'inline' ? 'inline-block' : c.display);
+        d.className = b.className;
+        if (r.width > 250 && r.height > 130 && n !== 'CANVAS') { d.setAttribute('data-tvvideo', ''); if (a.poster) d.style.backgroundImage = 'url("' + a.poster.replace(/"/g, '%22') + '")'; }
+        b.parentNode.replaceChild(d, b);
+      }
+      if (a.scrollTop > 0 && n !== 'BODY') b.setAttribute('data-tvkay', Math.round(a.scrollTop));
+    }
+    drop.forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
+    [].forEach.call(copy.querySelectorAll('*'), function (e) {
+      for (var i = e.attributes.length - 1; i >= 0; i--) if (/^on/i.test(e.attributes[i].name)) e.removeAttribute(e.attributes[i].name);
+    });
+    var hd = copy.querySelector('head') || copy.insertBefore(document.createElement('head'), copy.firstChild), bs = document.createElement('base');
+    bs.setAttribute('href', document.baseURI); hd.insertBefore(bs, hd.firstChild);
+    o.html = (document.compatMode === 'CSS1Compat' ? '<!DOCTYPE html>' : '') + copy.outerHTML;
+    o.ms = Date.now() - t;
+    if (o.html.length > 3e6) return null;
+    return str(o);
   };
   Object.freeze(api);
 };

@@ -6,7 +6,7 @@ var NAME = ws.buf('TV Tarayici', 'utf8').toString('base64');
 
 // o: { ip(), token(), save(token), status(durum, ayrinti) }
 module.exports = function (o) {
-  var sock = null, ready = false, busy = false, queue = [], idle = null, dead = false;
+  var tried = [], sock = null, ready = false, busy = false, queue = [], idle = null, dead = false;
 
   function done(state, why) {
     busy = false;
@@ -27,18 +27,19 @@ module.exports = function (o) {
   }
   function open() {
     if (busy || dead) return;
-    busy = true;
-    var list = [[o.ip(), 8002], ['127.0.0.1', 8002], [o.ip(), 8001], ['127.0.0.1', 8001]], why = '';
+    busy = true; tried = [];
+    var list = [[o.ip(), 8002], ['127.0.0.1', 8002], [o.ip(), 8001], ['127.0.0.1', 8001]], why = '', refused = false;
     (function next() {
       var c = list.shift();
-      if (!c) return done('yok', why || 'bağlanılamadı');
+      if (!c) return done(refused ? 'izin' : 'yok', tried.join(', ') || why || 'bağlanılamadı');
       var t = o.token(), secure = c[1] === 8002;
       ws.connect((secure ? 'wss' : 'ws') + '://' + c[0] + ':' + c[1] + '/api/v2/channels/samsung.remote.control?name=' + encodeURIComponent(NAME) + (t && secure ? '&token=' + encodeURIComponent(t) : ''), function (e, w) {
-        if (e) { why = c[1] + ': ' + e.message; return next(); }
+        var where = (c[0] === '127.0.0.1' ? 'iç ' : 'ağ ') + c[1], t0 = Date.now();
+        if (e) { tried.push(where + ' ' + (e.code || e.message)); return next(); }
         var over = false;
         function end(state, d) { if (over) return; over = true; clearTimeout(limit); if (state !== 'ok') w.close(); done(state, d); }
         var ask = setTimeout(function () { if (!over) o.status('bekle', ''); }, 700);
-        var limit = setTimeout(function () { end('izin', 'yanıt gelmedi'); }, 45000);
+        var limit = setTimeout(function () { tried.push(where + ' yanıtsız'); end('izin', tried.join(', ')); }, 45000);
         w.onmessage = function (s) {
           var m;
           try { m = JSON.parse(s); } catch (x) { return; }
@@ -49,13 +50,18 @@ module.exports = function (o) {
             sock = w; ready = true; end('ok'); flush();
           } else if (m.event === 'ms.channel.unauthorized' || m.event === 'ms.channel.timeOut') {
             if (t) o.save('');
-            end('izin', m.event.slice(11));
+            var ms = Date.now() - t0;
+            tried.push(where + ' ' + m.event.slice(11) + ' ' + (ms / 1000).toFixed(1) + ' sn');
+            refused = true;
+            // Hemen gelen ret, kullanıcıya sorulmadığı anlamına gelir: öbür adresi de dene.
+            if (ms > 3000) return end('izin', tried.join(', '));
+            over = true; clearTimeout(limit); w.close(); next();
           }
         };
         w.onclose = function () {
           clearTimeout(ask);
           if (sock === w) { sock = null; ready = false; }
-          if (!over) { over = true; clearTimeout(limit); why = c[1] + ': kapandı'; next(); }
+          if (!over) { over = true; clearTimeout(limit); tried.push(where + ' kapandı'); next(); }
         };
       });
     })();
