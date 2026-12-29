@@ -194,7 +194,7 @@ var events = {
     else if (m.t === 'ready') {
       view.w = m.w || view.w; view.h = m.h || view.h;
       pos.x = Math.min(pos.x, view.w - 1); pos.y = Math.min(pos.y, view.h - 1);
-      st.title = String(m.title || '').slice(0, 200);
+      st.title = String(m.title || '').slice(0, 200); st.art = /^https?:\/\//.test(m.art) ? String(m.art).slice(0, 1000) : '';
       if (st.zoom !== 1) call('zoom', [st.zoom]);
       remember(); lookNext();
       push();
@@ -210,7 +210,7 @@ var events = {
       return;
     }
     setPlaying(false);
-    copyRev = 0; st.vid = null; st.delay = 0; st.film = false; st.levels = []; st.next = false; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
+    copyRev = 0; st.vid = null; st.art = ''; st.delay = 0; st.film = false; st.levels = []; st.next = false; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
     applyBlock(st.url);
     push();
   },
@@ -246,7 +246,7 @@ function remember() {
   if (!/^https?:/.test(st.url) || st.url === HOME || !st.title) return;
   var h = hostOf(st.url);
   cfg.recent = cfg.recent.filter(function (r) { return r.u !== st.url && !(hostOf(r.u) === h && r.t === st.title); });
-  cfg.recent.unshift({ t: st.title.slice(0, 80), u: st.url });
+  cfg.recent.unshift({ t: st.title.slice(0, 120), u: st.url, i: st.art || '' });
   cfg.recent = cfg.recent.slice(0, 10);
   clearTimeout(saveT); saveT = setTimeout(save, 3000);
 }
@@ -658,7 +658,7 @@ function vidNow() {
 }
 function state() {
   return { state: {
-    on: !!conn, url: st.url === HOME ? '' : st.url, home: st.url === HOME, title: st.title, blocked: st.blocked, zoom: st.zoom, playing: playing, loading: st.loading, typing: st.typing,
+    on: !!conn, url: st.url === HOME ? '' : st.url, home: st.url === HOME, title: st.title, art: st.art || '', blocked: st.blocked, zoom: st.zoom, playing: playing, loading: st.loading, typing: st.typing,
     ad: cfg.ad, siteOff: allowed(st.url), favs: cfg.favs, recent: cfg.recent, block: cfg.block, alt: cfg.altClick, rc: rcState || (cfg.tvKey ? 'ok' : ''), rcWhy: rcWhy, vid: vidNow(), sub: { size: cfg.sub.size, bg: cfg.sub.bg, delay: st.delay || 0 }, sleepOff: cfg.sleepOff, sleep: sleep ? { v: sleep.v, m: sleep.at ? Math.max(1, Math.ceil((sleep.at - Date.now()) / 60000)) : 0 } : null, next: !!st.next, q: cfg.q, levels: st.levels || [], health: st.health || null, ver: VER, upd: upd ? upd.ver : '', engine: (/Chrome\/[\d.]+/.exec(engine) || ['?'])[0] + ' ' + ((/Tizen [\d.]+/.exec(engine) || [''])[0]), way: cfg.way ? 'sayfa kopyası' + (castWhy ? ' (' + castWhy + ')' : '') : 'canlı', net: netOn, hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
   } };
 }

@@ -146,7 +146,16 @@ module.exports = function (K, S, cfg) {
   window.addEventListener('focusout', function () { tell({ t: 'focus', v: false }); }, true);
   if (top) {
     api.exit = function () { try { tizen.application.getCurrentApplication().exit(); } catch (e) {} };
-    var ready = function () { tell({ t: 'ready', w: innerWidth, h: innerHeight, title: document.title }); };
+    // Sayfanın paylaşım görseli: kumandada film afişi olarak gösterilir
+    var poster = function () {
+      var m = document.querySelector('meta[property="og:image"],meta[name="og:image"],meta[name="twitter:image"],link[rel="image_src"],[itemprop="image"]');
+      var u = m && (m.content || m.href || m.src), v = document.querySelector('video[poster]');
+      if (!u && v) u = v.poster;
+      if (!u) return '';
+      var a = document.createElement('a'); a.href = u;
+      return /^https?:$/.test(a.protocol) && a.href.length < 1000 ? a.href : '';
+    };
+    var ready = function () { tell({ t: 'ready', w: innerWidth, h: innerHeight, title: document.title, art: poster() }); };
     document.addEventListener('DOMContentLoaded', ready);
     window.addEventListener('load', ready);
     window.addEventListener('resize', ready);
