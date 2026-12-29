@@ -155,7 +155,7 @@ module.exports = function (K, S, cfg) {
       var a = document.createElement('a'); a.href = u;
       return /^https?:$/.test(a.protocol) && a.href.length < 1000 ? a.href : '';
     };
-    var ready = function () { tell({ t: 'ready', w: innerWidth, h: innerHeight, title: document.title, art: poster() }); };
+    var ready = function () { tell({ t: 'ready', w: innerWidth, h: innerHeight, title: document.title, art: poster(), z: cfg.easy || 0 }); };
     document.addEventListener('DOMContentLoaded', ready);
     window.addEventListener('load', ready);
     window.addEventListener('resize', ready);
@@ -182,7 +182,12 @@ module.exports = function (K, S, cfg) {
   function pos() {
     clearTimeout(posT);
     var v = main && main.isConnected ? main : big();
-    if (!v || !(v.duration > 125 || v.duration === Infinity)) return;
+    if (!v) return;
+    // Kısa videolar da yönetilsin; ama reklam olmadığı anlaşılana dek birkaç saniye bekle.
+    if (!(v.duration > 125 || v.duration === Infinity)) {
+      if (!(v.duration > 20) || v.hasAttribute('data-tvreklam')) return;
+      if (v.currentTime < 3 && main !== v) { if (!v.paused) posT = setTimeout(pos, 1500); return; }
+    }
     main = v;
     var p = jw(), list, on = -1;
     if (p) { list = p.getCaptionsList().slice(1).map(function (c) { return c.label || 'Altyazı'; }); on = p.getCurrentCaptions() - 1; }
@@ -241,6 +246,7 @@ module.exports = function (K, S, cfg) {
   var busy = false, calmEl = null, beat = null;
   api.calm = function (on) {
     busy = on;
+    if (cfg.easy) return;
     if (on && !calmEl && root()) {
       calmEl = document.createElement('style');
       calmEl.textContent = '*,*::before,*::after{animation-play-state:paused!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';
@@ -274,7 +280,7 @@ module.exports = function (K, S, cfg) {
 
   // --- Film öncesi reklam ---
   // 1) Oynatıcının istediği reklam listesi (VAST) boş gösterilir. 2) Kısa reklam videosu sonuna sarılır, "Reklamı geç"e basılır.
-  var tube = /(^|\.)(youtube(-nocookie)?\.com|youtu\.be)$/.test(location.hostname), noAds = !off() && !tube;
+  var tube = /(^|\.)(youtube(-nocookie)?\.com|youtu\.be)$/.test(location.hostname), noAds = !off() && !tube && !cfg.easy;
   var EMPTY = '<VAST version="3.0"></VAST>';
   function isVast(s) { return typeof s === 'string' && s.length < 2e6 && /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)?<(VAST|vmap:VMAP|VMAP)[\s>]/i.test(s.slice(0, 2000)); }
   if (noAds) {
@@ -286,7 +292,13 @@ module.exports = function (K, S, cfg) {
     var small = function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.width < 700 && r.height < 200; };
     var near = function (v) {
       var b = v, i = 0;
-      while (b.parentElement && b.parentElement !== root() && i++ < 5) b = b.parentElement;
+      // Oynatıcının dışına taşma: sayfadaki "reklam" yazısı kısa bir videoyu reklam saydırmasın.
+      var r = v.getBoundingClientRect(), most = r.width * r.height * 1.6;
+      while (b.parentElement && b.parentElement !== document.body && b.parentElement !== root() && i++ < 5) {
+        var q = b.parentElement.getBoundingClientRect();
+        if (most && q.width * q.height > most) break;
+        b = b.parentElement;
+      }
       return b;
     };
     var adSay = /reklam|\badvert|\bad\s*(\d|will|ends)|sponsor/i, skipSay = /reklam[ıi]?\s*(geç|atla|kapat)|skip\s*(this\s*)?ad|^\s*(geç|atla|skip)\s*[»>›]*\s*$/i;
@@ -343,7 +355,7 @@ module.exports = function (K, S, cfg) {
   try { store = window.sessionStorage; low = store.getItem('tv720') === '1'; } catch (e) {}
   // Elle seçilince yalnızca o kalite bırakılır.
   var levels = [], auto = cfg.q === 'auto';
-  if (cfg.q) {
+  if (cfg.q && !cfg.easy) {
     var limit = auto ? (low ? 720 : 1080) : Number(cfg.q), exact = !auto && cut1();
     var trim = function (s) {
       if (noAds && isVast(s)) { tell({ t: 'hidden', n: 1 }); return EMPTY; }
@@ -451,6 +463,33 @@ module.exports = function (K, S, cfg) {
     ['loadedmetadata', 'durationchange', 'playing'].forEach(function (n) { document.addEventListener(n, resume, true); });
     setTimeout(function () { if (back) tell({ t: 'needplay' }); }, 9000);
   }
+
+  // --- Açılmayan video ---
+  // Oynatılmak istenen video 15 saniye hiç ilerlemezse servise nedeniyle bildirilir.
+  var wish = null, wishAt = 0, saidStuck = false, moved = false;
+  document.addEventListener('play', function (e) { if (e.target.tagName === 'VIDEO' && wish !== e.target) { wish = e.target; wishAt = Date.now(); } }, true);
+  document.addEventListener('timeupdate', function (e) { if (!moved && e.target.tagName === 'VIDEO' && e.target.currentTime > 1 && e.target.getBoundingClientRect().width >= 300) { moved = true; tell({ t: 'moved' }); } }, true);
+  document.addEventListener('error', function (e) { if (e.target.tagName === 'VIDEO') setTimeout(stuckNow, 1500); }, true);
+  function spins(v) {
+    var b = v;
+    for (var i = 0; i < 4 && b.parentElement && b.parentElement !== document.body; i++) b = b.parentElement;
+    return [].some.call(b.querySelectorAll('[class*="load"],[class*="spin"],[class*="buffer"]'), function (e) {
+      var r = e.getBoundingClientRect(), c = getComputedStyle(e);
+      return r.width >= 16 && r.width <= 400 && r.height >= 8 && c.visibility !== 'hidden' && c.display !== 'none' && Number(c.opacity) > 0.1;
+    });
+  }
+  function stuckNow() {
+    if (saidStuck || moved) return;
+    var v = [].filter.call(document.querySelectorAll('video'), function (x) { var r = x.getBoundingClientRect(); return r.width >= 300 && r.height >= 150; })[0];
+    if (!v) { wishAt = 0; return; }
+    var wants = !v.paused || v.autoplay || wish === v || v.error || spins(v);
+    if (!wants || v.currentTime > 1 || v.readyState > 2 && !v.error) { wishAt = 0; return; }
+    if (!wishAt) wishAt = Date.now();
+    if (!v.error && Date.now() - wishAt < 15000) return;
+    saidStuck = true;
+    tell({ t: 'stuck', r: v.readyState, n: v.networkState, e: v.error ? v.error.code + ' ' + (v.error.message || '').slice(0, 120) : '', s: (v.currentSrc || v.src || '').slice(0, 5) });
+  }
+  setInterval(stuckNow, 2000);
 
   // --- Yeni pencere: TV'de tek pencere var; reklam pencerelerini engelle ---
   function site(h) { return h.split('.').slice(/\.(com|net|org|gov|edu|co|gen|bel)\.[a-z]{2}$/.test(h) ? -3 : -2).join('.'); }

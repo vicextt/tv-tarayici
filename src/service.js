@@ -30,7 +30,7 @@ function newCode() {
   return s;
 }
 var cfg = {
-  code: newCode(), ad: true, hide: {}, allow: [], block: [], recent: [], altClick: false, q: 'auto', tvKey: '', sleepOff: false, way: 0, sub: { size: 100, bg: 'auto' },
+  code: newCode(), ad: true, hide: {}, allow: [], block: [], recent: [], altClick: false, q: 'auto', tvKey: '', sleepOff: false, way: 0, easy: {}, fine: [], sub: { size: 100, bg: 'auto' },
   favs: [{ t: 'Google', u: 'https://www.google.com/' }, { t: 'Vikipedi', u: 'https://tr.wikipedia.org/' }]
 };
 try {
@@ -100,7 +100,7 @@ function attach() {
   })();
 }
 function start(w) {
-  conn = w; lastError = ''; contexts = {}; waits = {}; scriptId = null; mainFrame = null;
+  conn = w; lastError = ''; contexts = {}; waits = {}; scriptId = null; easy = 0; easyTry = null; mainFrame = null;
   w.onmessage = function (s) {
     // Video parçalarının indirme bildirimleri çok sık gelir; çözümlemeden atla.
     if (s.lastIndexOf('{"method":"Network.dataReceived"', 0) === 0) return;
@@ -129,9 +129,42 @@ function start(w) {
     checkCast();
   });
 }
+// Uyumlu mod: bazı sitelerin oynatıcısı araya girilmesini kaldırmıyor. Video açılmazsa sayfa bir kez videoya hiç
+// dokunmadan (1), yine olmazsa ayrıca TV'nin kendi kimliğiyle (2) yenilenir. İşe yarayan yol o site için hatırlanır.
+var easy = 0, easyTry = null, fails = [], reqs = {}, reqN = 0;
+function easyOf(u) { var h = hostOf(u); return easyTry && easyTry.h === h ? easyTry.v : cfg.easy[h] || 0; }
+function setEasy(v, cb) { if (easy === v) return cb && cb(); easy = v; setUa(); installScript(cb); }
+function fail(s) { if (fails.indexOf(s) < 0) { fails.push(s); if (fails.length > 4) fails.shift(); } }
+function shortUrl(u) { return hostOf(u) + (url.parse(u).pathname || '').replace(/^.*\//, '/').slice(-30); }
+function stuck(m) {
+  var h = hostOf(st.url);
+  if (!h || st.url === HOME) return;
+  var why = (m.e ? 'video hatası ' + m.e : m.s ? 'video verisi gelmiyor' : 'oynatıcı videoyu yükleyemedi') + ' (' + m.r + '/' + m.n + ')' + (fails.length ? '; ' + fails.join('; ') : '');
+  st.bad = why.slice(0, 500);
+  // Daha önce videosu açılan sitede yavaşlık yüzünden kip değiştirme.
+  var v = easyOf(st.url), auto = cfg.fine.indexOf(h) < 0 || v > 0 && easyTry;
+  if (auto && v < 2 && !(easyTry && easyTry.h !== h)) return tryEasy(h, v + 1);
+  easyTry = null;
+  if (!cfg.easy[h]) setEasy(0);
+  push(); send({ toast: 'Video açılamadı. Nedeni: Diğer > Sorun giderme' });
+}
+function tryEasy(h, v) {
+  easyTry = { h: h, v: v };
+  send({ toast: v === 1 ? 'Video açılmadı, uyumlu modda yeniden deneniyor' : 'TV kimliğiyle bir kez daha deneniyor' });
+  net(true); setEasy(v, function () { cdp('Page.reload'); });
+  push();
+}
+function worked() {
+  var h = hostOf(st.url), ch = false;
+  if (!h || st.url === HOME) return;
+  st.bad = '';
+  if (easyTry && easyTry.h === h) { cfg.easy[h] = easyTry.v; easyTry = null; ch = true; }
+  if (cfg.fine.indexOf(h) < 0) { cfg.fine.push(h); cfg.fine = cfg.fine.slice(-60); ch = true; }
+  if (ch) { save(); push(); }
+}
 function installScript(cb) {
   if (scriptId) cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId });
-  var src = '(' + pageScript.toString() + ')(' + JSON.stringify(K) + ',' + JSON.stringify(SECRET) + ',' + JSON.stringify({ ad: cfg.ad, allow: cfg.allow, hide: cfg.hide, q: cfg.q, sub: cfg.sub }) + ')';
+  var src = '(' + pageScript.toString() + ')(' + JSON.stringify(K) + ',' + JSON.stringify(SECRET) + ',' + JSON.stringify({ ad: cfg.ad, allow: cfg.allow, hide: cfg.hide, q: cfg.q, sub: cfg.sub, easy: easy }) + ')';
   cdp('Page.addScriptToEvaluateOnNewDocument', { source: src }, function (e, r) {
     if (e) lastError = 'Betik eklenemedi: ' + e.message;
     scriptId = r && r.identifier;
@@ -189,6 +222,8 @@ var events = {
       st.vidCtx = p.executionContextId; st.vidAt = Date.now(); push();
     }
     else if (m.t === 'skip') tapAt = Date.now();
+    else if (m.t === 'stuck') stuck(m);
+    else if (m.t === 'moved') worked();
     else if (m.t === 'popup') { st.blocked++; push(); }
     else if (m.t === 'focus') { if (st.typing !== m.v) { st.typing = m.v; push(); } }
     else if (m.t === 'ready') {
@@ -196,6 +231,8 @@ var events = {
       pos.x = Math.min(pos.x, view.w - 1); pos.y = Math.min(pos.y, view.h - 1);
       st.title = String(m.title || '').slice(0, 200); st.art = /^https?:\/\//.test(m.art) ? String(m.art).slice(0, 1000) : '';
       if (st.zoom !== 1) call('zoom', [st.zoom]);
+      // Sayfa eski kiple açıldıysa bir kez yenile.
+      if (st.url !== HOME && m.z !== undefined && m.z !== easyOf(st.url) && st.fixed !== st.url) { st.fixed = st.url; return setEasy(easyOf(st.url), function () { cdp('Page.reload'); }); }
       remember(); lookNext();
       push();
     }
@@ -210,6 +247,9 @@ var events = {
       return;
     }
     setPlaying(false);
+    fails = []; reqs = {}; reqN = 0; st.bad = '';
+    if (easyTry && easyTry.h !== hostOf(p.frame.url)) easyTry = null;
+    setEasy(easyOf(p.frame.url));
     copyRev = 0; st.vid = null; st.art = ''; st.delay = 0; st.film = false; st.levels = []; st.next = false; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
     applyBlock(st.url);
     push();
@@ -217,13 +257,24 @@ var events = {
   'Network.requestIntercepted': function (p) {
     var o = { interceptionId: p.interceptionId };
     if (p.isNavigationRequest !== false && hijack(p)) { o.errorReason = 'Aborted'; st.blocked++; push(); }
-    cdp('Network.continueInterceptedRequest', o);
+    var go = function () { cdp('Network.continueInterceptedRequest', o); };
+    // Site için gereken kip, sayfa açılmadan önce hazır olsun.
+    if (!o.errorReason && p.frameId === mainFrame && p.isNavigationRequest !== false && easyOf(p.request.url) !== easy) setEasy(easyOf(p.request.url));
+    go();
   },
   'Page.navigatedWithinDocument': function (p) { if (p.frameId === mainFrame) { st.url = p.url; push(); lookNext(); } },
   'Page.frameStartedLoading': function (p) { if (p.frameId === mainFrame) { st.loading = true; push(); } },
   'Page.frameStoppedLoading': function (p) { if (p.frameId === mainFrame) { st.loading = false; push(); } },
-  'Network.requestWillBeSent': function (p) { if (p.type === 'Document' && p.frameId === mainFrame) st.want = p.request.url; },
-  'Network.loadingFailed': function (p) { if (p.blockedReason === 'inspector') { st.blocked++; push(); } },
+  'Network.requestWillBeSent': function (p) { if (reqN < 400 && /^(XHR|Fetch|Media|Script|Other)$/.test(p.type)) { reqN++; reqs[p.requestId] = p.request.url; } if (p.type === 'Document' && p.frameId === mainFrame) st.want = p.request.url; },
+  'Network.loadingFailed': function (p) {
+    if (p.blockedReason === 'inspector') { st.blocked++; push(); if (p.type === 'Script' && reqs[p.requestId]) fail('engellenen betik ' + shortUrl(reqs[p.requestId])); }
+    else if (!p.canceled && reqs[p.requestId]) fail((p.blockedReason || p.errorText || 'hata').replace('net::', '') + ' ' + shortUrl(reqs[p.requestId]));
+  },
+  'Network.responseReceived': function (p) { if (p.response.status >= 400 && /^(XHR|Fetch|Media|Script)$/.test(p.type)) fail(p.response.status + ' ' + shortUrl(p.response.url)); },
+  'Runtime.exceptionThrown': function (p) {
+    var d = p.exceptionDetails || {}, t = d.exception && d.exception.description || d.text || '';
+    if (d.url) fail(t.split('\n')[0].slice(0, 90) + ' ' + shortUrl(d.url));
+  },
   'Page.screencastFrame': function (p) {
     if (!cast) { cdp('Page.screencastFrameAck', { sessionId: p.sessionId }); return; }
     cast.got = true;
@@ -347,7 +398,7 @@ function hijack(p) {
   return true;
 }
 var ua = '';
-function setUa() { if (ua) cdp('Network.setUserAgentOverride', { userAgent: ua }); }
+function setUa() { if (ua) cdp('Network.setUserAgentOverride', { userAgent: easy === 2 ? engine : ua }); }
 function measured(m, ctx) {
   st.levels = (m.lv || []).slice(0, 10); st.vctx = ctx;
   m10.push(m); if (m10.length > 6) m10.shift();
@@ -593,6 +644,7 @@ function run(m, who) {
       break;
     case 'update': look(true); break;
     case 'dark': darker(); break;
+    case 'easy': (function () { var h = hostOf(st.url); if (!h || st.url === HOME) return; easyTry = null; if (cfg.easy[h]) delete cfg.easy[h]; else cfg.easy[h] = 1; save(); net(true); setEasy(cfg.easy[h] || 0, function () { cdp('Page.reload'); }); push(); })(); break;
     case 'q':
       if (!/^(auto|\d{3,4})$/.test(m.v)) break;
       cfg.q = String(m.v); save(); push();
@@ -658,6 +710,7 @@ function vidNow() {
 }
 function state() {
   return { state: {
+    easy: easy, bad: st.bad || '',
     on: !!conn, url: st.url === HOME ? '' : st.url, home: st.url === HOME, title: st.title, art: st.art || '', blocked: st.blocked, zoom: st.zoom, playing: playing, loading: st.loading, typing: st.typing,
     ad: cfg.ad, siteOff: allowed(st.url), favs: cfg.favs, recent: cfg.recent, block: cfg.block, alt: cfg.altClick, rc: rcState || (cfg.tvKey ? 'ok' : ''), rcWhy: rcWhy, vid: vidNow(), sub: { size: cfg.sub.size, bg: cfg.sub.bg, delay: st.delay || 0 }, sleepOff: cfg.sleepOff, sleep: sleep ? { v: sleep.v, m: sleep.at ? Math.max(1, Math.ceil((sleep.at - Date.now()) / 60000)) : 0 } : null, next: !!st.next, q: cfg.q, levels: st.levels || [], health: st.health || null, ver: VER, upd: upd ? upd.ver : '', engine: (/Chrome\/[\d.]+/.exec(engine) || ['?'])[0] + ' ' + ((/Tizen [\d.]+/.exec(engine) || [''])[0]), way: cfg.way ? 'sayfa kopyası' + (castWhy ? ' (' + castWhy + ')' : '') : 'canlı', net: netOn, hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
   } };

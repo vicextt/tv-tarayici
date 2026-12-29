@@ -115,7 +115,7 @@ body.nocast #scr,body.nocast #pk,body.nocast #bg{display:none}
 <form id="bf"><input id="b" placeholder="Engellenecek alan adı" autocapitalize="off" autocomplete="off"><button class="ac">Ekle</button></form><div id="blk"></div>
 <h2>Görünüm</h2><div class="zo"><span>TV'de sayfa boyutu</span><div><button id="zm" aria-label="Küçült">−</button><b id="zv"></b><button id="zp" aria-label="Büyüt">+</button></div></div>
 <button class="sw" role="switch" id="cs"><span>TV ekranını telefonda göster<small>TV yavaşlarsa kapatın</small></span><i></i></button>
-<h2>Sorun giderme</h2><button class="sw" data-c="rcpair"><span>Ses ve kapatma<small id="rs"></small></span><b class="sm" id="rb"></b></button><button class="sw" role="switch" data-c="alt" id="s3"><span>Diğer tıklama yöntemi<small>Dokunmak işe yaramıyorsa açın</small></span><i></i></button><button class="sw" data-c="update"><span>Güncelleme<small id="us"></small></span><b class="sm" id="ub2"></b></button><p id="dg" style="font-size:13px;color:var(--mu);margin:14px 0 0"></p></div></dialog>
+<h2>Sorun giderme</h2><p class="nt" id="bad" style="color:#ffb3bd;margin:0 0 6px;overflow-wrap:anywhere" hidden></p><button class="sw" role="switch" data-c="easy" id="ez"><span>Uyumlu video modu<small>Bu sitede video açılmıyorsa. Film öncesi reklamlar atlanmaz</small></span><i></i></button><button class="sw" data-c="rcpair"><span>Ses ve kapatma<small id="rs"></small></span><b class="sm" id="rb"></b></button><button class="sw" role="switch" data-c="alt" id="s3"><span>Diğer tıklama yöntemi<small>Dokunmak işe yaramıyorsa açın</small></span><i></i></button><button class="sw" data-c="update"><span>Güncelleme<small id="us"></small></span><b class="sm" id="ub2"></b></button><p id="dg" style="font-size:13px;color:var(--mu);margin:14px 0 0"></p></div></dialog>
 
 <dialog id="ps"><div class="in"><div class="hd"><h1>Altyazı ve kalite</h1><button class="sm" data-x>Kapat</button></div>
 <p id="he" class="nt" hidden></p><h2>Kalite</h2><div id="ql" role="radiogroup" aria-label="Kalite"></div><p id="qt"></p>
@@ -220,6 +220,7 @@ function draw() {
   $('pt').textContent = film ? nm.a : 'Film açık değil'; $('ps2').textContent = film ? nm.b || site : 'Bir film açınca buradan yönetirsiniz'; art($('pi2'), film ? s.art : '', film ? nm.a : 'tv');
   $('mini').hidden = !film; if (film) { $('mt').textContent = nm.a; $('ms').textContent = [nm.b, s.playing ? left() || 'Oynuyor' : 'Duraklatıldı'].filter(Boolean).join(', '); art($('ma'), s.art, nm.a); $('mb').style.width = (s.vid && s.vid.d ? s.vid.c / s.vid.d * 100 : 0) + '%'; }
   const bad = s.health && s.health.why !== 'ok'; $('wr').hidden = !bad; if (bad) $('wr').textContent = s.health.why === 'net' ? 'Takılma internetten veya siteden geliyor' : 'TV bu kaliteye yetişemiyor, 720p deneyin';
+  $('bad').hidden = !s.bad; $('bad').textContent = s.bad ? 'Video açılamadı: ' + s.bad : ''; $('ez').hidden = s.home || !site; $('ez').setAttribute('aria-checked', !!s.easy);
   $('us2').textContent = !s.sleep ? 'Kapalı' : s.sleep.m ? s.sleep.m + ' dakika kaldı' : 'Video bitince';
   $('sn').hidden = !s.playing;
   const h = s.health; $('he').hidden = !h;
