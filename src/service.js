@@ -121,7 +121,10 @@ function start(w) {
   page('navigator.userAgent', function (e, r) {
     engine = r && r.result ? String(r.result.value) : '';
     // TV kimliği yerine masaüstü kimliği: siteler "TV sürümü" yerine normal sayfayı versin.
-    var v = r && r.result && /Chrome\/([\d.]+)/.exec(r.result.value || '');
+    // Samsung bazı TV'lerde Chrome sürümünü kimliğe yazmıyor; o zaman Tizen sürümünden bulunur ve yalnızca ikinci denemede kullanılır.
+    var v = /Chrome\/([\d.]+)/.exec(engine), tz = !v && /Tizen (\d+\.\d+)/.exec(engine);
+    plain = !!v;
+    if (tz) v = [0, { '3.0': '47.0.2526.69', '4.0': '56.0.2924.0', '5.0': '63.0.3239.84', '5.5': '69.0.3497.106', '6.0': '76.0.3809.146', '6.5': '85.0.4183.93', '7.0': '94.0.4606.31', '8.0': '108.0.5359.1', '9.0': '120.0.6099.5' }[tz[1]] || '69.0.3497.106'];
     ua = v ? 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + v[1] + ' Safari/537.36' : '';
     setUa();
     applyBlock(''); guardOn();
@@ -130,7 +133,7 @@ function start(w) {
   });
 }
 // Uyumlu mod: bazı sitelerin oynatıcısı araya girilmesini kaldırmıyor. Video açılmazsa sayfa bir kez videoya hiç
-// dokunmadan (1), yine olmazsa ayrıca TV'nin kendi kimliğiyle (2) yenilenir. İşe yarayan yol o site için hatırlanır.
+// dokunmadan (1), yine olmazsa ayrıca öbür tarayıcı kimliğiyle (2: TV yerine masaüstü ya da tersi) yenilenir. İşe yarayan yol o site için hatırlanır.
 var easy = 0, easyTry = null, fails = [], reqs = {}, reqN = 0;
 function easyOf(u) { var h = hostOf(u); return easyTry && easyTry.h === h ? easyTry.v : cfg.easy[h] || 0; }
 function setEasy(v, cb) { if (easy === v) return cb && cb(); easy = v; setUa(); installScript(cb); }
@@ -150,7 +153,7 @@ function stuck(m) {
 }
 function tryEasy(h, v) {
   easyTry = { h: h, v: v };
-  send({ toast: v === 1 ? 'Video açılmadı, uyumlu modda yeniden deneniyor' : 'TV kimliğiyle bir kez daha deneniyor' });
+  send({ toast: v === 1 ? 'Video açılmadı, uyumlu modda yeniden deneniyor' : 'Son bir yol daha deneniyor' });
   net(true); setEasy(v, function () { cdp('Page.reload'); });
   push();
 }
@@ -164,7 +167,7 @@ function worked() {
 }
 function installScript(cb) {
   if (scriptId) cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId });
-  var src = '(' + pageScript.toString() + ')(' + JSON.stringify(K) + ',' + JSON.stringify(SECRET) + ',' + JSON.stringify({ ad: cfg.ad, allow: cfg.allow, hide: cfg.hide, q: cfg.q, sub: cfg.sub, easy: easy }) + ')';
+  var src = '(' + pageScript.toString() + ')(' + JSON.stringify(K) + ',' + JSON.stringify(SECRET) + ',' + JSON.stringify({ ad: cfg.ad, allow: cfg.allow, hide: cfg.hide, q: cfg.q, sub: cfg.sub, easy: easy, desk: easy === 2 && !plain }) + ')';
   cdp('Page.addScriptToEvaluateOnNewDocument', { source: src }, function (e, r) {
     if (e) lastError = 'Betik eklenemedi: ' + e.message;
     scriptId = r && r.identifier;
@@ -224,6 +227,7 @@ var events = {
     else if (m.t === 'skip') tapAt = Date.now();
     else if (m.t === 'stuck') stuck(m);
     else if (m.t === 'moved') worked();
+    else if (m.t === 'vinfo') { st.vinfo = String(m.s).slice(0, 400); push(); }
     else if (m.t === 'popup') { st.blocked++; push(); }
     else if (m.t === 'focus') { if (st.typing !== m.v) { st.typing = m.v; push(); } }
     else if (m.t === 'ready') {
@@ -247,7 +251,7 @@ var events = {
       return;
     }
     setPlaying(false);
-    fails = []; reqs = {}; reqN = 0; st.bad = '';
+    fails = []; reqs = {}; reqN = 0; st.bad = ''; st.vinfo = '';
     if (easyTry && easyTry.h !== hostOf(p.frame.url)) easyTry = null;
     setEasy(easyOf(p.frame.url));
     copyRev = 0; st.vid = null; st.art = ''; st.delay = 0; st.film = false; st.levels = []; st.next = false; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
@@ -397,8 +401,8 @@ function hijack(p) {
   send({ toast: to + ' sitesine yönlendirme durduruldu. Gitmek istiyorsanız yeniden dokunun' });
   return true;
 }
-var ua = '';
-function setUa() { if (ua) cdp('Network.setUserAgentOverride', { userAgent: easy === 2 ? engine : ua }); }
+var ua = '', plain = true;
+function setUa() { if (ua) cdp('Network.setUserAgentOverride', { userAgent: plain === (easy !== 2) ? ua : engine }); }
 function measured(m, ctx) {
   st.levels = (m.lv || []).slice(0, 10); st.vctx = ctx;
   m10.push(m); if (m10.length > 6) m10.shift();
@@ -710,9 +714,9 @@ function vidNow() {
 }
 function state() {
   return { state: {
-    easy: easy, bad: st.bad || '',
+    easy: easy, bad: st.bad || '', vinfo: st.vinfo ? st.vinfo + (fails.length ? '; ' + fails.join('; ') : '') : '',
     on: !!conn, url: st.url === HOME ? '' : st.url, home: st.url === HOME, title: st.title, art: st.art || '', blocked: st.blocked, zoom: st.zoom, playing: playing, loading: st.loading, typing: st.typing,
-    ad: cfg.ad, siteOff: allowed(st.url), favs: cfg.favs, recent: cfg.recent, block: cfg.block, alt: cfg.altClick, rc: rcState || (cfg.tvKey ? 'ok' : ''), rcWhy: rcWhy, vid: vidNow(), sub: { size: cfg.sub.size, bg: cfg.sub.bg, delay: st.delay || 0 }, sleepOff: cfg.sleepOff, sleep: sleep ? { v: sleep.v, m: sleep.at ? Math.max(1, Math.ceil((sleep.at - Date.now()) / 60000)) : 0 } : null, next: !!st.next, q: cfg.q, levels: st.levels || [], health: st.health || null, ver: VER, upd: upd ? upd.ver : '', engine: (/Chrome\/[\d.]+/.exec(engine) || ['?'])[0] + ' ' + ((/Tizen [\d.]+/.exec(engine) || [''])[0]), way: cfg.way ? 'sayfa kopyası' + (castWhy ? ' (' + castWhy + ')' : '') : 'canlı', net: netOn, hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
+    ad: cfg.ad, siteOff: allowed(st.url), favs: cfg.favs, recent: cfg.recent, block: cfg.block, alt: cfg.altClick, rc: rcState || (cfg.tvKey ? 'ok' : ''), rcWhy: rcWhy, vid: vidNow(), sub: { size: cfg.sub.size, bg: cfg.sub.bg, delay: st.delay || 0 }, sleepOff: cfg.sleepOff, sleep: sleep ? { v: sleep.v, m: sleep.at ? Math.max(1, Math.ceil((sleep.at - Date.now()) / 60000)) : 0 } : null, next: !!st.next, q: cfg.q, levels: st.levels || [], health: st.health || null, ver: VER, upd: upd ? upd.ver : '', engine: (/Chrome\/[\d.]+/.exec(engine) || ['TV kimliği'])[0] + ' ' + ((/Tizen [\d.]+/.exec(engine) || [''])[0]), way: cfg.way ? 'sayfa kopyası' + (castWhy ? ' (' + castWhy + ')' : '') : 'canlı', net: netOn, hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
   } };
 }
 function push() { if (!pushT) pushT = setTimeout(function () { pushT = null; send(state()); }, 120); }

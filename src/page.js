@@ -464,9 +464,15 @@ module.exports = function (K, S, cfg) {
     setTimeout(function () { if (back) tell({ t: 'needplay' }); }, 9000);
   }
 
+  // Masaüstü kimliği kullanılırken ayrıntılar da tutarlı olsun; yoksa oynatıcı kendini başka tarayıcıda sanıp yanlış yolu seçiyor.
+  if (cfg.desk) {
+    try { if (navigator.vendor !== 'Google Inc.') Object.defineProperty(Navigator.prototype, 'vendor', { configurable: true, get: function () { return 'Google Inc.'; } }); } catch (e) {}
+    try { if (!window.chrome) window.chrome = {}; } catch (e) {}
+  }
+
   // --- Açılmayan video ---
-  // Oynatılmak istenen video 15 saniye hiç ilerlemezse servise nedeniyle bildirilir.
-  var wish = null, wishAt = 0, saidStuck = false, moved = false;
+  // Oynatılmak istenen video 10 saniye hiç ilerlemezse servise nedeniyle bildirilir.
+  var looks = 0, wish = null, wishAt = 0, saidStuck = false, moved = false;
   document.addEventListener('play', function (e) { if (e.target.tagName === 'VIDEO' && wish !== e.target) { wish = e.target; wishAt = Date.now(); } }, true);
   document.addEventListener('timeupdate', function (e) { if (!moved && e.target.tagName === 'VIDEO' && e.target.currentTime > 1 && e.target.getBoundingClientRect().width >= 300) { moved = true; tell({ t: 'moved' }); } }, true);
   document.addEventListener('error', function (e) { if (e.target.tagName === 'VIDEO') setTimeout(stuckNow, 1500); }, true);
@@ -480,12 +486,21 @@ module.exports = function (K, S, cfg) {
   }
   function stuckNow() {
     if (saidStuck || moved) return;
-    var v = [].filter.call(document.querySelectorAll('video'), function (x) { var r = x.getBoundingClientRect(); return r.width >= 300 && r.height >= 150; })[0];
+    // Oynatıcı videoyu hazır olana dek gizleyebilir; o zaman kutusunun boyutuna bakılır.
+    var v = [].filter.call(document.querySelectorAll('video'), function (x) {
+      for (var i = 0, b = x; b && b !== document.body && i < 4; i++, b = b.parentElement) { var r = b.getBoundingClientRect(); if (r.width >= 300 && r.height >= 150) return true; }
+      return false;
+    })[0];
+    if (v && ++looks % 4 === 0) {
+      var M = window.MediaSource, yes = function (f) { try { return f() ? '+' : '-'; } catch (e) { return '-'; } };
+      tell({ t: 'vinfo', s: 'video ' + v.readyState + '/' + v.networkState + (v.paused ? ' duruyor' : ' bekliyor') + (v.error ? ' hata ' + v.error.code + ' ' + (v.error.message || '').slice(0, 100) : '') + ', kaynak ' + ((v.currentSrc || v.src).split('?')[0].replace(/^(blob:|https?:\/\/)([^\/]*).*?([^\/]{0,24})$/, '$1$2 $3').slice(0, 80) || 'yok') +
+        ', mse' + yes(function () { return M.isTypeSupported('video/mp4;codecs="avc1.4d401f,mp4a.40.2"'); }) + ' hls' + yes(function () { return v.canPlayType('application/vnd.apple.mpegurl'); }) + ' krom' + (/Chrome\//.test(navigator.userAgent) ? '+' : '-') });
+    }
     if (!v) { wishAt = 0; return; }
     var wants = !v.paused || v.autoplay || wish === v || v.error || spins(v);
     if (!wants || v.currentTime > 1 || v.readyState > 2 && !v.error) { wishAt = 0; return; }
     if (!wishAt) wishAt = Date.now();
-    if (!v.error && Date.now() - wishAt < 15000) return;
+    if (!v.error && Date.now() - wishAt < 10000) return;
     saidStuck = true;
     tell({ t: 'stuck', r: v.readyState, n: v.networkState, e: v.error ? v.error.code + ' ' + (v.error.message || '').slice(0, 120) : '', s: (v.currentSrc || v.src || '').slice(0, 5) });
   }
