@@ -30,7 +30,7 @@ function newCode() {
   return s;
 }
 var cfg = {
-  code: newCode(), ad: true, hide: {}, allow: [], block: [], recent: [], altClick: false, q: 'auto', tvKey: '', sleepOff: false, way: 0,
+  code: newCode(), ad: true, hide: {}, allow: [], block: [], recent: [], altClick: false, q: 'auto', tvKey: '', sleepOff: false, way: 0, sub: { size: 100, bg: 'auto' },
   favs: [{ t: 'Google', u: 'https://www.google.com/' }, { t: 'Vikipedi', u: 'https://tr.wikipedia.org/' }]
 };
 try {
@@ -131,7 +131,7 @@ function start(w) {
 }
 function installScript(cb) {
   if (scriptId) cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId });
-  var src = '(' + pageScript.toString() + ')(' + JSON.stringify(K) + ',' + JSON.stringify(SECRET) + ',' + JSON.stringify({ ad: cfg.ad, allow: cfg.allow, hide: cfg.hide, q: cfg.q }) + ')';
+  var src = '(' + pageScript.toString() + ')(' + JSON.stringify(K) + ',' + JSON.stringify(SECRET) + ',' + JSON.stringify({ ad: cfg.ad, allow: cfg.allow, hide: cfg.hide, q: cfg.q, sub: cfg.sub }) + ')';
   cdp('Page.addScriptToEvaluateOnNewDocument', { source: src }, function (e, r) {
     if (e) lastError = 'Betik eklenemedi: ' + e.message;
     scriptId = r && r.identifier;
@@ -184,6 +184,10 @@ var events = {
     else if (m.t === 'ended') { if (sleep && sleep.v === 'end') doSleep(); }
     else if (m.t === 'pair') pair();
     else if (m.t === 'hidden') { st.blocked += Number(m.n) || 0; push(); }
+    else if (m.t === 'pos') {
+      st.vid = { c: Number(m.c) || 0, d: Number(m.d) || 0, p: !!m.p, r: Number(m.r) || 1, subs: (m.subs || []).map(String), on: m.on };
+      st.vidCtx = p.executionContextId; st.vidAt = Date.now(); push();
+    }
     else if (m.t === 'skip') tapAt = Date.now();
     else if (m.t === 'popup') { st.blocked++; push(); }
     else if (m.t === 'focus') { if (st.typing !== m.v) { st.typing = m.v; push(); } }
@@ -206,7 +210,7 @@ var events = {
       return;
     }
     setPlaying(false);
-    copyRev = 0; st.film = false; st.levels = []; st.next = false; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
+    copyRev = 0; st.vid = null; st.delay = 0; st.film = false; st.levels = []; st.next = false; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
     applyBlock(st.url);
     push();
   },
@@ -355,7 +359,10 @@ function measured(m, ctx) {
   if (cfg.q === 'auto' && m.can && m.h > 720 && (s >= 3 || (m10.length >= 4 && d >= 15))) {
     m10 = [];
     cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.lower()', contextId: ctx, returnByValue: true }, function (e, r) {
-      if (!e && r.result && r.result.value === true) { net(true); send({ toast: 'Donma sürdüğü için 720p\'ye geçiliyor' }); }
+      var v = !e && r.result && r.result.value;
+      if (!v) return;
+      send({ toast: 'Donma sürdüğü için 720p\'ye geçiliyor' });
+      if (v === 'yenile') { net(true); cdp('Page.reload'); }
     });
   }
   push();
@@ -568,6 +575,15 @@ function run(m, who) {
       if (m.k !== 'off' && (rcState === 'izin' || rcState === 'yok')) media(m.k === 'mute' ? 'mute' : m.k === 'up' ? 'v+' : 'v-');
       else rc.key(m.k);
       break;
+    case 'sub':
+      var o = {};
+      if (m.size !== undefined) { cfg.sub.size = o.size = Math.max(50, Math.min(300, Math.round(num(m.size, 300)))); }
+      if (/^(auto|yok|koyu)$/.test(m.bg)) cfg.sub.bg = o.bg = m.bg;
+      if (m.delay !== undefined) st.delay = o.delay = Math.round(num(m.delay, 60) * 2) / 2;
+      if (m.on !== undefined) o.on = Math.round(num(m.on, 50));
+      if (o.size || o.bg) { save(); installScript(); everywhere('sub(' + JSON.stringify({ size: o.size, bg: o.bg }) + ')'); }
+      if ((o.delay !== undefined || o.on !== undefined) && contexts[st.vidCtx]) cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.sub(' + JSON.stringify({ delay: o.delay, on: o.on }) + ')', contextId: st.vidCtx });
+      push(); break;
     case 'rcpair': rc.pair(); break;
     case 'sleepoff': cfg.sleepOff = !cfg.sleepOff; save(); push(); if (cfg.sleepOff) rc.pair(); break;
     case 'sleep': setSleep(m.v === 'end' ? 'end' : [30, 60, 90].indexOf(m.v) >= 0 ? m.v : null); break;
@@ -582,8 +598,10 @@ function run(m, who) {
       cfg.q = String(m.v); save(); push();
       installScript(function () {
         if (!contexts[st.vctx]) return;
-        cdp('Runtime.evaluate', { expression: '!!window.' + K + '&&' + K + '.quality()', contextId: st.vctx, returnByValue: true }, function (e, r) {
-          if (!e && r.result && r.result.value === true) { net(true); send({ toast: 'Kalite değişiyor, video kaldığı yerden sürecek' }); }
+        cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.quality(' + JSON.stringify(cfg.q) + ')', contextId: st.vctx, returnByValue: true }, function (e, r) {
+          var v = !e && r.result && r.result.value;
+          if (v === 'ok') send({ toast: 'Kalite değişti, birkaç saniye içinde görünür' });
+          else if (v === 'yenile') { net(true); send({ toast: 'Sayfa yenileniyor, film kaldığı yerden sürecek' }); cdp('Page.reload'); }
           else send({ toast: 'Bu sitede kalite buradan değişmiyor, oynatıcının kendi dişlisini kullanın' });
         });
       });
@@ -608,7 +626,7 @@ function run(m, who) {
       if (m.enter) key('Enter');
       break;
     case 'key': key(m.k); break;
-    case 'media': if (/^(toggle|play|pause|mute|full|-?\d+|x[\d.]{1,4})$/.test(m.a)) media(m.a); break;
+    case 'media': if (/^(toggle|play|pause|mute|full|-?\d+|x[\d.]{1,4}|@\d{1,6}(\.\d+)?)$/.test(m.a)) media(m.a); break;
     case 'zoom':
       st.zoom = Math.max(0.5, Math.min(3, Math.round((st.zoom + num(m.d, 1)) * 100) / 100));
       call('zoom', [st.zoom]); push(); break;
@@ -632,10 +650,16 @@ function run(m, who) {
 // ---------- Telefon sunucusu ----------
 var phones = [], pushT = null;
 function send(o) { var s = JSON.stringify(o); phones.forEach(function (p) { p.send(s); }); }
+function vidNow() {
+  var v = st.vid;
+  if (!v) return null;
+  var c = v.c + (v.p ? 0 : (Date.now() - st.vidAt) / 1000 * v.r);
+  return { c: Math.round((v.d ? Math.min(c, v.d) : c) * 10) / 10, d: v.d, p: v.p, r: v.r, subs: v.subs, on: v.on };
+}
 function state() {
   return { state: {
     on: !!conn, url: st.url === HOME ? '' : st.url, home: st.url === HOME, title: st.title, blocked: st.blocked, zoom: st.zoom, playing: playing, loading: st.loading, typing: st.typing,
-    ad: cfg.ad, siteOff: allowed(st.url), favs: cfg.favs, recent: cfg.recent, block: cfg.block, alt: cfg.altClick, rc: rcState || (cfg.tvKey ? 'ok' : ''), rcWhy: rcWhy, sleepOff: cfg.sleepOff, sleep: sleep ? { v: sleep.v, m: sleep.at ? Math.max(1, Math.ceil((sleep.at - Date.now()) / 60000)) : 0 } : null, next: !!st.next, q: cfg.q, levels: st.levels || [], health: st.health || null, ver: VER, upd: upd ? upd.ver : '', engine: (/Chrome\/[\d.]+/.exec(engine) || ['?'])[0] + ' ' + ((/Tizen [\d.]+/.exec(engine) || [''])[0]), way: cfg.way ? 'sayfa kopyası' + (castWhy ? ' (' + castWhy + ')' : '') : 'canlı', net: netOn, hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
+    ad: cfg.ad, siteOff: allowed(st.url), favs: cfg.favs, recent: cfg.recent, block: cfg.block, alt: cfg.altClick, rc: rcState || (cfg.tvKey ? 'ok' : ''), rcWhy: rcWhy, vid: vidNow(), sub: { size: cfg.sub.size, bg: cfg.sub.bg, delay: st.delay || 0 }, sleepOff: cfg.sleepOff, sleep: sleep ? { v: sleep.v, m: sleep.at ? Math.max(1, Math.ceil((sleep.at - Date.now()) / 60000)) : 0 } : null, next: !!st.next, q: cfg.q, levels: st.levels || [], health: st.health || null, ver: VER, upd: upd ? upd.ver : '', engine: (/Chrome\/[\d.]+/.exec(engine) || ['?'])[0] + ' ' + ((/Tizen [\d.]+/.exec(engine) || [''])[0]), way: cfg.way ? 'sayfa kopyası' + (castWhy ? ' (' + castWhy + ')' : '') : 'canlı', net: netOn, hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
   } };
 }
 function push() { if (!pushT) pushT = setTimeout(function () { pushT = null; send(state()); }, 120); }

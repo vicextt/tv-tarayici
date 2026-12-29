@@ -109,6 +109,7 @@ module.exports = function (K, S, cfg) {
     if (a === 'toggle') a = v.paused ? 'play' : 'pause';
     if (a === 'play') { p = v.play(); if (p && p.catch) p.catch(function () {}); }
     else if (a === 'pause') v.pause();
+    else if (a[0] === '@') v.currentTime = Math.max(0, Math.min((v.duration || 1e9) - 0.5, Number(a.slice(1))));
     else if (a === 'v+' || a === 'v-') { v.muted = false; v.volume = Math.max(0, Math.min(1, Math.round((v.volume + (a === 'v+' ? 0.1 : -0.1)) * 10) / 10)); api.note('Video sesi %' + Math.round(v.volume * 100)); }
     else if (a[0] === 'x') v.playbackRate = Number(a.slice(1));
     else if (a === 'mute') v.muted = !v.muted;
@@ -153,6 +154,80 @@ module.exports = function (K, S, cfg) {
 
   window.alert = function (s) { api.toast(String(s)); tell({ t: 'alert', s: String(s) }); };
 
+  // --- Oynatma çubuğu ve altyazı ---
+  var main = null, posT = null, subStyle = null, sub = cfg.sub || { size: 100, bg: 'auto' }, delay = 0;
+  function big() {
+    var best = null, size = 0;
+    [].forEach.call(document.querySelectorAll('video'), function (v) {
+      var r = v.getBoundingClientRect(), s = r.width * r.height;
+      if (s > size && r.width >= 300 && !v.hasAttribute('data-tvreklam')) { size = s; best = v; }
+    });
+    return best;
+  }
+  function jw() { try { var p = window.jwplayer && window.jwplayer(); return p && p.getCaptionsList && p.getCaptionsList().length > 1 ? p : null; } catch (e) { return null; } }
+  function tracks(v) {
+    var out = [];
+    for (var i = 0; i < v.textTracks.length; i++) { var t = v.textTracks[i]; if (/subtitles|captions/.test(t.kind)) out.push(t); }
+    return out;
+  }
+  function pos() {
+    clearTimeout(posT);
+    var v = main && main.isConnected ? main : big();
+    if (!v || !(v.duration > 125 || v.duration === Infinity)) return;
+    main = v;
+    var p = jw(), list, on = -1;
+    if (p) { list = p.getCaptionsList().slice(1).map(function (c) { return c.label || 'Altyazı'; }); on = p.getCurrentCaptions() - 1; }
+    else list = tracks(v).map(function (t, i) { if (t.mode === 'showing') on = i; return t.label || t.language || 'Altyazı ' + (i + 1); });
+    tell({ t: 'pos', c: Math.round(v.currentTime * 10) / 10, d: v.duration === Infinity ? 0 : Math.round(v.duration), p: v.paused, r: v.playbackRate, subs: list.slice(0, 30), on: on });
+    if (!v.paused) posT = setTimeout(pos, 10000);
+  }
+  ['play', 'playing', 'pause', 'seeked', 'ratechange', 'durationchange'].forEach(function (n) {
+    document.addEventListener(n, function (e) { if (e.target.tagName === 'VIDEO') { clearTimeout(posT); posT = setTimeout(pos, 150); } }, true);
+  });
+  // Altyazı parçaları sonradan da yüklenir; her satır yalnızca bir kez, istenen süre kadar kaydırılır.
+  function shift(v) {
+    tracks(v).forEach(function (t) {
+      if (!t.cues) return;
+      for (var i = 0; i < t.cues.length; i++) {
+        var c = t.cues[i], had = c.tvKay || 0;
+        if (had === delay) continue;
+        c.startTime += delay - had; c.endTime += delay - had; c.tvKay = delay;
+      }
+    });
+  }
+  function dress() {
+    if (!root()) return;
+    if (!subStyle) subStyle = document.createElement('style');
+    if (subStyle.parentNode !== root()) root().appendChild(subStyle);
+    var k = sub.size / 100, bg = sub.bg === 'yok' ? 'transparent' : sub.bg === 'koyu' ? 'rgba(0,0,0,.8)' : '', css = '';
+    var shade = sub.bg === 'yok' ? 'text-shadow:0 0 6px #000,0 2px 4px #000,0 0 2px #000!important;' : '';
+    var box = '.jw-text-track-cue,.vjs-text-track-cue>div,.plyr__caption,.art-subtitle,.art-subtitle p,.shaka-text-container span,.fp-captions p';
+    if (sub.size !== 100) {
+      css += '::cue{font-size:' + sub.size + '%!important}';
+      // zoom, oynatıcının kendi hesapladığı boyutu bozmadan büyütür
+      css += '.jw-text-track-cue,.vjs-text-track-cue>div,.plyr__caption,.art-subtitle,.shaka-text-container span,.fp-captions p{zoom:' + k + '!important}';
+    }
+    if (bg) css += '::cue{background:' + bg + '!important;' + shade + '}' + box + '{background:' + bg + '!important;' + shade + '}';
+    subStyle.textContent = css;
+  }
+  if (sub.size !== 100 || sub.bg !== 'auto') document.addEventListener('playing', dress, true);
+  setInterval(function () { if (delay && main) shift(main); }, 3000);
+  api.sub = function (o) {
+    if (o.size) sub.size = o.size;
+    if (o.bg) sub.bg = o.bg;
+    if (o.size || o.bg) dress();
+    var v = main && main.isConnected ? main : big();
+    if (!v) return false;
+    if (o.delay !== undefined) { delay = o.delay; shift(v); }
+    if (o.on !== undefined) {
+      var p = jw();
+      if (p) p.setCurrentCaptions(o.on + 1);
+      else tracks(v).forEach(function (t, i) { t.mode = i === o.on ? 'showing' : 'disabled'; });
+      setTimeout(pos, 200);
+    }
+    return true;
+  };
+
   // --- Video oynarken hafif mod ---
   var busy = false, calmEl = null, beat = null;
   api.calm = function (on) {
@@ -172,7 +247,7 @@ module.exports = function (K, S, cfg) {
     for (var i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime + 0.5 && v.buffered.end(i) > v.currentTime) ahead = v.buffered.end(i) - v.currentTime;
     var n = { f: q.totalVideoFrames, d: q.droppedVideoFrames, s: stalls, c: v.currentTime, t: Date.now(), v: v }, o = last && last.v === v ? last : null;
     last = n;
-    return { h: v.videoHeight, a: Math.round(ahead), d: o && n.f > o.f ? Math.round(100 * (n.d - o.d) / (n.f - o.f)) : 0, s: o ? n.s - o.s : 0, live: v.duration === Infinity, can: choice && !low, lv: levels };
+    return { h: v.videoHeight, a: Math.round(ahead), d: o && n.f > o.f ? Math.round(100 * (n.d - o.d) / (n.f - o.f)) : 0, s: o ? n.s - o.s : 0, live: v.duration === Infinity, can: choice && !low, lv: levels.length > 1 ? levels : heightsNow() };
   }
   var said = false;
   var check = function () {
@@ -252,12 +327,15 @@ module.exports = function (K, S, cfg) {
   }
 
   // --- Kalite: otomatikte 1080p ile başlar, donma sürerse 720p'ye iner ---
+  // Kalite önce oynatıcının kendi komutuyla değişir. Oynatıcı buna izin vermiyorsa liste kırpılır ve SAYFANIN TAMAMI yenilenir
+  // (yalnız çerçeveyi yenilemek sitenin alan adı denetimini bozuyor).
+  function cut1() { try { return localStorage.getItem('tvkirp') === '1'; } catch (e) { return false; } }
   var store = null, low = false, choice = false;
   try { store = window.sessionStorage; low = store.getItem('tv720') === '1'; } catch (e) {}
   // Elle seçilince yalnızca o kalite bırakılır.
   var levels = [], auto = cfg.q === 'auto';
   if (cfg.q) {
-    var limit = auto ? (low ? 720 : 1080) : Number(cfg.q), exact = !auto;
+    var limit = auto ? (low ? 720 : 1080) : Number(cfg.q), exact = !auto && cut1();
     var trim = function (s) {
       if (noAds && isVast(s)) { tell({ t: 'hidden', n: 1 }); return EMPTY; }
       if (typeof s !== 'string' || s.slice(0, 7) !== '#EXTM3U' || s.indexOf('#EXT-X-STREAM-INF') < 0) return s;
@@ -269,7 +347,7 @@ module.exports = function (K, S, cfg) {
       for (var i = 0; i < L.length; i++) {
         var inf = L[i].indexOf('#EXT-X-STREAM-INF') === 0, m = inf && /RESOLUTION=\d+x(\d+)/.exec(L[i]);
         if (m) { if (Number(m[1]) > 720) hi++; else lo++; }
-        if (m && (exact ? Number(m[1]) !== best : Number(m[1]) > limit)) { cut++; i++; while (i < L.length && (!L[i].trim() || L[i][0] === '#')) i++; continue; }
+        if (m && (exact ? Number(m[1]) !== best : auto && Number(m[1]) > limit)) { cut++; i++; while (i < L.length && (!L[i].trim() || L[i][0] === '#')) i++; continue; }
         if (inf) ok++;
         keep.push(L[i]);
       }
@@ -285,20 +363,75 @@ module.exports = function (K, S, cfg) {
   }
 
   // 720p'ye geçiş: videonun olduğu çerçeve yenilenir, kaldığı yerden sürer.
-  api.lower = function () { return !low && choice && swap(true); };
-  api.quality = function () { return levels.length > 1 && swap(false); };
-  function swap(down) {
-    if (!last || !last.v || !store) return false;
+  // Oynatıcının denetim nesnesi: jwplayer, hls.js veya videojs
+  function engine() {
+    try { var p = window.jwplayer && window.jwplayer(); if (p && p.getQualityLevels && p.getQualityLevels().length > 1) return { jw: p }; } catch (e) {}
+    var isHls = function (o) { try { return o && typeof o === 'object' && Array.isArray(o.levels) && o.levels.length > 1 && 'currentLevel' in o && 'autoLevelCapping' in o; } catch (e) { return false; } };
+    var v = main || (last && last.v), pool = [window, v, v && v.parentElement, window.player, window.art, window.dp, window.plyr], i, k;
+    try { if (window.videojs && window.videojs.getAllPlayers) window.videojs.getAllPlayers().forEach(function (p) { pool.push(p); var t = p.tech && p.tech(true); if (t) pool.push(t); if (p.qualityLevels) { var q = p.qualityLevels(); if (q && q.length > 1) pool.vjs = q; } }); } catch (e) {}
+    for (i = 0; i < pool.length; i++) {
+      var o = pool[i];
+      if (!o) continue;
+      if (isHls(o)) return { hls: o };
+      try { k = Object.keys(o); } catch (e) { continue; }
+      for (var n = 0; n < k.length && n < 2000; n++) {
+        var x; try { x = o[k[n]]; } catch (e) { continue; }
+        if (isHls(x)) return { hls: x };
+        try { if (x && typeof x === 'object' && x !== window && (x.plugins && isHls(x.plugins.hls) || isHls(x.hls))) return { hls: isHls(x.hls) ? x.hls : x.plugins.hls }; } catch (e) {}
+      }
+    }
+    return pool.vjs ? { vjs: pool.vjs } : null;
+  }
+  function heightsNow() {
+    var g = engine();
+    return g ? heights(g).filter(function (h, i, a) { return h && a.indexOf(h) === i; }).sort(function (a, b) { return b - a; }) : [];
+  }
+  function heights(g) {
+    if (g.hls) return g.hls.levels.map(function (l) { return l.height || 0; });
+    if (g.vjs) return [].map.call(g.vjs, function (l) { return l.height || 0; });
+    return g.jw.getQualityLevels().map(function (l) { return Number((/(\d{3,4})\s*p?/i.exec(l.label || '') || [])[1]) || 0; });
+  }
+  // h: 0 = otomatik (en çok 'top'), yoksa o kalite. Başarılıysa true.
+  function steer(h, top) {
+    var g = engine();
+    if (!g) return false;
+    var hs = heights(g), want = h || top, best = -1, i;
+    for (i = 0; i < hs.length; i++) if (hs[i] && hs[i] <= want && (best < 0 || hs[i] > hs[best])) best = i;
+    if (best < 0) return false;
+    // İstenen kalite listede hiç yoksa (önceden kırpılmış olabilir) sayfa yenilensin.
+    if (h && hs[best] !== h && levels.indexOf(h) >= 0) return false;
     try {
-      if (down) store.setItem('tv720', '1'); else store.removeItem('tv720');
-      if (last.v.duration !== Infinity) store.setItem('tvyer', JSON.stringify({ c: last.v.currentTime, d: last.v.duration, u: location.href }));
+      if (g.hls) { g.hls.autoLevelCapping = h ? -1 : best; if (h) g.hls.nextLevel = best; else g.hls.nextLevel = -1; }
+      else if (g.vjs) for (i = 0; i < hs.length; i++) g.vjs[i].enabled = h ? i === best : hs[i] <= hs[best];
+      else g.jw.setCurrentQuality(h || top < 1080 ? best : 0);
     } catch (e) { return false; }
-    setTimeout(function () { location.reload(); }, 50);
     return true;
   }
+  api.lower = function () {
+    if (low || !choice) return false;
+    if (steer(0, 720)) { low = true; try { store.setItem('tv720', '1'); } catch (e) {} return 'ok'; }
+    return keep(true);
+  };
+  api.quality = function (q) {
+    var h = q === 'auto' ? 0 : Number(q);
+    low = false; try { store.removeItem('tv720'); } catch (e) {}
+    if (steer(h, 1080)) return 'ok';
+    return levels.length > 1 && keep(false);
+  };
+  function keep(down) {
+    if (!last || !last.v || !store) return false;
+    try {
+      if (down) store.setItem('tv720', '1');
+      localStorage.setItem('tvkirp', '1');
+      if (last.v.duration !== Infinity) store.setItem('tvyer', JSON.stringify({ c: last.v.currentTime, d: last.v.duration, u: location.origin + location.pathname, t: Date.now() }));
+    } catch (e) { return false; }
+    return 'yenile';
+  }
+  // Yeni bölümde de seçili kalite uygulansın.
+  document.addEventListener('playing', function (e) { if (e.target.tagName === 'VIDEO' && e.target.duration > 125 && (!auto || low)) setTimeout(function () { if (!auto || low) steer(auto ? 0 : Number(cfg.q), low ? 720 : 1080); }, 800); }, true);
   var back = null;
   try { back = JSON.parse(store.getItem('tvyer')); store.removeItem('tvyer'); } catch (e) {}
-  if (back && back.u === location.href) {
+  if (back && back.u === location.origin + location.pathname && Date.now() - back.t < 180000) {
     var resume = function (e) {
       var v = e.target;
       if (!back || v.tagName !== 'VIDEO' || Math.abs(v.duration - back.d) > 5) return;
@@ -307,7 +440,7 @@ module.exports = function (K, S, cfg) {
       var p = v.play(); if (p && p.catch) p.catch(function () { tell({ t: 'needplay' }); });
     };
     ['loadedmetadata', 'durationchange', 'playing'].forEach(function (n) { document.addEventListener(n, resume, true); });
-    setTimeout(function () { if (back) tell({ t: 'needplay' }); }, 8000);
+    setTimeout(function () { if (back) tell({ t: 'needplay' }); }, 9000);
   }
 
   // --- Yeni pencere: TV'de tek pencere var; reklam pencerelerini engelle ---
