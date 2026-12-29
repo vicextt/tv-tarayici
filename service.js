@@ -2116,7 +2116,7 @@ var require_package = __commonJS({
     module2.exports = {
       name: "tv-tarayici",
       appName: "TV Taray\u0131c\u0131",
-      version: "1.11.0",
+      version: "1.11.1",
       description: "Reklam engelleyicili, telefondan kontrol edilen taray\u0131c\u0131",
       packageType: "app",
       appPath: "index.html",
@@ -2414,6 +2414,20 @@ var require_page = __commonJS({
           return hit ? { skip } : null;
         };
         var adT = null, adSeen = null, jumped = { src: "", n: 0 };
+        var calmBack = function(v) {
+          var loud = v.getAttribute("data-tvreklam") === "sesli", was = !v.paused;
+          v.removeAttribute("data-tvreklam");
+          v.playbackRate = 1;
+          v.muted = !loud;
+          if (loud) setTimeout(function() {
+            if (v.paused && was) {
+              v.muted = true;
+              var p = v.play();
+              if (p && p.catch) p.catch(function() {
+              });
+            }
+          }, 300);
+        };
         var chase = function(v) {
           clearInterval(adT);
           var n = 0;
@@ -2428,8 +2442,8 @@ var require_page = __commonJS({
               adSeen = v.currentSrc;
               tell({ t: "hidden", n: 1 });
             }
+            if (!v.hasAttribute("data-tvreklam")) v.setAttribute("data-tvreklam", v.muted ? "sessiz" : "sesli");
             v.muted = true;
-            v.setAttribute("data-tvreklam", "1");
             if (jumped.src !== v.currentSrc) jumped = { src: v.currentSrc, n: 0 };
             try {
               v.playbackRate = 16;
@@ -2449,11 +2463,7 @@ var require_page = __commonJS({
           document.addEventListener(n, function(e) {
             var v = e.target;
             if (v.tagName !== "VIDEO") return;
-            if (v.duration > 125 && v.hasAttribute("data-tvreklam") || v.hasAttribute("data-tvreklam") && v.currentSrc !== jumped.src && !adNow(v)) {
-              v.removeAttribute("data-tvreklam");
-              v.muted = false;
-              v.playbackRate = 1;
-            }
+            if (v.duration > 125 && v.hasAttribute("data-tvreklam") || v.hasAttribute("data-tvreklam") && v.currentSrc !== jumped.src && !adNow(v)) calmBack(v);
             if (v.duration > 3 && v.duration <= 125) chase(v);
           }, true);
         });
