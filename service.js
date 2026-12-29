@@ -1988,7 +1988,7 @@ var require_package = __commonJS({
     module2.exports = {
       name: "tv-tarayici",
       appName: "TV Taray\u0131c\u0131",
-      version: "1.8.0",
+      version: "1.9.0",
       description: "Reklam engelleyicili, telefondan kontrol edilen taray\u0131c\u0131",
       packageType: "app",
       appPath: "index.html",
@@ -2006,7 +2006,7 @@ var require_package = __commonJS({
 // src/page.js
 var require_page = __commonJS({
   "src/page.js"(exports2, module2) {
-    module2.exports = function(K2, cfg2) {
+    module2.exports = function(K2, S, cfg2) {
       if (window[K2]) return;
       var log = console.debug.bind(console), str = JSON.stringify, top = false;
       try {
@@ -2015,7 +2015,7 @@ var require_page = __commonJS({
       }
       function tell(m) {
         try {
-          log(K2, str(m));
+          log(S, str(m));
         } catch (e) {
         }
       }
@@ -2085,33 +2085,6 @@ var require_page = __commonJS({
         toastT = setTimeout(function() {
           toastEl.style.display = "none";
         }, 2200);
-      };
-      var pairEl = null, pairT;
-      api.pair = function(addr, code, svg) {
-        var f = document.fullscreenElement || document.webkitFullscreenElement;
-        if (f && f.tagName === "IFRAME" || !top && !f) return;
-        if (pairEl) pairEl.remove();
-        pairEl = document.createElement("div");
-        pairEl.style.cssText = "all:initial;position:fixed;right:3%;top:5%;z-index:2147483647;pointer-events:none;background:#eef5f1;color:#0d1615;font:24px sans-serif;padding:24px;border-radius:24px;width:300px;text-align:center";
-        var q = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
-        q.style.cssText = "width:252px;height:252px;display:block;margin:0 auto 14px";
-        pairEl.appendChild(document.importNode(q, true));
-        [addr, "Kod: " + code].forEach(function(t) {
-          var d = document.createElement("div");
-          d.textContent = t;
-          d.style.cssText = "font:600 24px sans-serif;color:#0d1615;margin-top:4px";
-          pairEl.appendChild(d);
-        });
-        host().appendChild(pairEl);
-        clearTimeout(pairT);
-        pairT = setTimeout(api.unpair, 25e3);
-      };
-      api.unpair = function() {
-        clearTimeout(pairT);
-        if (pairEl) {
-          pairEl.remove();
-          pairEl = null;
-        }
       };
       api.note = function(t) {
         var f = document.fullscreenElement || document.webkitFullscreenElement;
@@ -2493,6 +2466,36 @@ var require_page = __commonJS({
         });
         return str({ h: location.hostname, q });
       };
+      Object.freeze(api);
+    };
+  }
+});
+
+// src/pair.js
+var require_pair = __commonJS({
+  "src/pair.js"(exports2, module2) {
+    module2.exports = function(addr, code, svg) {
+      var f = document.fullscreenElement || document.webkitFullscreenElement;
+      if (f && f.tagName === "IFRAME" || window.top !== window && !f) return;
+      var h = f && f.tagName !== "VIDEO" ? f : document.documentElement, box = document.createElement("div");
+      box.style.cssText = "all:initial;position:fixed;right:3%;top:5%;z-index:2147483647;pointer-events:none;width:300px";
+      var r = box.attachShadow({ mode: "closed" }), c = document.createElement("div");
+      c.style.cssText = "background:#eef5f1;color:#0d1615;font:600 24px sans-serif;padding:24px;border-radius:24px;text-align:center";
+      var q = document.importNode(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement, true);
+      q.style.cssText = "width:252px;height:252px;display:block;margin:0 auto 14px";
+      c.appendChild(q);
+      [addr, "Kod: " + code].forEach(function(t) {
+        var d = document.createElement("div");
+        d.textContent = t;
+        d.style.marginTop = "4px";
+        c.appendChild(d);
+      });
+      r.appendChild(c);
+      h.appendChild(box);
+      window.kapat = function() {
+        box.remove();
+      };
+      setTimeout(window.kapat, 25e3);
     };
   }
 });
@@ -2530,6 +2533,7 @@ var update = require_update();
 var VER = require_package().version;
 var REPO = "vicextt/tv-tarayici";
 var pageScript = require_page();
+var pairScript = require_pair();
 var phoneHtml = require_phone();
 var homeHtml = require_home();
 var HOSTS = require_hosts().split(/\s+/).filter(Boolean);
@@ -2537,6 +2541,7 @@ var PORT = 8790;
 var HOME = "http://127.0.0.1:" + PORT + "/home";
 var FILE = "/home/owner/share/tvTarayici.json";
 var K = "_" + crypto.randomBytes(8).toString("hex");
+var SECRET = crypto.randomBytes(16).toString("hex");
 function newCode() {
   var abc = "abcdefghjkmnpqrstuvwxyz23456789", r = crypto.randomBytes(8), s = "";
   for (var i = 0; i < 8; i++) s += abc[r[i] % abc.length];
@@ -2720,6 +2725,7 @@ function start(w) {
     ua = v ? "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + v[1] + " Safari/537.36" : "";
     setUa();
     applyBlock("");
+    guardOn();
     installScript(function() {
       cdp("Page.navigate", { url: HOME });
     });
@@ -2728,7 +2734,7 @@ function start(w) {
 }
 function installScript(cb) {
   if (scriptId) cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: scriptId });
-  var src = "(" + pageScript.toString() + ")(" + JSON.stringify(K) + "," + JSON.stringify({ ad: cfg.ad, allow: cfg.allow, hide: cfg.hide, q: cfg.q }) + ")";
+  var src = "(" + pageScript.toString() + ")(" + JSON.stringify(K) + "," + JSON.stringify(SECRET) + "," + JSON.stringify({ ad: cfg.ad, allow: cfg.allow, hide: cfg.hide, q: cfg.q }) + ")";
   cdp("Page.addScriptToEvaluateOnNewDocument", { source: src }, function(e, r) {
     if (e) lastError = "Betik eklenemedi: " + e.message;
     scriptId = r && r.identifier;
@@ -2764,7 +2770,7 @@ function seqStart() {
 var events = {
   "Runtime.executionContextCreated": function(p) {
     var a = p.context.auxData || {};
-    if (a.isDefault !== false) contexts[p.context.id] = 1;
+    if (a.isDefault !== false && a.frameId) contexts[p.context.id] = a.frameId;
   },
   "Runtime.executionContextDestroyed": function(p) {
     delete contexts[p.executionContextId];
@@ -2773,7 +2779,7 @@ var events = {
     contexts = {};
   },
   "Runtime.consoleAPICalled": function(p) {
-    if (p.args.length !== 2 || p.args[0].value !== K) return;
+    if (p.args.length !== 2 || p.args[0].value !== SECRET) return;
     var m;
     try {
       m = JSON.parse(p.args[1].value);
@@ -2834,6 +2840,7 @@ var events = {
       return;
     }
     setPlaying(false);
+    st.film = false;
     st.levels = [];
     st.next = false;
     st.url = p.frame.url;
@@ -2842,6 +2849,15 @@ var events = {
     st.typing = false;
     applyBlock(st.url);
     push();
+  },
+  "Network.requestIntercepted": function(p) {
+    var o = { interceptionId: p.interceptionId };
+    if (p.isNavigationRequest !== false && hijack(p)) {
+      o.errorReason = "Aborted";
+      st.blocked++;
+      push();
+    }
+    cdp("Network.continueInterceptedRequest", o);
   },
   "Page.navigatedWithinDocument": function(p) {
     if (p.frameId === mainFrame) {
@@ -2880,8 +2896,12 @@ var events = {
       cast.poll = false;
     }
     cast.got = true;
+    var c = cast, wait = Math.max(0, 120 - (Date.now() - (c.last || 0)));
     frame(p.data, function() {
-      cdp("Page.screencastFrameAck", { sessionId: p.sessionId });
+      setTimeout(function() {
+        c.last = Date.now();
+        cdp("Page.screencastFrameAck", { sessionId: p.sessionId });
+      }, wait);
     });
   },
   "Page.javascriptDialogOpening": function(p) {
@@ -2999,7 +3019,41 @@ function net(on) {
     cdp("Network.enable", { maxTotalBufferSize: 1, maxResourceBufferSize: 1 });
     setUa();
     applyBlock(st.url, true);
+    guardOn();
   } else cdp("Network.disable");
+}
+function lighten() {
+  clearTimeout(lightT);
+  lightT = setTimeout(function() {
+    if (playing) net(false);
+  }, 15e3);
+}
+var tapAt = 0;
+var meantAt = 0;
+var held = { h: "", t: 0 };
+function guardOn() {
+  cdp("Network.setRequestInterception", { patterns: [{ urlPattern: "*", resourceType: "Document" }] });
+}
+function touched() {
+  tapAt = Date.now();
+  if (playing) {
+    net(true);
+    lighten();
+  }
+}
+function root2(h) {
+  return h.split(".").slice(/\.(com|net|org|gov|edu|co|gen|bel|web|info|tv)\.[a-z]{2}$/.test(h) ? -3 : -2).join(".");
+}
+function hijack(p) {
+  if (!cfg.ad || allowed(st.url) || p.frameId !== mainFrame || st.url === HOME) return false;
+  var to = hostOf(p.request.url), now = Date.now();
+  if (!to || root2(to) === root2(hostOf(st.url)) || now - meantAt < 8e3) return false;
+  if (inList(p.request.url)) return true;
+  if (!st.film || now - tapAt > 6e3) return false;
+  if (held.h === to && now - held.t < 2e4) return false;
+  held = { h: to, t: now };
+  send({ toast: to + " sitesine y\xF6nlendirme durduruldu. Gitmek istiyorsan\u0131z yeniden dokunun" });
+  return true;
 }
 var ua = "";
 function setUa() {
@@ -3041,9 +3095,8 @@ function setPlaying(on) {
   if (on) {
     m10 = [];
     st.health = null;
-    lightT = setTimeout(function() {
-      net(false);
-    }, 15e3);
+    st.film = true;
+    lighten();
   } else {
     st.health = null;
     net(true);
@@ -3183,6 +3236,7 @@ function flush() {
   cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }, done);
 }
 function click() {
+  touched();
   var x = Math.round(pos.x), y = Math.round(pos.y);
   call("cursor", [x, y]);
   if (cfg.altClick) return call("click", [x, y]);
@@ -3199,6 +3253,7 @@ function hist(d, none) {
   });
 }
 function back(fromRemote) {
+  meantAt = Date.now();
   if (fromRemote && st.url === HOME) return call("exit", []);
   hist(-1, function() {
     cdp("Page.navigate", { url: HOME });
@@ -3270,6 +3325,7 @@ function num(v, lim) {
 }
 function run(m, who) {
   if (/^(tap|tapat|media|go|next)$/.test(m.c)) quiet = 0;
+  if (/^(go|home|back|fwd|reload|next|text|key)$/.test(m.c)) meantAt = Date.now();
   if (/^(tapat|pick)$/.test(m.c)) snap(700);
   switch (m.c) {
     case "cast":
@@ -3497,21 +3553,27 @@ function qr() {
   return { addr: base.replace(/^http:\/\/|\/$/g, ""), svg: q.createSvgTag({ cellSize: 8, margin: 16, scalable: true }) };
 }
 var pairAt = 0;
+var pairIds = [];
 function pair() {
   if (!conn || st.url === HOME) return;
   pairAt = Date.now();
-  var q = qr(), x = "window." + K + "&&" + K + ".pair(" + [q.addr, cfg.code, q.svg].map(function(v) {
+  var q = qr(), x = "(" + pairScript.toString() + ")(" + [q.addr, cfg.code, q.svg].map(function(v) {
     return JSON.stringify(v);
   }).join(",") + ")";
+  pairIds = [];
   Object.keys(contexts).forEach(function(id) {
-    cdp("Runtime.evaluate", { expression: x, contextId: Number(id) });
+    cdp("Page.createIsolatedWorld", { frameId: contexts[id], worldName: "tvkod" }, function(e, r) {
+      if (e) return;
+      pairIds.push(r.executionContextId);
+      cdp("Runtime.evaluate", { expression: x, contextId: r.executionContextId });
+    });
   });
 }
 function unpair() {
   if (!pairAt) return;
   pairAt = 0;
-  Object.keys(contexts).forEach(function(id) {
-    cdp("Runtime.evaluate", { expression: "window." + K + "&&" + K + ".unpair()", contextId: Number(id) });
+  pairIds.forEach(function(id) {
+    cdp("Runtime.evaluate", { expression: "window.kapat&&kapat()", contextId: id });
   });
 }
 function home() {

@@ -1,10 +1,11 @@
 // Her sayfaya ve çerçeveye, sayfanın kendi kodundan önce yerleştirilen betik.
+// K: sayfadaki nesnenin adı, S: servise iletinin gizli anahtarı (sayfa göremez).
 // Metne çevrilip gönderilir; bu yüzden dışarıdan hiçbir şeye erişemez.
-module.exports = function (K, cfg) {
+module.exports = function (K, S, cfg) {
   if (window[K]) return;
   var log = console.debug.bind(console), str = JSON.stringify, top = false;
   try { top = window.top === window; } catch (e) {}
-  function tell(m) { try { log(K, str(m)); } catch (e) {} }
+  function tell(m) { try { log(S, str(m)); } catch (e) {} }
   function root() { return document.documentElement; }
   function off() { return !cfg.ad || (top && cfg.allow.indexOf(location.hostname.replace(/^www\./, '')) >= 0); }
 
@@ -66,23 +67,6 @@ module.exports = function (K, cfg) {
     clearTimeout(toastT);
     toastT = setTimeout(function () { toastEl.style.display = 'none'; }, 2200);
   };
-  // Eşleşme kodunu, tam ekran film dahil, sayfanın üstünde gösterir.
-  var pairEl = null, pairT;
-  api.pair = function (addr, code, svg) {
-    var f = document.fullscreenElement || document.webkitFullscreenElement;
-    if ((f && f.tagName === 'IFRAME') || (!top && !f)) return;
-    if (pairEl) pairEl.remove();
-    pairEl = document.createElement('div');
-    pairEl.style.cssText = 'all:initial;position:fixed;right:3%;top:5%;z-index:2147483647;pointer-events:none;background:#eef5f1;color:#0d1615;font:24px sans-serif;padding:24px;border-radius:24px;width:300px;text-align:center';
-    var q = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
-    q.style.cssText = 'width:252px;height:252px;display:block;margin:0 auto 14px';
-    pairEl.appendChild(document.importNode(q, true));
-    [addr, 'Kod: ' + code].forEach(function (t) { var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'font:600 24px sans-serif;color:#0d1615;margin-top:4px'; pairEl.appendChild(d); });
-    host().appendChild(pairEl);
-    clearTimeout(pairT);
-    pairT = setTimeout(api.unpair, 25000);
-  };
-  api.unpair = function () { clearTimeout(pairT); if (pairEl) { pairEl.remove(); pairEl = null; } };
   api.note = function (t) {
     var f = document.fullscreenElement || document.webkitFullscreenElement;
     if ((f && f.tagName === 'IFRAME') || (!top && !f)) return;
@@ -367,4 +351,5 @@ module.exports = function (K, cfg) {
     [].forEach.call(document.querySelectorAll(q), function (n) { n.style.setProperty('display', 'none', 'important'); });
     return str({ h: location.hostname, q: q });
   };
+  Object.freeze(api);
 };

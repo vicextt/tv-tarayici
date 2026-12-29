@@ -11,6 +11,7 @@ var update = require('./update.js');
 var VER = require('../package.json').version;
 var REPO = 'vicextt/tv-tarayici';
 var pageScript = require('./page.js');
+var pairScript = require('./pair.js');
 var phoneHtml = require('./phone.html');
 var homeHtml = require('./home.html');
 var HOSTS = require('./hosts.txt').split(/\s+/).filter(Boolean);
@@ -19,6 +20,7 @@ var PORT = 8790;
 var HOME = 'http://127.0.0.1:' + PORT + '/home';
 var FILE = '/home/owner/share/tvTarayici.json';
 var K = '_' + crypto.randomBytes(8).toString('hex');
+var SECRET = crypto.randomBytes(16).toString('hex');
 
 // ---------- Ayarlar ----------
 function newCode() {
@@ -121,14 +123,14 @@ function start(w) {
     var v = r && r.result && /Chrome\/([\d.]+)/.exec(r.result.value || '');
     ua = v ? 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + v[1] + ' Safari/537.36' : '';
     setUa();
-    applyBlock('');
+    applyBlock(''); guardOn();
     installScript(function () { cdp('Page.navigate', { url: HOME }); });
     checkCast();
   });
 }
 function installScript(cb) {
   if (scriptId) cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId });
-  var src = '(' + pageScript.toString() + ')(' + JSON.stringify(K) + ',' + JSON.stringify({ ad: cfg.ad, allow: cfg.allow, hide: cfg.hide, q: cfg.q }) + ')';
+  var src = '(' + pageScript.toString() + ')(' + JSON.stringify(K) + ',' + JSON.stringify(SECRET) + ',' + JSON.stringify({ ad: cfg.ad, allow: cfg.allow, hide: cfg.hide, q: cfg.q }) + ')';
   cdp('Page.addScriptToEvaluateOnNewDocument', { source: src }, function (e, r) {
     if (e) lastError = 'Betik eklenemedi: ' + e.message;
     scriptId = r && r.identifier;
@@ -157,12 +159,12 @@ function seqStart() { return conn ? (conn.uid = conn.uid || Math.random()) : 0; 
 var events = {
   'Runtime.executionContextCreated': function (p) {
     var a = p.context.auxData || {};
-    if (a.isDefault !== false) contexts[p.context.id] = 1;
+    if (a.isDefault !== false && a.frameId) contexts[p.context.id] = a.frameId;
   },
   'Runtime.executionContextDestroyed': function (p) { delete contexts[p.executionContextId]; },
   'Runtime.executionContextsCleared': function () { contexts = {}; },
   'Runtime.consoleAPICalled': function (p) {
-    if (p.args.length !== 2 || p.args[0].value !== K) return;
+    if (p.args.length !== 2 || p.args[0].value !== SECRET) return;
     var m;
     try { m = JSON.parse(p.args[1].value); } catch (e) { return; }
     if (m.t === 'move') move(m.x, m.y, true);
@@ -201,9 +203,14 @@ var events = {
       return;
     }
     setPlaying(false);
-    st.levels = []; st.next = false; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
+    st.film = false; st.levels = []; st.next = false; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
     applyBlock(st.url);
     push();
+  },
+  'Network.requestIntercepted': function (p) {
+    var o = { interceptionId: p.interceptionId };
+    if (p.isNavigationRequest !== false && hijack(p)) { o.errorReason = 'Aborted'; st.blocked++; push(); }
+    cdp('Network.continueInterceptedRequest', o);
   },
   'Page.navigatedWithinDocument': function (p) { if (p.frameId === mainFrame) { st.url = p.url; push(); lookNext(); } },
   'Page.frameStartedLoading': function (p) { if (p.frameId === mainFrame) { st.loading = true; push(); } },
@@ -214,7 +221,9 @@ var events = {
     if (!cast) { cdp('Page.screencastFrameAck', { sessionId: p.sessionId }); return; }
     if (cast.poll) { cast.poll = false; }
     cast.got = true;
-    frame(p.data, function () { cdp('Page.screencastFrameAck', { sessionId: p.sessionId }); });
+    // Saniyede en çok 8 kare: hareketli sayfalarda TV'yi yormasın.
+    var c = cast, wait = Math.max(0, 120 - (Date.now() - (c.last || 0)));
+    frame(p.data, function () { setTimeout(function () { c.last = Date.now(); cdp('Page.screencastFrameAck', { sessionId: p.sessionId }); }, wait); });
   },
   'Page.javascriptDialogOpening': function (p) {
     // Onay soruları telefona sorulur; yanıt yoksa "Hayır" sayılır.
@@ -285,8 +294,27 @@ var netOn = true, lightT = null, engine = '', m10 = [];
 function net(on) {
   if (!conn || netOn === on) return;
   netOn = on;
-  if (on) { cdp('Network.enable', { maxTotalBufferSize: 1, maxResourceBufferSize: 1 }); setUa(); applyBlock(st.url, true); }
+  if (on) { cdp('Network.enable', { maxTotalBufferSize: 1, maxResourceBufferSize: 1 }); setUa(); applyBlock(st.url, true); guardOn(); }
   else cdp('Network.disable');
+}
+function lighten() { clearTimeout(lightT); lightT = setTimeout(function () { if (playing) net(false); }, 15000); }
+
+// ---------- Kaçırma koruması ----------
+// Filme dokununca başka siteye yönlendirme: sayfa açılmadan durdurulur, film kesilmez.
+var tapAt = 0, meantAt = 0, held = { h: '', t: 0 };
+function guardOn() { cdp('Network.setRequestInterception', { patterns: [{ urlPattern: '*', resourceType: 'Document' }] }); }
+function touched() { tapAt = Date.now(); if (playing) { net(true); lighten(); } }
+function root2(h) { return h.split('.').slice(/\.(com|net|org|gov|edu|co|gen|bel|web|info|tv)\.[a-z]{2}$/.test(h) ? -3 : -2).join('.'); }
+function hijack(p) {
+  if (!cfg.ad || allowed(st.url) || p.frameId !== mainFrame || st.url === HOME) return false;
+  var to = hostOf(p.request.url), now = Date.now();
+  if (!to || root2(to) === root2(hostOf(st.url)) || now - meantAt < 8000) return false;
+  if (inList(p.request.url)) return true;
+  if (!st.film || now - tapAt > 6000) return false;
+  if (held.h === to && now - held.t < 20000) return false; // ısrar ediliyorsa izin ver
+  held = { h: to, t: now };
+  send({ toast: to + ' sitesine yönlendirme durduruldu. Gitmek istiyorsanız yeniden dokunun' });
+  return true;
 }
 var ua = '';
 function setUa() { if (ua) cdp('Network.setUserAgentOverride', { userAgent: ua }); }
@@ -311,7 +339,7 @@ function setPlaying(on) {
   if (on) playT = setTimeout(function () { setPlaying(false); }, 13000);
   if (on === playing) return;
   playing = on; checkCast(); clearTimeout(lightT);
-  if (on) { m10 = []; st.health = null; lightT = setTimeout(function () { net(false); }, 15000); } else { st.health = null; net(true); }
+  if (on) { m10 = []; st.health = null; st.film = true; lighten(); } else { st.health = null; net(true); }
   push();
   Object.keys(contexts).forEach(function (id) {
     cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.calm(' + on + ')', contextId: Number(id) });
@@ -404,6 +432,7 @@ function flush() {
   cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x, y: y }, done);
 }
 function click() {
+  touched();
   var x = Math.round(pos.x), y = Math.round(pos.y);
   call('cursor', [x, y]);
   if (cfg.altClick) return call('click', [x, y]);
@@ -420,6 +449,7 @@ function hist(d, none) {
   });
 }
 function back(fromRemote) {
+  meantAt = Date.now();
   if (fromRemote && st.url === HOME) return call('exit', []);
   hist(-1, function () { cdp('Page.navigate', { url: HOME }); });
 }
@@ -475,6 +505,7 @@ function num(v, lim) { v = Number(v) || 0; return Math.max(-lim, Math.min(lim, v
 
 function run(m, who) {
   if (/^(tap|tapat|media|go|next)$/.test(m.c)) quiet = 0;
+  if (/^(go|home|back|fwd|reload|next|text|key)$/.test(m.c)) meantAt = Date.now();
   if (/^(tapat|pick)$/.test(m.c)) snap(700);
   switch (m.c) {
     case 'cast': who.wants = m.on === true; checkCast(); break;
@@ -560,17 +591,24 @@ function qr() {
   q.addData(base + '#' + cfg.code); q.make();
   return { addr: base.replace(/^http:\/\/|\/$/g, ''), svg: q.createSvgTag({ cellSize: 8, margin: 16, scalable: true }) };
 }
-var pairAt = 0;
+var pairAt = 0, pairIds = [];
 function pair() {
   if (!conn || st.url === HOME) return;
   pairAt = Date.now();
-  var q = qr(), x = 'window.' + K + '&&' + K + '.pair(' + [q.addr, cfg.code, q.svg].map(function (v) { return JSON.stringify(v); }).join(',') + ')';
-  Object.keys(contexts).forEach(function (id) { cdp('Runtime.evaluate', { expression: x, contextId: Number(id) }); });
+  var q = qr(), x = '(' + pairScript.toString() + ')(' + [q.addr, cfg.code, q.svg].map(function (v) { return JSON.stringify(v); }).join(',') + ')';
+  pairIds = [];
+  Object.keys(contexts).forEach(function (id) {
+    cdp('Page.createIsolatedWorld', { frameId: contexts[id], worldName: 'tvkod' }, function (e, r) {
+      if (e) return;
+      pairIds.push(r.executionContextId);
+      cdp('Runtime.evaluate', { expression: x, contextId: r.executionContextId });
+    });
+  });
 }
 function unpair() {
   if (!pairAt) return;
   pairAt = 0;
-  Object.keys(contexts).forEach(function (id) { cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.unpair()', contextId: Number(id) }); });
+  pairIds.forEach(function (id) { cdp('Runtime.evaluate', { expression: 'window.kapat&&kapat()', contextId: id }); });
 }
 function home() {
   var q = qr();
