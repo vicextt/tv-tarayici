@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>TV Tarayıcı</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d1615">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{--bg:#0d1615;--s1:#172422;--s2:#22332f;--s3:#30463f;--tx:#eef5f1;--mu:#9db3ab;--ac:#f2b544;--on:#10201d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overscroll-behavior:none;overflow:hidden}
+body{background:var(--bg);color:var(--tx);font:16px/1.35 system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input{font:inherit;color:inherit;border:0;margin:0;background:none}
+button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 12px;border-radius:14px;touch-action:manipulation;user-select:none;-webkit-user-select:none;white-space:nowrap;transition:transform .08s}
+button:active{transform:scale(.95)}button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input{width:100%;min-width:0;min-height:48px;padding:0 16px;border-radius:14px;background:var(--s2);outline:0}input:focus{box-shadow:0 0 0 2px var(--ac)}input::placeholder{color:var(--mu)}
+svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+.ac{background:var(--ac);color:var(--on);font-weight:650}
+#top{padding:8px 12px;display:flex;gap:8px}
+#ub{flex:1;min-width:0;justify-content:flex-start;background:var(--s1);min-height:46px;border-radius:23px;padding:0 16px}#ub span{overflow:hidden;text-overflow:ellipsis}#ub svg{width:20px;color:var(--mu)}
+#sh{background:var(--s1);border-radius:23px;min-height:46px;padding:0 14px;color:var(--ac);font-weight:650;font-variant-numeric:tabular-nums}#sh.off{color:var(--mu)}#sh svg{width:20px}
+#scr{width:100%;aspect-ratio:16/9;background:#000;overflow:hidden;touch-action:none;position:relative;flex:none;user-select:none;-webkit-user-select:none}
+#scr img{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;opacity:0}#scr.has img{opacity:1}#scr.has #hint{display:none}
+#hint{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu);font-size:14px}
+#scr.pick{box-shadow:inset 0 0 0 3px var(--ac)}#scr.pick::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--ac);pointer-events:none}
+#dot{position:absolute;width:40px;height:40px;margin:-20px;border-radius:50%;border:3px solid var(--ac);opacity:0;pointer-events:none}
+#bg{position:absolute;left:8px;bottom:8px;width:40px;min-height:40px;padding:0;background:#0d1615b3}#bg svg{width:20px}
+#sn{position:absolute;right:8px;bottom:8px;background:var(--tx);color:var(--on);font-size:14px;min-height:40px}
+#info{display:flex;align-items:center;gap:10px;padding:8px 12px 0;min-height:48px}#ti{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:var(--mu)}
+#pk{font-size:14px;min-height:40px;background:var(--s1)}#pk svg{width:18px}#pk[aria-pressed=true]{background:var(--ac);color:var(--on)}
+#tabs{display:flex;margin:8px 12px 0;background:var(--s1);border-radius:14px;padding:4px}#tabs button{flex:1;min-height:40px;border-radius:11px;color:var(--mu);font-size:15px}#tabs button[aria-selected=true]{background:var(--s3);color:var(--tx);font-weight:600}
+.pn{flex:1;min-height:0;padding:8px 12px;display:flex;gap:8px}
+#pad,#bar{background:var(--s1);border-radius:20px;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mu);font-size:14px}#pad{flex:1}#bar{width:56px}#pad.d{background:var(--s2)}
+#play{flex-direction:column;justify-content:center;gap:20px}#play div{display:flex;align-items:center;justify-content:center;gap:12px}
+#play button{background:var(--s1);min-height:56px;min-width:68px;border-radius:18px}#play .big{width:84px;height:84px;border-radius:50%;background:var(--ac);color:var(--on)}.big svg{width:36px;height:36px;fill:currentColor}#he{margin:0;text-align:center;font-size:14px;color:var(--mu)}#he b{display:block;color:var(--tx);font-weight:600}#play .lo{flex:1;max-width:170px;font-size:15px}
+#keys{flex-direction:column}#keys form,#keys>div{display:flex;gap:8px;margin:0}#keys>div button{flex:1;background:var(--s1);min-height:52px}
+#nav{display:flex;padding:0 8px 6px}#nav button{flex:1;min-height:54px;color:var(--tx)}
+dialog{border:0;padding:0;color:var(--tx);background:var(--bg);width:100%;max-width:100%;margin:auto 0 0;border-radius:24px 24px 0 0;max-height:88dvh;overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:#000b}
+.in{padding:16px 16px calc(20px + env(safe-area-inset-bottom))}.hd{display:flex;align-items:center;justify-content:space-between}h2{font-size:15px;font-weight:600;color:var(--mu);margin:22px 0 10px}h1{font-size:20px;margin:0}
+#sheet{height:88dvh}#addr,#bf{display:flex;gap:8px;margin:12px 0 0}
+#favs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 8px}#favs button{flex-direction:column;padding:0;font-size:13px;gap:6px;min-width:0;min-height:0}#favs span{width:100%;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.mo{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font-size:24px;font-weight:650;font-style:normal;color:#fff;position:relative}.ed .mo::after{content:"×";position:absolute;right:-6px;top:-6px;width:24px;height:24px;border-radius:50%;background:var(--tx);color:var(--on);font-size:18px;line-height:23px;text-align:center}
+.li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--s2)}.li button:first-child{flex:1;min-width:0;justify-content:flex-start;padding:0;min-height:54px}.li span{overflow:hidden;text-overflow:ellipsis}.li button:nth-child(2){color:var(--mu);font-size:14px}
+.sm{font-size:14px;color:var(--ac);padding:0 4px;font-weight:600}
+.sw{width:100%;justify-content:space-between;min-height:58px;padding:0;border-bottom:1px solid var(--s2);border-radius:0;white-space:normal;text-align:left}.sw small{display:block;color:var(--mu);font-size:13px}.sw i{flex:none;width:50px;height:30px;border-radius:15px;background:var(--s3);position:relative;transition:background .15s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}.sw[aria-checked=true] i{background:var(--ac)}.sw[aria-checked=true] i::after{transform:translateX(20px)}
+.zo{display:flex;align-items:center;justify-content:space-between;min-height:58px}.zo div{display:flex;align-items:center;background:var(--s2);border-radius:14px}.zo b{min-width:52px;text-align:center;font-weight:600}.zo button{font-size:22px;width:48px}
+.seg{display:flex;background:var(--s1);border-radius:14px;padding:4px}.seg button{flex:1;border-radius:11px;color:var(--mu)}.seg button[aria-pressed=true]{background:var(--s3);color:var(--tx);font-weight:600}#qt{font-size:13px;color:var(--mu);margin:8px 0 0}
+#ask .in>div{display:flex;gap:8px;margin-top:18px}#ask button{flex:1;min-height:50px;background:var(--s2)}#ask .ac{background:var(--ac)}
+#toast{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));background:var(--tx);color:var(--on);padding:13px 16px;border-radius:14px;font-weight:600;display:none;z-index:9;text-align:center}
+#gate{position:fixed;inset:0;background:var(--bg);padding:20vh 24px 0;display:none;z-index:5}#gate p{color:var(--mu);margin:8px 0 20px}#gate form{display:flex;gap:8px}
+body.nocast #scr,body.nocast #pk{display:none}
+@media (orientation:landscape) and (max-height:540px){body:not(.nocast){flex-direction:row}body:not(.nocast) :is(#top,#info,#tabs,.pn){display:none!important}body:not(.nocast) #scr{flex:1;height:100%;aspect-ratio:auto;width:auto}body:not(.nocast) #nav{flex-direction:column;padding:6px}dialog{max-width:620px;margin:auto auto 0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header id="top"><button id="ub" aria-label="Adres yazın veya arayın"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span id="ut">Adres yazın veya arayın</span></button>
+<button id="sh" aria-label="Reklam engelleme"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3.1 8-7.5 9.5-4.400-1.500-7.500-4.900-7.500-9.500V6z"/></svg><span id="bl">0</span></button></header>
+<div id="scr"><img id="im" alt="TV ekranı"><div id="hint">TV ekranı bekleniyor…</div><div id="dot"></div><button id="bg" aria-label="Ekranı büyüt"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="sn" hidden>Görüntüyü yenile</button></div>
+<div id="info"><span id="ti">Bağlanıyor…</span><button id="pk" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4l16 16M9.500 5.600A10 10 0 0 1 12 5.300c5.500 0 9 6.700 9 6.700a16 16 0 0 1-2.800 3.600M6.200 7.700A16 16 0 0 0 3 12s3.500 6.700 9 6.700a9.500 9.500 0 0 0 4.200-1"/></svg>Reklam gizle</button></div>
+<div id="tabs" role="tablist"><button role="tab" data-t="touch">Dokunmatik</button><button role="tab" data-t="play">Oynatıcı</button><button role="tab" data-t="keys">Klavye</button></div>
+<div class="pn" id="touch"><div id="pad">Kaydırın: imleç<br>Dokunun: tıkla</div><div id="bar" aria-label="Sayfayı kaydır"><svg viewBox="0 0 24 24"><path d="M8 7l4-4 4 4M8 17l4 4 4-4M12 3v18"/></svg></div></div>
+<div class="pn" id="play" hidden><p id="he" hidden></p><div><button data-m="-10">−10 sn</button><button class="big" data-m="toggle" aria-label="Oynat veya duraklat"><svg viewBox="0 0 24 24" id="pi"><path d="M8 5l11 7-11 7z"/></svg></button><button data-m="10">+10 sn</button></div>
+<div><button data-m="-60">−1 dk</button><button class="lo" data-m="full"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>Tam ekran</button><button data-m="mute" aria-label="Videonun sesini kapat veya aç"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></svg></button><button data-m="60">+1 dk</button></div></div>
+<div class="pn" id="keys" hidden><form id="type"><input id="t" placeholder="TV'deki kutuya yazın" enterkeyhint="send" autocomplete="off"><button class="ac">Yaz</button></form><div><button data-k="Backspace">Sil</button><button data-k="Tab">Sonraki kutu</button><button data-k="Enter">Enter</button></div></div>
+<nav id="nav"><button data-c="back" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-c="fwd" aria-label="İleri"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button data-c="home" aria-label="Ana sayfa"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button><button data-c="reload" aria-label="Yenile"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/></svg></button><button id="more" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/></svg></button></nav>
+
+<dialog id="sheet"><div class="in"><div class="hd"><h1>Nereye gidelim?</h1><button class="sm" data-x>Kapat</button></div>
+<form id="addr"><input id="u" placeholder="Adres yazın veya arayın" enterkeyhint="go" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"><button class="ac">Git</button></form>
+<div class="hd"><h2>Favoriler</h2><span style="display:flex"><button class="sm" data-c="fav" id="fa">Bu sayfayı ekle</button><button class="sm" id="ed">Düzenle</button></span></div><div id="favs"></div>
+<div class="hd" id="rh"><h2>Son açılanlar</h2><button class="sm" data-c="clear">Temizle</button></div><div id="rec"></div></div></dialog>
+
+<dialog id="d"><div class="in"><div class="hd"><h1>Ayarlar</h1><button class="sm" data-x>Kapat</button></div>
+<h2>Reklam engelleme</h2>
+<button class="sw" role="switch" data-c="ad" id="s1"><span>Reklam engelleyici</span><i></i></button>
+<button class="sw" role="switch" data-c="site" id="s2"><span>Bu sitede açık<small id="sd"></small></span><i></i></button>
+<button class="sw" data-c="unhide" id="uh"><span>Elle gizlenenleri geri getir</span><b id="s4"></b></button>
+<form id="bf"><input id="b" placeholder="Engellenecek alan adı" autocapitalize="off" autocomplete="off"><button class="ac">Ekle</button></form><div id="blk"></div>
+<h2>Görünüm</h2><div class="zo"><span>TV'de sayfa boyutu</span><div><button id="zm" aria-label="Küçült">−</button><b id="zv"></b><button id="zp" aria-label="Büyüt">+</button></div></div>
+<button class="sw" role="switch" id="cs"><span>TV ekranını telefonda göster<small>TV yavaşlarsa kapatın</small></span><i></i></button>
+<h2>Video</h2><div class="seg" id="qs"><button data-q="auto">Otomatik</button><button data-q="1080">1080p</button><button data-q="720">720p</button></div><p id="qt"></p>
+<h2>Sorun giderme</h2><button class="sw" role="switch" data-c="alt" id="s3"><span>Diğer tıklama yöntemi<small>Dokunmak işe yaramıyorsa açın</small></span><i></i></button><p id="dg" style="font-size:13px;color:var(--mu);margin:14px 0 0"></p></div></dialog>
+
+<dialog id="ask"><div class="in"><h1 id="as"></h1><p id="aq"></p><div><button id="no">Hayır</button><button id="yes" class="ac">Evet</button></div></div></dialog>
+<div id="gate"><h1>Kodu girin</h1><p>Kod şimdi TV ekranının köşesinde görünüyor. Film açıksa kapatmanız gerekmez.</p><form id="gf"><input id="g" autocapitalize="off" autocomplete="off" autocorrect="off"><button class="ac">Bağlan</button></form></div>
+<div id="toast" role="status"></div>
+<script>
+const $ = i => document.getElementById(i), all = q => document.querySelectorAll(q);
+const get = k => { try { return localStorage[k] || ''; } catch (e) { return ''; } }, put = (k, v) => { try { localStorage[k] = v; } catch (e) {} };
+let frames = 0, code = location.hash.slice(1) || get('code'), s = null, w = null, tt, denied = false, tapped = 0, picking = false, show = get('cast') !== '0', edit = false;
+put('code', code); const keep = () => { try { history.replaceState(null, '', code ? '/#' + code : '/'); } catch (e) {} }; keep();
+const send = o => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
+function toast(t) { $('toast').textContent = t; $('toast').style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => $('toast').style.display = 'none', 3200); }
+function gate(on) { if (($('gate').style.display === 'block') === on) return; $('gate').style.display = on ? 'block' : 'none'; if (on) $('g').focus(); }
+const cast = () => send({ c: 'cast', on: show && !document.hidden });
+function open() {
+  if (!code) { gate(true); if (!w || w.readyState > 1) { const h = w = new WebSocket('ws://' + location.host + '/ws'); h.onopen = () => h.send('{"hello":1}'); } return; }
+  if (w && !w.onmessage) { const h = w; w = null; h.close(); }
+  if (w && w.readyState < 2) return;
+  const c = w = new WebSocket('ws://' + location.host + '/ws'); let first = true;
+  c.onopen = () => c.send(JSON.stringify({ code }));
+  c.onmessage = e => {
+    if (e.data.startsWith('{"img"')) { $('im').src = 'data:image/jpeg;base64,' + e.data.slice(8, -2); $('scr').classList.add('has'); frames++; return send({ c: 'got' }); }
+    const m = JSON.parse(e.data);
+    if (m.denied) { denied = true; code = ''; put('code', ''); toast('Kod yanlış veya değişmiş'); w = null; c.onclose = null; open(); }
+    if ('ask' in m) { if (m.ask) { $('as').textContent = m.site + ' soruyor'; $('aq').textContent = m.ask; if (!$('ask').open) $('ask').showModal(); } else if ($('ask').open) $('ask').close(); }
+    if (m.nocast) { setShow(false, true); toast('Bu TV ekran görüntüsü vermiyor, dokunmatik alanı kullanın'); }
+    if (m.toast) toast(m.toast);
+    if (m.state) {
+      const p = s || {}; s = m.state; gate(false); draw();
+      if (first) { keep(); first = false; cast(); }
+      if (s.playing && !p.playing) tab('play');
+      if (s.typing && !p.typing) { tab('keys'); if (Date.now() - tapped < 2500) $('t').focus(); }
+      if (!s.typing && p.typing && !$('t').value && document.activeElement !== $('t')) tab('touch');
+    }
+  };
+  c.onclose = () => { if (w !== c) return; $('ti').textContent = 'TV bağlantısı yok, yeniden deneniyor…'; $('scr').classList.remove('has'); if (!denied) setTimeout(open, 1500); };
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !denied) open(); cast(); });
+function tab(n) { all('[data-t]').forEach(b => { const on = b.dataset.t === n; b.setAttribute('aria-selected', on); $(b.dataset.t).hidden = !on; }); }
+all('[data-t]').forEach(b => b.onclick = () => tab(b.dataset.t));
+function setShow(v, soft) { show = v; if (!soft) put('cast', v ? '1' : '0'); document.body.classList.toggle('nocast', !v); $('cs').setAttribute('aria-checked', v); if (!v) setPick(false); else fit(); cast(); }
+function setPick(v) { picking = v; $('pk').setAttribute('aria-pressed', v); $('scr').classList.toggle('pick', v); }
+$('pk').onclick = () => { setPick(!picking); if (picking) toast('Gizlemek istediğiniz reklama dokunun'); };
+$('cs').onclick = () => setShow(!show);
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+const hue = t => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+const el = (n, c, t) => { const e = document.createElement(n); if (c) e.className = c; if (t !== undefined) e.textContent = t; return e; };
+const go = u => { send({ c: 'go', u }); $('sheet').close(); };
+function row(t, act, x, xt, lab) { const r = el('div', 'li'), a = el('button'), b = el('button', '', xt); a.append(el('span', '', t)); a.onclick = act; b.onclick = x; b.setAttribute('aria-label', lab); r.append(a); if (x) r.append(b); return r; }
+function draw() {
+  const site = host(s.url), on = s.ad && !s.siteOff;
+  $('ut').textContent = s.home || !site ? 'Adres yazın veya arayın' : site;
+  $('ti').textContent = !s.on ? 'TV\'de tarayıcı kapalı' : s.loading ? 'Yükleniyor…' : s.home ? 'Ana sayfa' : s.title || site;
+  $('bl').textContent = on ? s.blocked : 'Kapalı'; $('sh').className = on ? '' : 'off';
+  $('sh').setAttribute('aria-label', on ? s.blocked + ' reklam engellendi' : 'Reklam engelleme kapalı');
+  $('sn').hidden = !s.playing;
+  const h = s.health; $('he').hidden = !h;
+  if (h) $('he').replaceChildren(el('b', '', { net: 'Takılma internetten veya siteden geliyor', tv: 'TV bu videoya yetişemiyor', ok: 'Video akıcı oynuyor' }[h.why]), h.h + 'p · ' + (h.live ? '' : h.a + ' sn hazır · ') + '%' + h.d + ' kare atlandı · ' + h.s + ' bekleme' + (h.why !== 'ok' && h.h > 720 && !h.can ? '. Bu sitede kaliteyi oynatıcının dişlisinden düşürün' : ''));
+  all('[data-q]').forEach(b => b.setAttribute('aria-pressed', b.dataset.q === s.q));
+  $('qt').textContent = { auto: '1080p ile başlar, donma sürerse 720p\'ye geçer.', 1080: 'Kalite düşürülmez, donma olabilir.', 720: 'Hep 720p, en akıcı seçenek.' }[s.q] + ' Her sitede etkili olmayabilir.';
+  $('dg').textContent = 'Sürüm ' + s.ver + ' · ' + s.engine + ' · ekran: ' + (show ? s.way + ', ' + frames + ' kare, ' + ($('im').naturalWidth || 0) + '×' + ($('im').naturalHeight || 0) + ', parlaklık ' + bright : 'kapalı');
+  $('pi').innerHTML = s.playing ? '<path d="M8 5v14M16 5v14" stroke-width="4"/>' : '<path d="M8 5l11 7-11 7z"/>';
+  $('s1').setAttribute('aria-checked', s.ad); $('s2').setAttribute('aria-checked', on); $('s2').hidden = s.home || !s.ad; $('sd').textContent = site; $('s3').setAttribute('aria-checked', s.alt);
+  $('s4').textContent = s.hidden || 0; $('uh').hidden = !s.hidden; $('zv').textContent = '%' + Math.round(s.zoom * 100); $('fa').hidden = s.home || !site;
+  $('favs').className = edit ? 'ed' : ''; $('ed').textContent = edit ? 'Bitti' : 'Düzenle'; $('ed').hidden = !s.favs.length;
+  $('favs').replaceChildren(...s.favs.map(f => { const b = el('button'), i = el('i', 'mo', (f.t || '?')[0].toLocaleUpperCase('tr')); i.style.background = 'hsl(' + hue(host(f.u)) + ' 42% 38%)'; b.append(i, el('span', '', f.t)); b.onclick = () => edit ? send({ c: 'unfav', u: f.u }) : go(f.u); if (edit) b.setAttribute('aria-label', f.t + ' favorisini sil'); return b; }));
+  $('rh').hidden = !s.recent.length; $('rec').replaceChildren(...s.recent.map(f => row(f.t || host(f.u), () => go(f.u))));
+  $('blk').replaceChildren(...s.block.map(h => row(h, () => {}, () => send({ c: 'block', h }), 'Kaldır', h + ' engelini kaldır')));
+}
+all('[data-c]').forEach(b => b.onclick = () => { send({ c: b.dataset.c }); if (b.dataset.c === 'fav') toast('Favorilere eklendi'); });
+all('[data-m]').forEach(b => b.onclick = () => send({ c: 'media', a: b.dataset.m }));
+all('[data-k]').forEach(b => b.onclick = () => send({ c: 'key', k: b.dataset.k }));
+all('[data-q]').forEach(b => b.onclick = () => send({ c: 'q', v: b.dataset.q }));
+all('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close());
+all('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d && d.id !== 'ask') d.close(); }));
+$('ub').onclick = () => { edit = false; if (s) draw(); $('u').value = s ? s.url : ''; $('sheet').showModal(); $('u').focus(); $('u').select(); };
+$('ed').onclick = () => { edit = !edit; draw(); };
+$('more').onclick = $('sh').onclick = () => $('d').showModal();
+$('addr').onsubmit = e => { e.preventDefault(); if ($('u').value.trim()) go($('u').value); };
+$('type').onsubmit = e => { e.preventDefault(); send({ c: 'text', s: $('t').value }); $('t').value = ''; };
+$('bf').onsubmit = e => { e.preventDefault(); send({ c: 'block', h: $('b').value }); $('b').value = ''; };
+$('gf').onsubmit = e => { e.preventDefault(); code = $('g').value.trim().toLowerCase(); denied = false; put('code', code); open(); };
+$('yes').onclick = () => { send({ c: 'answer', yes: true }); $('ask').close(); }; $('no').onclick = $('ask').oncancel = () => { send({ c: 'answer', yes: false }); $('ask').close(); };
+$('zm').onclick = () => send({ c: 'zoom', d: -.25 }); $('zp').onclick = () => send({ c: 'zoom', d: .25 });
+// TV ekranı
+let vx = 0, vy = 0, vz = 1, bw = 1, bh = 1;
+function fit() {
+  const W = $('scr').clientWidth, H = $('scr').clientHeight, iw = $('im').naturalWidth || 1280, ih = $('im').naturalHeight || 720, k = Math.min(W / iw, H / ih);
+  bw = iw * k; bh = ih * k; const a = bw * vz, h = bh * vz;
+  vx = a <= W ? (W - a) / 2 : Math.min(0, Math.max(W - a, vx)); vy = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, vy));
+  $('im').style.transform = 'translate(' + vx + 'px,' + vy + 'px) scale(' + k * vz + ')';
+}
+// Siyah gelen görüntüyü fark edip TV'den başka yöntem ister
+const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true }); cv.width = 32; cv.height = 18;
+let darkN = 0, bright = 0, seen = 0;
+function look() {
+  if (Date.now() - seen < 900) return; seen = Date.now();
+  cx.drawImage($('im'), 0, 0, 32, 18);
+  const d = cx.getImageData(0, 0, 32, 18).data; let m = 0; for (let i = 0; i < d.length; i += 4) m = Math.max(m, d[i], d[i + 1], d[i + 2]);
+  bright = m;
+  if (m < 10 && s && s.on && !s.playing && !s.loading) { if (++darkN === 4) { darkN = 0; send({ c: 'dark' }); } } else darkN = 0;
+}
+$('im').onload = () => { fit(); look(); };
+$('bg').onpointerdown = e => e.stopPropagation();
+$('bg').onclick = async () => {
+  if (document.fullscreenElement) return document.exitFullscreen();
+  try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (e) { if (!matchMedia('(orientation:landscape)').matches) toast('Büyütmek için telefonu yan çevirin'); }
+}; addEventListener('resize', fit);
+$('sn').onpointerdown = e => e.stopPropagation(); $('sn').onclick = () => send({ c: 'snap' });
+const sp = new Map(); let s0 = 0, sd = 0, two = false, acc = 0, sa = null;
+const rel = e => { const r = $('scr').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const frac = p => ({ x: (p[0] - vx) / (bw * vz), y: (p[1] - vy) / (bh * vz) });
+$('scr').onpointerdown = e => { $('scr').setPointerCapture(e.pointerId); sp.set(e.pointerId, rel(e)); if (sp.size === 1) { s0 = Date.now(); sd = 0; two = false; } else two = true; };
+$('scr').onpointermove = e => {
+  const o = sp.get(e.pointerId); if (!o) return;
+  const p = rel(e), dy = p[1] - o[1]; sd += Math.hypot(p[0] - o[0], dy);
+  if (sp.size === 2) {
+    const q = [...sp].find(k => k[0] !== e.pointerId)[1], d0 = Math.hypot(o[0] - q[0], o[1] - q[1]) || 1, d1 = Math.hypot(p[0] - q[0], p[1] - q[1]);
+    const m0 = [(o[0] + q[0]) / 2, (o[1] + q[1]) / 2], m1 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], z = Math.max(1, Math.min(5, vz * d1 / d0)), k = z / vz;
+    vx = m1[0] - (m0[0] - vx) * k; vy = m1[1] - (m0[1] - vy) * k; vz = z; fit();
+  } else if (!two && sd > 8) { acc -= dy * 1080 / (bh * vz) * 1.4; sa = frac(p); }
+  sp.set(e.pointerId, p);
+};
+$('scr').onpointerup = e => {
+  const p = sp.get(e.pointerId); sp.delete(e.pointerId);
+  if (!p || sp.size || two || sd > 8 || Date.now() - s0 > 600) return;
+  const f = frac(p); if (f.x < 0 || f.x > 1 || f.y < 0 || f.y > 1) return;
+  tapped = Date.now(); send({ c: picking ? 'pick' : 'tapat', x: f.x, y: f.y });
+  $('dot').style.left = p[0] + 'px'; $('dot').style.top = p[1] + 'px'; $('dot').animate([{ opacity: 1, transform: 'scale(.5)' }, { opacity: 0, transform: 'scale(1.3)' }], 400);
+};
+$('scr').onpointercancel = e => sp.delete(e.pointerId);
+// Dokunmatik alan
+let ax = 0, ay = 0, sy = 0;
+setInterval(() => {
+  if (ax || ay) { send({ c: 'move', x: Math.round(ax), y: Math.round(ay) }); ax = ay = 0; }
+  if (sy) { send({ c: 'scroll', y: Math.round(sy) }); sy = 0; }
+  if (acc && sa) { send({ c: 'scrollat', x: sa.x, y: sa.y, d: Math.round(acc) }); acc = 0; }
+}, 33);
+const pts = new Map(); let t0 = 0, dist = 0, multi = false;
+$('pad').onpointerdown = e => { $('pad').setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { t0 = Date.now(); dist = 0; multi = false; } else multi = true; $('pad').className = 'd'; };
+$('pad').onpointermove = e => {
+  const p = pts.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; dist += Math.hypot(dx, dy);
+  if (multi) sy -= dy * 3; else if (dist > 5) { const k = 2 + Math.min(4, Math.hypot(dx, dy) / 5); ax += dx * k; ay += dy * k; }
+};
+$('pad').onpointerup = e => { pts.delete(e.pointerId); if (!pts.size) { $('pad').className = ''; if (!multi && dist < 8 && Date.now() - t0 < 350) { tapped = Date.now(); send({ c: 'tap' }); if (navigator.vibrate) navigator.vibrate(12); } } };
+$('pad').onpointercancel = e => { pts.delete(e.pointerId); $('pad').className = ''; };
+let by = null;
+$('bar').onpointerdown = e => { $('bar').setPointerCapture(e.pointerId); by = e.clientY; };
+$('bar').onpointermove = e => { if (by !== null) { sy += (e.clientY - by) * 5; by = e.clientY; } };
+$('bar').onpointerup = $('bar').onpointercancel = () => by = null;
+tab('touch'); setShow(show); open();
+</script></body></html>

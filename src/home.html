@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Ana sayfa</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;background:#0d1615;color:#eef5f1;font-family:sans-serif;display:flex;overflow:hidden}
+main{flex:1;padding:8vh 5vw 5vh;display:flex;flex-direction:column}
+#c{font-size:11vh;line-height:1;font-weight:300;letter-spacing:-.02em}#dt{font-size:2.8vh;color:#9db3ab;margin:1.4vh 0 5vh}
+input{width:100%;font:inherit;font-size:3vh;padding:2.5vh 2vw;border:0;border-radius:5vh;background:#172422;color:#fff;outline:0}input:focus{background:#22332f;box-shadow:0 0 0 .4vh #f2b544}input::placeholder{color:#9db3ab}
+.g{display:flex;flex-wrap:wrap;margin:5vh -1vw 0 -2.2vw;max-height:42vh;overflow:hidden}
+.g a{width:9.400vw;margin:0 .6vw 3vh;padding:1.4vh 0;border-radius:2.4vh;color:#eef5f1;text-decoration:none;text-align:center}.g a:hover{background:#eef5f1;color:#0d1615}
+.g b{display:block;width:11vh;height:11vh;line-height:11vh;margin:0 auto;border-radius:3vh;font-size:5vh;color:#fff}.g span{display:block;margin-top:1.4vh;padding:0 .6vw;font-size:2.1vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+footer{margin-top:auto;font-size:2vh;color:#9db3ab}
+aside{width:27vw;margin:5vh 3vw 5vh 0;border-radius:4vh;background:#eef5f1;color:#0d1615;padding:4vh 2.4vw;display:flex;flex-direction:column;justify-content:center}
+aside h1{font-size:3.2vh;line-height:1.25;margin:0 0 2vh}aside svg{width:100%;max-height:42vh;display:block}aside p{font-size:2.2vh;line-height:1.55;margin:2.4vh 0 0}aside strong{font-size:2.8vh}
+#ok{display:none;margin:5vh 4vw 0 0;font-size:2.2vh;color:#9db3ab;white-space:nowrap}#ok i{display:inline-block;width:1.4vh;height:1.4vh;border-radius:50%;background:#f2b544;margin-right:.6vw}
+#ok button{font:inherit;color:#eef5f1;background:#172422;border:0;border-radius:3vh;padding:1.2vh 1.2vw;margin-left:1vw}#ok button:hover{background:#eef5f1;color:#0d1615}
+.on aside{display:none}.on #ok{display:block}
+</style></head><body class="%%CLS%%">
+<main><div id="c">&nbsp;</div><div id="dt">&nbsp;</div><form id="f"><input id="q" placeholder="Adres yazın veya arayın" autocomplete="off"></form>
+<div class="g">%%TILES%%</div><footer>%%AD%%. Kumandada kırmızı: reklam engeli, yeşil: ana sayfa, sarı: telefon kodu, mavi: tam ekran video</footer></main>
+<div id="ok"><i></i>Telefon bağlı<button onclick="document.body.className=''">QR kodu göster</button></div>
+<aside><h1>Telefonla kontrol etmek için okutun</h1>%%QR%%<p>veya telefonda açın:<br><strong>%%ADDR%%</strong><br>Kod: <strong>%%CODE%%</strong></p></aside>
+<script>
+var D = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'], M = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+function p(n) { return (n < 10 ? '0' : '') + n; }
+(function tick() {
+  var d = new Date();
+  document.getElementById('c').textContent = p(d.getHours()) + ':' + p(d.getMinutes());
+  document.getElementById('dt').textContent = d.getDate() + ' ' + M[d.getMonth()] + ' ' + D[d.getDay()];
+  setTimeout(tick, 60000 - d % 60000 + 50);
+})();
+document.getElementById('f').onsubmit = function (e) {
+  e.preventDefault();
+  var s = document.getElementById('q').value.trim();
+  if (!s) return;
+  location.href = /^https?:\/\//i.test(s) ? s : /^[^\s\/]+\.[^\s\/.]{2,}(\/\S*)?$/.test(s) ? 'https://' + s : 'https://www.google.com/search?q=' + encodeURIComponent(s);
+};
+</script></body></html>
