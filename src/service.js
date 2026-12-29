@@ -172,8 +172,12 @@ var events = {
     else if (m.t === 'ad') run({ c: 'ad' });
     else if (m.t === 'media') media(m.a);
     else if (m.t === 'alert') send({ toast: 'Site uyarısı: ' + String(m.s).slice(0, 200) });
-    else if (m.t === 'playing') { setPlaying(!!m.v); if (m.v && m.m) measured(m.m, p.executionContextId); }
+    else if (m.t === 'playing') {
+      if (m.v && quiet > Date.now()) { everywhere('media("pause")'); return; }
+      if (m.v && !playing) lookNext();
+      setPlaying(!!m.v); if (m.v && m.m) measured(m.m, p.executionContextId); }
     else if (m.t === 'needplay') send({ toast: '720p hazır, kaldığı yerden sürmesi için videoyu başlatın' });
+    else if (m.t === 'ended') { if (sleep && sleep.v === 'end') doSleep(); }
     else if (m.t === 'pair') pair();
     else if (m.t === 'hidden') { st.blocked += Number(m.n) || 0; push(); }
     else if (m.t === 'popup') { st.blocked++; push(); }
@@ -183,7 +187,7 @@ var events = {
       pos.x = Math.min(pos.x, view.w - 1); pos.y = Math.min(pos.y, view.h - 1);
       st.title = String(m.title || '').slice(0, 200);
       if (st.zoom !== 1) call('zoom', [st.zoom]);
-      remember();
+      remember(); lookNext();
       push();
     }
   },
@@ -197,11 +201,11 @@ var events = {
       return;
     }
     setPlaying(false);
-    st.levels = []; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
+    st.levels = []; st.next = false; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
     applyBlock(st.url);
     push();
   },
-  'Page.navigatedWithinDocument': function (p) { if (p.frameId === mainFrame) { st.url = p.url; push(); } },
+  'Page.navigatedWithinDocument': function (p) { if (p.frameId === mainFrame) { st.url = p.url; push(); lookNext(); } },
   'Page.frameStartedLoading': function (p) { if (p.frameId === mainFrame) { st.loading = true; push(); } },
   'Page.frameStoppedLoading': function (p) { if (p.frameId === mainFrame) { st.loading = false; push(); } },
   'Network.requestWillBeSent': function (p) { if (p.type === 'Document' && p.frameId === mainFrame) st.want = p.request.url; },
@@ -232,6 +236,37 @@ function remember() {
   clearTimeout(saveT); saveT = setTimeout(save, 3000);
 }
 function paired() { if (st.url === HOME) page("document.body.className='" + (phones.length ? 'on' : '') + "'"); }
+
+// ---------- Uyku zamanlayıcısı ----------
+var sleep = null, sleepT = null, quiet = 0;
+function everywhere(expr) { Object.keys(contexts).forEach(function (id) { cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.' + expr, contextId: Number(id) }); }); }
+function setSleep(v) {
+  clearInterval(sleepT); quiet = 0;
+  sleep = v === 'end' ? { v: v } : v ? { v: v, at: Date.now() + v * 60000, warned: false } : null;
+  if (sleep && sleep.at) sleepT = setInterval(tickSleep, 5000);
+  push();
+}
+function tickSleep() {
+  var left = sleep.at - Date.now();
+  if (left <= 0) return doSleep();
+  if (left <= 60000 && !sleep.warned) { sleep.warned = true; everywhere('note("Uyku zamanlayıcısı: 1 dakika sonra duracak")'); send({ toast: 'Video 1 dakika sonra duracak' }); push(); }
+}
+function doSleep() {
+  setSleep(null);
+  quiet = Date.now() + 60000; // kendiliğinden başlayan sonraki bölümü de durdur
+  everywhere('media("pause")'); everywhere('note("Uyku zamanlayıcısı videoyu durdurdu")');
+  send({ toast: 'Uyku zamanlayıcısı videoyu durdurdu' });
+}
+var nextT = null;
+function lookNext() {
+  clearTimeout(nextT);
+  nextT = setTimeout(function () {
+    page('!!(window.' + K + '&&' + K + '.hasNext())', function (e, r) {
+      var v = !e && !!r.result && r.result.value === true && st.url !== HOME;
+      if (v !== st.next) { st.next = v; push(); }
+    });
+  }, 600);
+}
 
 // ---------- Komutlar ----------
 // ---------- Ekran yansıtma ----------
@@ -439,9 +474,15 @@ function adChanged(msg) {
 function num(v, lim) { v = Number(v) || 0; return Math.max(-lim, Math.min(lim, v)); }
 
 function run(m, who) {
+  if (/^(tap|tapat|media|go|next)$/.test(m.c)) quiet = 0;
   if (/^(tapat|pick)$/.test(m.c)) snap(700);
   switch (m.c) {
     case 'cast': who.wants = m.on === true; checkCast(); break;
+    case 'sleep': setSleep(m.v === 'end' ? 'end' : [30, 60, 90].indexOf(m.v) >= 0 ? m.v : null); break;
+    case 'next':
+      net(true);
+      page('!!(window.' + K + '&&' + K + '.next())', function (e, r) { if (e || !r.result || r.result.value !== true) send({ toast: 'Sonraki bölüm bulunamadı' }); });
+      break;
     case 'update': look(true); break;
     case 'dark': darker(); break;
     case 'q':
@@ -502,7 +543,7 @@ function send(o) { var s = JSON.stringify(o); phones.forEach(function (p) { p.se
 function state() {
   return { state: {
     on: !!conn, url: st.url === HOME ? '' : st.url, home: st.url === HOME, title: st.title, blocked: st.blocked, zoom: st.zoom, playing: playing, loading: st.loading, typing: st.typing,
-    ad: cfg.ad, siteOff: allowed(st.url), favs: cfg.favs, recent: cfg.recent, block: cfg.block, alt: cfg.altClick, q: cfg.q, levels: st.levels || [], health: st.health || null, ver: VER, upd: upd ? upd.ver : '', engine: (/Chrome\/[\d.]+/.exec(engine) || ['?'])[0] + ' ' + ((/Tizen [\d.]+/.exec(engine) || [''])[0]), way: ['canlı', 'görüntü', 'görüntü 2'][way], net: netOn, hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
+    ad: cfg.ad, siteOff: allowed(st.url), favs: cfg.favs, recent: cfg.recent, block: cfg.block, alt: cfg.altClick, sleep: sleep ? { v: sleep.v, m: sleep.at ? Math.max(1, Math.ceil((sleep.at - Date.now()) / 60000)) : 0 } : null, next: !!st.next, q: cfg.q, levels: st.levels || [], health: st.health || null, ver: VER, upd: upd ? upd.ver : '', engine: (/Chrome\/[\d.]+/.exec(engine) || ['?'])[0] + ' ' + ((/Tizen [\d.]+/.exec(engine) || [''])[0]), way: ['canlı', 'görüntü', 'görüntü 2'][way], net: netOn, hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
   } };
 }
 function push() { if (!pushT) pushT = setTimeout(function () { pushT = null; send(state()); }, 120); }
@@ -607,7 +648,7 @@ function swap() {
   gone = true;
   stopCast(); setPlaying(false); save();
   timers.forEach(function (t) { clearInterval(t); clearTimeout(t); });
-  clearTimeout(saveT);
+  clearTimeout(saveT); clearInterval(sleepT);
   if (conn) { var w = conn; conn = null; w.onclose = function () {}; w.close(); }
   server.close();
   socks.slice().forEach(function (s) { s.destroy(); });

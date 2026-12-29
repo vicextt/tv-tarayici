@@ -83,6 +83,36 @@ module.exports = function (K, cfg) {
     pairT = setTimeout(api.unpair, 25000);
   };
   api.unpair = function () { clearTimeout(pairT); if (pairEl) { pairEl.remove(); pairEl = null; } };
+  api.note = function (t) {
+    var f = document.fullscreenElement || document.webkitFullscreenElement;
+    if ((f && f.tagName === 'IFRAME') || (!top && !f)) return;
+    api.toast(t);
+  };
+  // Sonraki bölüm: önce adresteki bölüm numarasının bir fazlası, sonra "sonraki bölüm" bağlantısı aranır.
+  function findNext() {
+    var links = [].slice.call(document.querySelectorAll('a[href]')), here = location.href.split('#')[0], want = '';
+    var m = /^(.*(?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode|ep)[-_\/=]?)(\d+)(.*)$/i.exec(here) || /^(.*\d+[-_.](?:sezon|season)[-_\/])(\d+)([-_.](?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode).*)$/i.exec(here);
+    if (!m) m = /^(.*[-_\/])(\d+)([-_.]?(?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode).*)$/i.exec(here);
+    if (m) {
+      var n = String(+m[2] + 1); while (n.length < m[2].length) n = '0' + n;
+      want = (m[1] + n + m[3]).replace(/\/$/, '');
+      var hit = links.filter(function (a) { return a.href.split('#')[0].replace(/\/$/, '') === want; })[0];
+      if (hit) return hit;
+    }
+    var ok = function (e) {
+      var t = [e.textContent, e.title, e.getAttribute('aria-label')].join(' ').replace(/\s+/g, ' ').trim();
+      return t.length < 90 && /sonraki\s*b[öo]l[üu]m|next\s*episode/i.test(t);
+    };
+    var l = links.filter(function (a) { return /^https?:$/.test(a.protocol) && a.hostname === location.hostname && a.href.split('#')[0] !== here && (ok(a) || a.rel === 'next' && m); })[0];
+    return l || [].filter.call(document.querySelectorAll('button,[role=button]'), function (b) { return ok(b) && !b.disabled; })[0] || null;
+  }
+  api.hasNext = function () { return !!findNext(); };
+  api.next = function () {
+    var e = findNext();
+    if (!e) return false;
+    if (e.tagName === 'A') location.href = e.href; else e.click();
+    return true;
+  };
   // Çerçevedeki en büyük videoyu bulup komutu uygular.
   api.media = function (a) {
     var best = null, size = 0;
@@ -168,6 +198,7 @@ module.exports = function (K, cfg) {
     said = on;
     clearInterval(beat); beat = on ? setInterval(check, 5000) : null;
   };
+  document.addEventListener('ended', function (e) { if (e.target.tagName === 'VIDEO' && e.target.duration > 300) tell({ t: 'ended' }); }, true);
   ['playing', 'pause', 'ended', 'emptied'].forEach(function (n) {
     document.addEventListener(n, function (e) { if (e.target && e.target.tagName === 'VIDEO') setTimeout(check, 100); }, true);
   });
