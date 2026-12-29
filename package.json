@@ -1,0 +1,15 @@
+{
+  "name": "tv-tarayici",
+  "appName": "TV Tarayıcı",
+  "version": "1.0.0",
+  "description": "Reklam engelleyicili, telefondan kontrol edilen tarayıcı",
+  "packageType": "app",
+  "appPath": "index.html",
+  "serviceFile": "service.js",
+  "keys": ["MediaPlayPause", "MediaPlay", "MediaPause", "MediaStop", "MediaFastForward", "MediaRewind", "ColorF0Red", "ColorF1Green", "ColorF3Blue"],
+  "scripts": {
+    "build": "esbuild src/service.js --bundle --platform=node --target=node4 --charset=ascii --loader:.html=text --loader:.txt=text --outfile=service.js"
+  },
+  "devDependencies": { "esbuild": "^0.25.0", "qrcode-generator": "^1.4.4" },
+  "license": "MIT"
+}
