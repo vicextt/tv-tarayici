@@ -280,11 +280,12 @@ module.exports = function (K, S, cfg) {
 
   // --- Film öncesi reklam ---
   // 1) Oynatıcının istediği reklam listesi (VAST) boş gösterilir. 2) Kısa reklam videosu sonuna sarılır, "Reklamı geç"e basılır.
-  var tube = /(^|\.)(youtube(-nocookie)?\.com|youtu\.be)$/.test(location.hostname), noAds = !off() && !tube && !cfg.easy;
+  var tube = /(^|\.)(youtube(-nocookie)?\.com|youtu\.be)$/.test(location.hostname), skipAds = !off() && !tube, noAds = skipAds && !cfg.easy;
+  var adMark = function () { return null; };
   var EMPTY = '<VAST version="3.0"></VAST>';
   function isVast(s) { return typeof s === 'string' && s.length < 2e6 && /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)?<(VAST|vmap:VMAP|VMAP)[\s>]/i.test(s.slice(0, 2000)); }
-  if (noAds) {
-    var rx = Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, 'responseXML');
+  if (skipAds) {
+    var rx = noAds && Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, 'responseXML');
     if (rx && rx.get) Object.defineProperty(XMLHttpRequest.prototype, 'responseXML', { configurable: true, enumerable: true, get: function () {
       var d = rx.get.call(this), n = d && d.documentElement && d.documentElement.nodeName;
       return n && /^(vmap:)?(VAST|VMAP)$/i.test(n) ? new DOMParser().parseFromString(EMPTY, 'text/xml') : d;
@@ -302,8 +303,10 @@ module.exports = function (K, S, cfg) {
       return b;
     };
     var adSay = /reklam|\badvert|\bad\s*(\d|will|ends)|sponsor/i, skipSay = /reklam[ıi]?\s*(geç|atla|kapat)|skip\s*(this\s*)?ad|^\s*(geç|atla|skip)\s*[»>›]*\s*$/i;
-    var adNow = function (v) {
-      if (!(v.duration > 3 && v.duration <= 125) || v.loop) return null;
+    var adNow = function (v) { return v.duration > 3 && v.duration <= 125 ? adMark(v) : null; };
+    // Süresi henüz bilinmeyen (yüklenmemiş) reklamı da tanır.
+    adMark = function (v) {
+      if (v.duration > 125 || v.loop) return null;
       var b = near(v), hit = /(jw-flag-ads|vjs-ad-(playing|loading)|ima-ad|fluid_.*ad|plyr--ads|ad-(playing|active|showing))/.test(b.className + ' ' + (v.parentElement ? v.parentElement.className : ''));
       var skip = null;
       [].forEach.call(b.querySelectorAll('button,a,div,span,p'), function (e) {
@@ -314,7 +317,10 @@ module.exports = function (K, S, cfg) {
       });
       return hit ? { skip: skip } : null;
     };
-    var adT = null, adSeen = null, jumped = { src: '', n: 0 };
+    var adSeen = null, jumped = { src: '', n: 0 };
+    // Bazı siteler sonuna sarılan reklamı izlenmemiş sayıp yenisini açar. Aynı reklam geri gelirse ya da üçüncü
+    // reklam başlarsa sarmak bırakılır: reklam sessiz oynar, "Reklamı geç" çıkınca basılır. Uyumlu modda hep böyledir.
+    var fresh = true, adList = [], soft = !!cfg.easy;
     // Reklam bitince eski sesine döndür; tarayıcı sesi açınca durdurursa sessiz sürdür.
     var calmBack = function (v) {
       var loud = v.getAttribute('data-tvreklam') === 'sesli', was = !v.paused;
@@ -322,25 +328,42 @@ module.exports = function (K, S, cfg) {
       if (loud) setTimeout(function () { if (v.paused && was) { v.muted = true; var p = v.play(); if (p && p.catch) p.catch(function () {}); } }, 300);
     };
     var chase = function (v) {
-      clearInterval(adT);
-      var n = 0;
+      // Takip videoya özeldir: aynı sayfadaki afiş videoları asıl reklamın takibini kesmesin.
+      if (v.loop) return;
+      clearInterval(v[K]);
+      var n = 0, idleN = 0, adT;
       adT = setInterval(function () {
         if (++n > 120 || !v.isConnected || v.paused && n > 20) return clearInterval(adT);
         var a = adNow(v);
         if (!a) { if (n > 12) clearInterval(adT); return; }
+        // Sona sarılan reklamı izlenmemiş sayıp siyah ekranda bekleyen site: reklam baştan, normal hızda oynatılır.
+        if (v.ended) {
+          if (!soft && ++idleN > 5) { soft = true; n = 0; v.playbackRate = 1; v.currentTime = 0; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+          return;
+        }
+        if (fresh) {
+          fresh = false;
+          if (adList.indexOf(v.currentSrc) >= 0 || adList.length >= 2) soft = true;
+          adList.push(v.currentSrc);
+        }
         if (adSeen !== v.currentSrc) { adSeen = v.currentSrc; tell({ t: 'hidden', n: 1 }); }
         if (!v.hasAttribute('data-tvreklam')) v.setAttribute('data-tvreklam', v.muted ? 'sessiz' : 'sesli');
         v.muted = true;
+        if (soft) { if (v.playbackRate !== 1) v.playbackRate = 1; }
+        else {
         // Site sarmaya izin vermezse (iki deneme) 16 kat hızla geçir.
         if (jumped.src !== v.currentSrc) jumped = { src: v.currentSrc, n: 0 };
         try { v.playbackRate = 16; if (!v.seeking && jumped.n < 2 && v.duration - v.currentTime > 1) { jumped.n++; v.currentTime = v.duration - 0.4; } } catch (e) {}
+        }
         if (a.skip && !a.skip.disabled) { tell({ t: 'skip' }); a.skip.click(); }
       }, 400);
+      Object.defineProperty(v, K, { value: adT, configurable: true, writable: true, enumerable: false });
     };
     ['loadedmetadata', 'playing'].forEach(function (n) {
       document.addEventListener(n, function (e) {
         var v = e.target;
         if (v.tagName !== 'VIDEO') return;
+        if (n === 'loadedmetadata' && !v.loop) fresh = true;
         if (v.duration > 125 && v.hasAttribute('data-tvreklam') || v.hasAttribute('data-tvreklam') && v.currentSrc !== jumped.src && !adNow(v)) calmBack(v);
         if (v.duration > 3 && v.duration <= 125) chase(v);
       }, true);
@@ -474,7 +497,7 @@ module.exports = function (K, S, cfg) {
   // Oynatılmak istenen video 10 saniye hiç ilerlemezse servise nedeniyle bildirilir.
   var looks = 0, wish = null, wishAt = 0, saidStuck = false, moved = false;
   document.addEventListener('play', function (e) { if (e.target.tagName === 'VIDEO' && wish !== e.target) { wish = e.target; wishAt = Date.now(); } }, true);
-  document.addEventListener('timeupdate', function (e) { if (!moved && e.target.tagName === 'VIDEO' && e.target.currentTime > 1 && e.target.getBoundingClientRect().width >= 300) { moved = true; tell({ t: 'moved' }); } }, true);
+  document.addEventListener('timeupdate', function (e) { if (!moved && e.target.tagName === 'VIDEO' && e.target.currentTime > 1 && e.target.getBoundingClientRect().width >= 300 && !adMark(e.target)) { moved = true; tell({ t: 'moved' }); } }, true);
   document.addEventListener('error', function (e) { if (e.target.tagName === 'VIDEO') setTimeout(stuckNow, 1500); }, true);
   function spins(v) {
     var b = v;
@@ -487,7 +510,7 @@ module.exports = function (K, S, cfg) {
   function stuckNow() {
     if (saidStuck || moved) return;
     // Oynatıcı videoyu hazır olana dek gizleyebilir; o zaman kutusunun boyutuna bakılır.
-    var v = [].filter.call(document.querySelectorAll('video'), function (x) {
+    var v = [].filter.call(document.querySelectorAll('video:not([data-tvgizli])'), function (x) {
       for (var i = 0, b = x; b && b !== document.body && i < 4; i++, b = b.parentElement) { var r = b.getBoundingClientRect(); if (r.width >= 300 && r.height >= 150) return true; }
       return false;
     })[0];
@@ -500,7 +523,9 @@ module.exports = function (K, S, cfg) {
     var wants = !v.paused || v.autoplay || wish === v || v.error || spins(v);
     if (!wants || v.currentTime > 1 || v.readyState > 2 && !v.error) { wishAt = 0; return; }
     if (!wishAt) wishAt = Date.now();
-    if (!v.error && Date.now() - wishAt < 10000) return;
+    // Reklam yavaş açılıyorsa sayfayı yenileme: her yenileme reklamları baştan başlatır.
+    var ad = adMark(v);
+    if ((ad || !v.error) && Date.now() - wishAt < (ad ? 30000 : 10000)) return;
     saidStuck = true;
     tell({ t: 'stuck', r: v.readyState, n: v.networkState, e: v.error ? v.error.code + ' ' + (v.error.message || '').slice(0, 120) : '', s: (v.currentSrc || v.src || '').slice(0, 5) });
   }
@@ -545,6 +570,41 @@ module.exports = function (K, S, cfg) {
     var kill = function (e) {
       e.style.setProperty('display', 'none', 'important');
       e.setAttribute('data-tvgizli', ''); count++;
+      // Gizli reklam videosu TV'nin tek video çözücüsünü meşgul etmesin.
+      [].forEach.call(e.tagName === 'VIDEO' ? [e] : e.querySelectorAll('video'), function (v) {
+        try { v.pause(); v.setAttribute('data-tvgizli', ''); v.removeAttribute('src'); [].forEach.call(v.querySelectorAll('source'), function (s) { s.parentNode.removeChild(s); }); v.load(); } catch (x) {}
+      });
+    };
+    // Afiş gibi kullanılan video: denetimi yok, sessiz ya da sürekli dönüyor.
+    var idle = function (v) { return !v.controls && (v.loop || v.muted || v.hasAttribute('muted')); };
+    // Afişin "Kapat" düğmesini de içeren kutusu
+    var outer = function (e) {
+      var r = e.getBoundingClientRect(), p;
+      while ((p = e.parentElement) && p !== document.body && p !== root()) {
+        var q = p.getBoundingClientRect(), k = q.width * q.height;
+        if (!k || k > r.width * r.height * 1.6 || p.querySelector('input,nav,ul,h1') || p.innerText.replace(/\s+/g, '').length > 40) break;
+        e = p;
+      }
+      return e;
+    };
+    // Kenarlara ve alta yapışık görüntüler: bağlantıları olmasa da, video ya da çerçeve olsalar da.
+    var edges = function () {
+      [].forEach.call(document.querySelectorAll('img,video,iframe,canvas,object,embed'), function (e) {
+        if (e.closest('[data-tvgizli],header,nav') || ours(e) || e.tagName === 'VIDEO' && !idle(e)) return;
+        var r = e.getBoundingClientRect();
+        if (r.width < 100 || r.height < 40) return;
+        var side = r.height / r.width >= 1.7 && r.height > innerHeight * 0.4 && (r.left < innerWidth * 0.05 || r.right > innerWidth * 0.95);
+        var strip = r.width / r.height >= 3 && r.width >= 300 && r.bottom > innerHeight * 0.85 && r.top < innerHeight;
+        if ((side || strip) && stuck(e)) kill(outer(e));
+      });
+    };
+    // Yazıyla verilen bahis reklamı ("1000₺ deneme bonusu ...")
+    var offer = /(deneme|ho[şs]\s?geldin|yat[ıi]r[ıi]m|kay[ıi]p|slot|freebet)\s*bonus/i;
+    var texts = function () {
+      [].forEach.call(document.querySelectorAll('a[href]:not([data-tvgizli])'), function (a) {
+        var t = a.textContent;
+        if (t.length < 160 && offer.test(t.replace(/İ/g, 'i'))) kill(a);
+      });
     };
     var stuck = function (e) {
       for (var i = 0; e && e !== document.body && i < 5; i++, e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return true;
@@ -572,18 +632,19 @@ module.exports = function (K, S, cfg) {
         if ((!m && !bg) || !/^https?:$/.test(a.protocol)) return;
         var r = (m || a).getBoundingClientRect();
         if (r.width < 160 || r.height < 24) return;
-        var away = site(a.hostname) !== site(location.hostname);
+        var away = /^https?:$/.test(a.protocol) && site(a.hostname) !== site(location.hostname);
+        var film = m && m.tagName === 'VIDEO' && idle(m);
         var words = a.href + ' ' + a.title + ' ' + (m ? (m.currentSrc || m.src || '') + ' ' + (m.alt || '') : '');
         var wide = r.width / r.height >= 3, tall = r.height / r.width >= 1.7, spam = bad.test(words.replace(location.hostname, ''));
         // Kenara yapışık duran, kaydırınca kalan resimli bağlantı: yan sütun veya alt şerit reklamı.
         var pinned = stuck(a) && (away || spam || jump.test(a.href) || tall || wide) && !a.closest('header,nav');
-        if (((wide || tall) && (away || spam || jump.test(a.href))) || (away && spam) || pinned) kill(a);
+        if (((wide || tall) && (away || spam || jump.test(a.href))) || (away && (spam || film)) || pinned) kill(a);
       });
       [].forEach.call(document.querySelectorAll('img:not([data-tvgizli])'), function (i) {
         var r = i.getBoundingClientRect();
         if (r.width >= 160 && r.height >= 24 && r.width / r.height >= 3 && bad.test(i.src.replace(location.hostname, '') + ' ' + i.alt)) kill(i);
       });
-      loose();
+      loose(); edges(); texts();
       if (count > before) tell({ t: 'hidden', n: count - before });
     };
     var later = function () {
@@ -676,7 +737,7 @@ module.exports = function (K, S, cfg) {
         if (r.width < 2 || r.height < 2) { drop.push(b); continue; }
         d.style.cssText = 'width:' + r.width + 'px;height:' + r.height + 'px;position:' + c.position + ';left:' + c.left + ';top:' + c.top + ';right:' + c.right + ';bottom:' + c.bottom + ';margin:' + c.margin + ';z-index:' + c.zIndex + ';float:' + c.cssFloat + ';display:' + (c.display === 'inline' ? 'inline-block' : c.display);
         d.className = b.className;
-        if (r.width > 250 && r.height > 130 && n !== 'CANVAS') { d.setAttribute('data-tvvideo', ''); if (a.poster) d.style.backgroundImage = 'url("' + a.poster.replace(/"/g, '%22') + '")'; }
+        if (r.width >= 100 && r.height >= 40 && n !== 'CANVAS') { d.setAttribute('data-tvvideo', ''); if (a.poster) d.style.backgroundImage = 'url("' + a.poster.replace(/"/g, '%22') + '")'; }
         b.parentNode.replaceChild(d, b);
       }
       if (a.scrollTop > 0 && n !== 'BODY') b.setAttribute('data-tvkay', Math.round(a.scrollTop));

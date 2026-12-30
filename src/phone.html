@@ -318,7 +318,7 @@ function same(a, b) {
   y.forEach((n, i) => x[i] ? same(x[i], n) : a.append(a.ownerDocument.importNode(n, true)));
   x.slice(y.length).forEach(n => n.remove());
 }
-const DSS = '<style>html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;scroll-behavior:auto!important}*{animation-duration:0s!important;transition:none!important}::-webkit-scrollbar{display:none}[data-tvvideo]{background:#000 center/cover no-repeat!important;box-shadow:inset 0 0 0 2px #444!important}[data-tvvideo]::after{content:"\\25B6";display:flex;height:100%;align-items:center;justify-content:center;color:#fff;font:90px sans-serif}</style>';
+const DSS = '<style>html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;scroll-behavior:auto!important}*{animation-duration:0s!important;transition:none!important}::-webkit-scrollbar{display:none}[data-tvvideo]{background:#000 center/cover no-repeat!important;overflow:hidden!important;box-shadow:inset 0 0 0 2px #444!important}[data-tvvideo]::after{content:"\\25B6";display:flex;height:100%;align-items:center;justify-content:center;color:#fff;font:90px sans-serif}</style>';
 let durl = '';
 function place() { const w = $('dm').contentWindow; if (!w || !w.document.body) return; w.scrollTo(dx0, dy0); w.document.querySelectorAll('[data-tvkay]').forEach(e => { e.scrollTop = +e.dataset.tvkay; }); }
 function page(o) {
