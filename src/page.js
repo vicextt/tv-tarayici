@@ -68,8 +68,10 @@ module.exports = function (K, S, cfg) {
   }
   api.media = function (a) {
     var v = film(), p;
-    if (!v) return false;
+    // Kaynağı henüz olmayan video oynatılamaz; oynatıcının kendi düğmesine dokunmak gerekir.
+    if (!v || !v.readyState && !v.currentSrc && !v.getAttribute('src')) return false;
     if (a === 'toggle') a = v.paused ? 'play' : 'pause';
+    if (fillT) fillEnd(v, false);
     if (a === 'play') { p = v.play(); if (p && p.catch) p.catch(function () {}); }
     else if (a === 'pause') v.pause();
     else if (a === 'mute') v.muted = !v.muted;
@@ -82,16 +84,44 @@ module.exports = function (K, S, cfg) {
   function jw() { try { var p = window.jwplayer && window.jwplayer(); return p && p.getCaptionsList && p.getCaptionsList().length > 1 ? p : null; } catch (e) { return null; } }
   function tracks(v) { return [].filter.call(v.textTracks, function (t) { return /subtitles|captions/.test(t.kind); }); }
   var sayT = null, beat = null, levels = [], lastF = null;
+  function ahead(v) {
+    for (var i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime + 0.5 && v.buffered.end(i) > v.currentTime) return v.buffered.end(i) - v.currentTime;
+    return 0;
+  }
+  // ---------- Donma: dur-kalk yerine bir kez durup biriktir ----------
+  // İkinci takılmada film durur; yeterince video inince ya da inme durunca kendiliğinden sürer. Oynat'a basmak beklemeyi keser.
+  var stalls = [], want = 0, fillT = null, slow = '', goal = 25;
+  function fillEnd(v, play) { clearInterval(fillT); fillT = null; want = 0; if (play) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } }
+  function fill(v) {
+    var best = ahead(v), still = 0, from = best, n = 0; want = goal; goal = Math.min(60, goal + 15);
+    v.pause();
+    fillT = setInterval(function () {
+      if (!v.isConnected || v.error) return fillEnd(v, false);
+      if (!v.paused) return fillEnd(v, false);
+      var a = ahead(v), left = v.duration - v.currentTime;
+      if (++n >= 10) slow = (a - from) / n < 0.9 ? 'yetmez' : 'net';
+      if (a > best + 0.3) { best = a; still = 0; } else still++;
+      if (a >= want || a >= left - 1 || a > 4 && still >= 12 || still >= 45) fillEnd(v, true);
+      say();
+    }, 1000);
+  }
+  document.addEventListener('waiting', function (e) {
+    var v = e.target, now = Date.now();
+    if (raw || tube || v.tagName !== 'VIDEO' || v !== film() || v.seeking || v.currentTime < 1 || !(v.duration > 125) || fillT) return;
+    if (ahead(v) > 3) { slow = 'tv'; return; }
+    stalls = stalls.filter(function (t) { return now - t < 120000; }); stalls.push(now);
+    if (stalls.length < 2) return;
+    slow = 'net'; stalls = []; fill(v);
+  }, true);
   function say() {
     clearTimeout(sayT); sayT = null;
     var v = film();
     if (!v || !(v.duration > 125 || v.duration === Infinity || v.error)) return;
-    var ahead = 0, i, p = jw(), on = -1, subs, q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : { totalVideoFrames: v.webkitDecodedFrameCount || 0, droppedVideoFrames: v.webkitDroppedFrameCount || 0 };
-    for (i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime + 0.5 && v.buffered.end(i) > v.currentTime) ahead = v.buffered.end(i) - v.currentTime;
+    var p = jw(), on = -1, subs, q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : { totalVideoFrames: v.webkitDecodedFrameCount || 0, droppedVideoFrames: v.webkitDroppedFrameCount || 0 };
     if (p) { subs = p.getCaptionsList().slice(1).map(function (c) { return c.label || 'Altyazı'; }); on = p.getCurrentCaptions() - 1; }
     else subs = tracks(v).map(function (t, i) { if (t.mode === 'showing') on = i; return t.label || t.language || 'Altyazı ' + (i + 1); });
     var f = { n: q.totalVideoFrames, d: q.droppedVideoFrames }, drop = lastF && f.n > lastF.n ? Math.round(100 * (f.d - lastF.d) / (f.n - lastF.n)) : 0; lastF = f;
-    tell({ t: 'v', c: Math.round(v.currentTime * 10) / 10, d: v.duration === Infinity ? 0 : Math.round(v.duration || 0), p: v.paused, w: v.readyState < 3 && !v.paused, r: v.playbackRate, a: Math.round(ahead), h: v.videoHeight, drop: drop, e: v.error ? v.error.code : 0, subs: subs.slice(0, 30), on: on, lv: levels });
+    tell({ t: 'v', c: Math.round(v.currentTime * 10) / 10, d: v.duration === Infinity ? 0 : Math.round(v.duration || 0), p: v.paused, w: v.readyState < 3 && !v.paused, r: v.playbackRate, a: Math.round(ahead(v)), fill: want, slow: slow, h: v.videoHeight, drop: drop, e: v.error ? v.error.code : 0, subs: subs.slice(0, 30), on: on, lv: levels });
     clearTimeout(beat); if (!v.paused) beat = setTimeout(say, 5000);
   }
   ['play', 'playing', 'pause', 'waiting', 'seeked', 'durationchange', 'ratechange', 'error'].forEach(function (n) {
@@ -112,7 +142,7 @@ module.exports = function (K, S, cfg) {
   };
 
   // ---------- Kalite: oynatıcının aldığı listeden seçilenin üstü çıkarılır ----------
-  var cap = Number(cfg.q) || 720;
+  var cap = cfg.free ? 1e5 : Number(cfg.q) || 720;
   function trim(s) {
     if (typeof s !== 'string' || s.slice(0, 7) !== '#EXTM3U' || s.indexOf('#EXT-X-STREAM-INF') < 0) return s;
     var L = s.split('\n'), out = [], hs = [], i;
@@ -141,6 +171,9 @@ module.exports = function (K, S, cfg) {
   api.why = function () {
     var o = [(top ? 'SAYFA ' : 'ÇERÇEVE ') + location.hostname + ' ' + document.readyState];
     each(all('video'), function (v) { if (o.length < 6) o.push('video ' + Math.round(v.getBoundingClientRect().width) + 'px ' + v.readyState + '/' + v.networkState + (v.paused ? ' duruyor ' : ' oynuyor ') + Math.round(v.currentTime) + '/' + Math.round(v.duration || 0) + (v.error ? ' HATA ' + v.error.code : '')); });
+    // Son video parçalarının iniş süresi
+    var seg = performance.getEntriesByType ? performance.getEntriesByType('resource').filter(function (r) { return /xmlhttprequest|fetch/.test(r.initiatorType) && r.duration > 50; }).slice(-6) : [];
+    if (all('video').length && seg.length) o.push('PARÇA ' + seg.map(function (r) { return (r.duration / 1000).toFixed(1) + ' sn' + (r.transferSize ? '/' + Math.round(r.transferSize / 1024) + ' KB' : ''); }).join(', '));
     if (!top) return o.length > 1 ? o.join(' | ') : '';
     return new Promise(function (ok) {
       var a = performance.now(), prev = a, n = 0, worst = 0;
@@ -321,8 +354,9 @@ module.exports = function (K, S, cfg) {
     return best;
   }
   function mark(name, on) { each(all('[' + name + ']'), function (e) { if (on.indexOf(e) < 0) e.removeAttribute(name); }); on.forEach(function (e) { if (!e.hasAttribute(name)) e.setAttribute(name, ''); }); }
+  // Yalnızca dönen afiş videoları durdurulur; çerçevelere dokunulmaz, film reklamdan sonra onlardan birinde açılabilir.
   function quiet(e) {
-    if (e.tagName === 'IFRAME') { if (e.src && e.src !== 'about:blank') e.src = 'about:blank'; return; }
+    if (e.tagName === 'IFRAME' || cfg.free || !(e.loop || e.muted && e.autoplay)) return;
     try { e.pause(); each(all('source', e), function (s) { s.parentNode.removeChild(s); }); e.removeAttribute('src'); e.load(); } catch (x) {}
   }
   function inner() {
@@ -360,20 +394,25 @@ module.exports = function (K, S, cfg) {
   api.bare = function () { document.documentElement.removeAttribute('data-tvc'); if (curtain) { curtain.remove(); curtain = null; } };
   api.show = function () { shown = true; if (stage) drop(); api.bare(); tell({ t: 'stage', v: false }); };
   api.simple = function () { shown = false; tries = 0; look(); };
-  var shown = false, tries = 0, lookT = null;
+  var shown = false, tries = 0, lookT = null, empty = 0;
   function look() {
     clearTimeout(lookT);
     if (shown) return;
     if (stage) {
       if (!stage.isConnected) { drop(); tries = 0; tell({ t: 'stage', v: false }); }
-      else inner();
+      else {
+        inner();
+        // Sahnede görüntü kalmadıysa film sayfanın başka yerinde açılmış olabilir: gizlemeyi kaldırıp yeniden ara.
+        if (media(stage)) empty = 0;
+        else if (++empty >= 3 && empty % 3 === 0 && empty < 60 && [].some.call(all('video,iframe'), function (x) { return !stage.contains(x) && !(x.loop && x.muted); })) { var old = stage; drop(); if (!setStage()) tell({ t: 'stage', v: false }); else if (stage !== old) empty = 0; }
+      }
     } else if (!setStage() && !curtain && cfg.phone && all('a[href] img').length >= 6) {
       document.documentElement.setAttribute('data-tvc', ''); curtain = draw(); document.documentElement.appendChild(curtain);
       each(all('video'), quiet);
     }
     // Yalnız başlangıçta sık bakılır; sahne kurulunca birkaç kez daha yerleşim düzeltilir, sonra seyrek.
     tries++;
-    if (stage || tries < 25) lookT = setTimeout(look, tries < 25 ? 1000 : 4000);
+    if (stage || tries < 25) lookT = setTimeout(look, tries < 25 || empty && empty < 60 ? 1000 : 4000);
   }
   document.addEventListener('DOMContentLoaded', function () { document.head.appendChild(css); look(); });
 };

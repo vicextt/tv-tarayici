@@ -31,7 +31,7 @@ function newCode() {
 }
 // raw: sitenin olduğu gibi gösterildiği adresler
 var cfg = {
-  code: newCode(), block: [], recent: [], raw: [], cap: 720, subSize: 100, tvKey: '',
+  code: newCode(), block: [], recent: [], raw: [], free: [], cap: 720, subSize: 100, tvKey: '',
   favs: [{ t: 'Google', u: 'https://www.google.com/' }, { t: 'Vikipedi', u: 'https://tr.wikipedia.org/' }]
 };
 try {
@@ -104,7 +104,8 @@ function start(w) {
   trail = []; base = ''; finding = ''; st.text = false;
   conn = w; lastError = ''; contexts = {}; waits = {}; scriptId = null; putting = false; putAgain = null; mainFrame = null; netOn = false;
   w.onmessage = function (s) {
-    if (s.lastIndexOf('{"method":"Network.', 0) === 0) return; // Ağ bildirimleri kullanılmıyor, çözümlenmeden atılır
+    // Ağ bildirimleri yalnızca film başlayana dek, neyin beklendiğini göstermek için izlenir
+    if (s.lastIndexOf('{"method":"Network.', 0) === 0 && (!film() || s.length > 60000 || !/^{"method":"Network\.(requestWillBeSent|responseReceived|loadingFinished|loadingFailed)"/.test(s))) return;
     var m;
     try { m = JSON.parse(s); } catch (e) { return; }
     if (m.id) { var f = waits[m.id]; delete waits[m.id]; if (f) f(m.error ? new Error(m.error.message) : null, m.result); return; }
@@ -128,7 +129,7 @@ function install(cb) {
   if (putting) { putAgain = putAgain || []; if (cb) putAgain.push(cb); return; }
   putting = true;
   if (scriptId) cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId });
-  var w = conn, opt = { raw: cfg.raw, q: cfg.cap, sub: cfg.subSize, phone: phones.length > 0 };
+  var w = conn, opt = { raw: cfg.raw, q: cfg.cap, sub: cfg.subSize, free: !!free, phone: phones.length > 0 };
   cdp('Page.addScriptToEvaluateOnNewDocument', { source: '(' + pageScript.toString() + ')(' + [K, SECRET, opt].map(function (x) { return JSON.stringify(x); }).join(',') + ')' }, function (e, r) {
     if (conn !== w) return;
     if (e) lastError = 'Betik eklenemedi: ' + e.message;
@@ -153,13 +154,24 @@ function net(on) {
 }
 function blockFor(u) {
   var l = [];
-  if (!isRaw(u)) HOSTS.concat(cfg.block).forEach(function (d) { l.push('*://' + d + '/*', '*://*.' + d + '/*'); });
+  if (!isRaw(u) && !(free && root(hostOf(u)) === free)) HOSTS.concat(cfg.block).forEach(function (d) { l.push('*://' + d + '/*', '*://*.' + d + '/*'); });
   cdp('Network.setBlockedURLs', { urls: l });
 }
 function inList(u) { var h = hostOf(u); return HOSTS.concat(cfg.block).some(function (d) { return h === d || h.slice(-d.length - 1) === '.' + d; }); }
 
 var events = {
-  'Runtime.executionContextCreated': function (p) { var a = p.context.auxData || {}; if (a.isDefault !== false && a.frameId) contexts[p.context.id] = a.frameId; },
+  'Runtime.executionContextCreated': function (p) {
+    var a = p.context.auxData || {};
+    if (a.isDefault === false || !a.frameId) return;
+    contexts[p.context.id] = a.frameId;
+    // Bölümü telefondan siz seçtiniz: tarayıcıya bu dokunuş bildirilir, yoksa sesli videoyu başlatmıyor.
+    if (playPage()) cdp('Runtime.evaluate', { expression: '1', contextId: p.context.id, userGesture: true });
+  },
+  'Network.requestWillBeSent': function (p) { var q = nets[p.requestId] = { u: p.request.url, t: Date.now() }; order.push(p.requestId); if (order.length > 400) delete nets[order.shift()]; if (/^(data|blob):/.test(q.u)) q.ok = true; },
+  'Network.responseReceived': function (p) { var q = nets[p.requestId]; if (q) { q.s = p.response.status; q.at = Date.now(); } },
+  'Network.loadingFinished': function (p) { var q = nets[p.requestId]; if (q) q.ok = true; },
+  'Network.loadingFailed': function (p) { var q = nets[p.requestId]; if (q && !p.canceled || q && p.blockedReason) q.bad = p.blockedReason ? 'engellendi' : String(p.errorText || 'hata').replace('net::ERR_', ''); else if (q) q.ok = true; },
+  'Runtime.exceptionThrown': function (p) { if (!film() || errs.length > 5) return; var d = p.exceptionDetails || {}, x = d.exception && d.exception.description || d.text || ''; errs.push(String(x).split('\n')[0].slice(0, 140) + ' (' + brief(d.url || '') + ':' + d.lineNumber + ')'); },
   'Runtime.executionContextDestroyed': function (p) { delete contexts[p.executionContextId]; },
   'Runtime.executionContextsCleared': function () { contexts = {}; },
   'Runtime.consoleAPICalled': function (p) {
@@ -183,6 +195,7 @@ var events = {
     if (bad) { if (inList(bad)) return back(); st.loading = false; send({ toast: 'Sayfa açılamadı' }); return push(); }
     // Film açıkken siz istemeden başka siteye götürülürse geri dön.
     if (film && !isRaw(was) && Date.now() - meant > 15000 && root(hostOf(p.frame.url)) !== root(hostOf(was)) && p.frame.url !== HOME) { meant = Date.now(); send({ toast: hostOf(p.frame.url) + ' reklamı kapatıldı' }); return cdp('Page.navigate', { url: was }); }
+    st.at = Date.now();
     st.url = p.frame.url; st.title = ''; st.stage = false; st.ad = false; st.v = null; st.list = null; st.why = ''; st.typing = false; st.auto = false;
     send({ list: null }); net(true); blockFor(st.url); push();
   },
@@ -194,6 +207,20 @@ var events = {
     if (p.type === 'alert') send({ toast: 'Site: ' + String(p.message).slice(0, 200) });
   }
 };
+// ---------- Film neden başlamıyor? ----------
+var nets = {}, order = [], errs = [], free = '';
+function playPage() { var t = trail[trail.length - 1]; return !!(t && t.play && !st.text && st.url !== HOME); }
+function film() { return playPage() && !(st.v && st.v.c > 1); }
+function forget() { nets = {}; order = []; errs = []; }
+function brief(u) { var x = url.parse(String(u)); return (x.hostname || '') + '/' + String(x.pathname || '').split('/').pop().slice(-28); }
+function trace() {
+  var now = Date.now(), wait = [], bad = [], l = order.map(function (i) { return nets[i]; }).filter(Boolean);
+  l.forEach(function (q) {
+    if (q.bad || q.s >= 400) bad.push(brief(q.u) + ' ' + (q.bad || q.s));
+    else if (!q.ok && now - q.t > 2500) wait.push(brief(q.u) + ' ' + Math.round((now - q.t) / 1000) + ' sn' + (q.s ? ', iniyor' : ', yanıt yok'));
+  });
+  return ['İSTEK ' + l.length + (free ? ', engelsiz deneme' : '')].concat(wait.length ? 'BEKLEYEN ' + wait.slice(-6).join(' | ') : 'BEKLEYEN yok', bad.length ? 'OLMAYAN ' + bad.slice(-8).join(' | ') : [], errs.length ? 'BETİK HATASI ' + errs.slice(0, 3).join(' | ') : [], 'SON ' + l.slice(-5).map(function (q) { return brief(q.u); }).join(' | '));
+}
 // Sayfadaki betikten gelenler
 var said = {
   ready: function (m) {
@@ -205,7 +232,7 @@ var said = {
     if (st.url !== HOME) {
       remember(); pull();
       // Liste sayfasında yükleme uzarsa kes: gerekli olan bağlantılar, geri kalanı reklam ve görsel.
-      clearTimeout(cutT); cutT = setTimeout(function () { if (st.loading && !st.stage && !st.shown && !going && st.list && phones.length && !isRaw(st.url)) cdp('Page.stopLoading'); }, 12000);
+      clearTimeout(cutT); cutT = setTimeout(function () { if (st.loading && !st.stage && !st.shown && !going && st.list && phones.length && !isRaw(st.url) && !playPage()) cdp('Page.stopLoading'); }, 12000);
     }
     push();
   },
@@ -227,10 +254,11 @@ var said = {
     var fresh = !st.v || !st.v.d;
     st.ctx = ctx; st.vAt = Date.now();
     if (!m.w || !st.v || !st.v.w) st.waitAt = Date.now();
-    st.v = { c: Number(m.c) || 0, d: Number(m.d) || 0, p: !!m.p, w: !!m.w, r: Number(m.r) || 1, a: Number(m.a) || 0, h: Number(m.h) || 0, drop: Number(m.drop) || 0, e: Number(m.e) || 0, subs: (m.subs || []).map(String), on: m.on, lv: (m.lv || []).slice(0, 10) };
+    st.v = { c: Number(m.c) || 0, d: Number(m.d) || 0, p: !!m.p, w: !!m.w, r: Number(m.r) || 1, a: Number(m.a) || 0, h: Number(m.h) || 0, drop: Number(m.drop) || 0, e: Number(m.e) || 0, subs: (m.subs || []).map(String), on: m.on, lv: (m.lv || []).slice(0, 10), fill: Number(m.fill) || 0, slow: String(m.slow || '') };
     if (resume && resume.u === st.url && Math.abs(resume.d - st.v.d) < 5) { if (Date.now() - resume.t < 180000 && st.v.c < resume.c - 5) inFilm('media("@' + resume.c + '")'); resume = null; }
     // Oynatıcı hazır ama duruyorsa bir kez başlat.
     if (fresh && st.v.p && st.v.c < 1 && !st.auto) { st.auto = true; setTimeout(function () { if (st.v && st.v.p) inFilm('media("play")'); }, 800); }
+    if (free && st.v.c > 5 && cfg.free.indexOf(free) < 0) { cfg.free.push(free); save(); }
     clearTimeout(netT); if (!st.v.p && !st.v.w && st.v.c > 1) netT = setTimeout(function () { net(false); }, 5000);
     push();
   }
@@ -288,6 +316,13 @@ function shelve(t) {
   send({ list: JSON.parse(t.list), u: t.u }); push();
 }
 // Araması betikle çalışan siteler: sayfa TV'de perde arkasında açılıp oradaki kutuya yazılır.
+// Oynatıcı başlamadıysa aynı sayfa hiçbir adres engellenmeden ve kalite listesi değiştirilmeden açılır.
+// Film böyle başlarsa site hatırlanır, sonraki bölümler doğrudan bu yolla açılır.
+function setFree(u, on) {
+  var h = u === HOME ? '' : root(hostOf(u)), f = h && (on || cfg.free.indexOf(h) >= 0) ? h : '';
+  if (f === free) return false;
+  free = f; return true;
+}
 function deepFind(t) { var u = st.text ? st.url : base + '/'; finding = t; trail.push({ u: u, play: true }); full(u); }
 function find(t) {
   meant = Date.now(); st.shown = false;
@@ -360,6 +395,8 @@ function go(s) {
 }
 // Sayfayı TV'de gerçekten aç. want verilirse asıl istenen odur, s yalnızca uğranan boş adrestir.
 function full(s, want) {
+  forget();
+  var turned = setFree(s, force); force = false;
   meant = Date.now(); st.shown = false; net(true); blockFor(s);
   // Sayfanın betiğinden değil tarayıcıdan açılır: ağır sayfa hâlâ yüklenirken meşgul olsa da beklenmez.
   // Aynı sitede geldiği yer de bildirilir; bazı siteler bunu denetliyor.
@@ -383,18 +420,18 @@ function full(s, want) {
   // yanıt gelmezse araya ana sayfa konur, tarayıcı böylece temiz bir süreç başlatır.
   cdp('Runtime.terminateExecution');
   var asked = true;
-  page('1', function () { if (asked) { asked = false; open(); } });
+  page('1', function () { if (asked) { asked = false; if (turned) install(open); else open(); } });
   clearTimeout(goT);
   goT = setTimeout(function () {
     if (!asked || going !== id) return;
     asked = false; send({ toast: 'Site TV\'yi kilitledi, temiz pencerede açılıyor' });
-    id.next = function () { if (id.next) { id.next = null; open(); } };
+    id.next = function () { if (id.next) { id.next = null; if (turned) install(open); else open(); } };
     cdp('Page.navigate', { url: HOME });
     goT = setTimeout(function () { if (id.next) id.next(); }, 12000);
   }, 3000);
   push();
 }
-var going = null, goT = null;
+var going = null, goT = null, force = false;
 function back() {
   finding = '';
   var top = trail[trail.length - 1];
@@ -406,7 +443,7 @@ function back() {
     if (!t) return full(HOME);
     return t.list && !direct(t.u) ? browse(t.u, { cache: t }) : full(t.u);
   }
-  meant = Date.now(); st.shown = false; net(true); cdp('Runtime.terminateExecution');
+  meant = Date.now(); st.shown = false; net(true); cdp('Runtime.terminateExecution'); page('1', function () {});
   cdp('Page.getNavigationHistory', {}, function (e, r) {
     if (e) return;
     var n = r.entries[r.currentIndex - 1];
@@ -418,8 +455,8 @@ function reload(keep) {
   if (st.text) return browse(st.url);
   meant = Date.now(); net(true);
   if (keep && st.v && st.v.d && st.v.c > 5) resume = { u: st.url, c: vidNow().c, d: st.v.d, t: Date.now() };
-  cdp('Runtime.terminateExecution');
-  cdp('Page.reload');
+  cdp('Runtime.terminateExecution'); page('1', function () {});
+  forget(); cdp('Page.reload');
 }
 // İmleç her harekette kayar; sayfaya fare olayı en çok 150 ms'de bir gider.
 var moving = false, dirty = false, hoverAt = 0, hoverT = null;
@@ -458,7 +495,7 @@ function why() {
   function fin() {
     if (done) return;
     done = true;
-    st.why = ['Sürüm ' + VER + ', ' + Math.round(process.uptime() / 60) + ' dk açık, ' + Math.round(process.memoryUsage().rss / 1048576) + ' MB, en çok ' + cfg.cap + 'p'].concat(st.v ? 'Film: ' + st.v.h + 'p, ' + st.v.a + ' sn hazır, %' + st.v.drop + ' kare atlandı' : [], out).join('\n').slice(0, 2500);
+    st.why = ['Sürüm ' + VER + ', ' + Math.round(process.uptime() / 60) + ' dk açık, ' + Math.round(process.memoryUsage().rss / 1048576) + ' MB, en çok ' + cfg.cap + 'p'].concat(st.v ? 'Film: ' + st.v.h + 'p, ' + st.v.a + ' sn hazır, %' + st.v.drop + ' kare atlandı' : [], out, playPage() ? trace() : []).join('\n').slice(0, 3500);
     push();
   }
   if (!left) return fin();
@@ -481,6 +518,10 @@ function run(m) {
     case 'reload': reload(true); break;
     case 'list': if (st.text) { if (st.list) send({ list: JSON.parse(st.list), u: st.url }); break; } st.list = null; pull(); break;
     case 'find': find(String(m.t || '').slice(0, 200)); break;
+    case 'other':
+      if (!playPage()) break;
+      if (free) cfg.free = cfg.free.filter(function (h) { return h !== free; }); else force = true;
+      save(); full(st.url); break;
     case 'watch': if (st.url === HOME) break; trail.push({ u: st.url, play: true }); full(st.url); break;
     case 'next': meant = Date.now(); net(true); call('next', []); break;
     case 'media': if (/^(toggle|play|pause|mute|-?\d{1,5}|x[\d.]{1,4}|@\d{1,6}(\.\d+)?)$/.test(m.a)) media(m.a); break;
@@ -532,7 +573,7 @@ function vidNow() {
   return o;
 }
 function state() {
-  return { state: { going: going ? Math.round((Date.now() - going.t) / 1000) + 1 : 0, on: !!conn, home: st.url === HOME || !st.url, url: st.url === HOME ? '' : st.url, title: st.title, loading: st.loading, text: !!st.text, typing: st.typing, stage: st.stage, shown: !!st.shown, raw: isRaw(st.url), ad: st.ad, v: vidNow(),
+  return { state: { going: going ? Math.round((Date.now() - going.t) / 1000) + 1 : 0, on: !!conn, home: st.url === HOME || !st.url, url: st.url === HOME ? '' : st.url, title: st.title, loading: st.loading, text: !!st.text, free: !!free, play: playPage(), since: going ? 0 : Math.round((Date.now() - (st.at || Date.now())) / 1000), typing: st.typing, stage: st.stage, shown: !!st.shown, raw: isRaw(st.url), ad: st.ad, v: vidNow(),
     cap: cfg.cap, sub: cfg.subSize, favs: cfg.favs, recent: cfg.recent, why: st.why || '', ver: VER, upd: upd ? upd.ver : '' } };
 }
 function push() { if (!pushT) pushT = setTimeout(function () { pushT = null; send(state()); }, 120); }

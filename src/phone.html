@@ -44,8 +44,9 @@ input[type=range]{padding:0;min-height:40px;background:none;accent-color:var(--a
 <main id="film" hidden><div><p id="ft"></p><p id="fs" role="status"></p></div>
 <div><input type="range" id="sk" min="0" max="100" value="0" aria-label="Konum"><div class="tm"><span id="t1">0:00</span><span id="t2">0:00</span></div></div>
 <div class="pl"><button data-a="-10">−10 sn</button><button data-a="toggle" class="pr" id="pp">Oynat</button><button data-a="30">+30 sn</button></div>
+<div id="np" hidden><div class="sg"><button data-c="other" id="ot"></button><button data-c="why">Neden donuyor?</button></div><pre id="w2"></pre></div>
 <button class="bt" data-c="next" id="nx" hidden>Sonraki bölüm</button>
-<div><h2 style="margin-top:0">En yüksek kalite</h2><div class="sg" id="cp"></div><p class="nt" style="margin-top:8px">Donuyorsa düşürün. Film kaldığı yerden açılır.</p></div>
+<div><h2 style="margin-top:0">En yüksek kalite</h2><div class="sg" id="cp"></div><p class="nt" style="margin-top:8px" id="cn"></p></div>
 <div><h2 style="margin-top:0">Ses</h2><div class="sg"><button data-k="down">Ses −</button><button data-k="up">Ses +</button><button data-k="mute">Sessiz</button></div></div>
 <div id="sb" hidden><h2 style="margin-top:0">Altyazı</h2><div class="sg" id="sl"></div><div class="sg" style="margin-top:8px"><button data-z="-25">Küçült</button><button data-z="25">Büyüt</button></div></div></main>
 
@@ -117,7 +118,7 @@ function draw() {
   $('ti').textContent = !s.on ? 'TV\'de TV Tarayıcı\'yı açın' : s.home ? 'Ana sayfa' : s.title || host(s.url);
   $('ss').textContent = s.home ? '' : host(s.url) + (s.loading ? ', yükleniyor' : '');
   const g = JSON.stringify([s.recent, s.favs]); if (g !== sig) { sig = g; rows($('rc'), s.recent, false); rows($('fv'), s.favs, true); }
-  $('wy').textContent = s.why; $('vr').textContent = 'Sürüm ' + s.ver + (s.upd ? ', yeni sürüm ' + s.upd + ' hazır' : '');
+  $('wy').textContent = $('w2').textContent = s.why; $('ot').textContent = s.free ? 'Normal yola dön' : 'Başka yolla dene'; $('vr').textContent = 'Sürüm ' + s.ver + (s.upd ? ', yeni sürüm ' + s.upd + ' hazır' : '');
   $('sh').textContent = s.shown ? 'Sade görünüme dön' : 'Sayfayı TV\'de göster'; $('sh').hidden = s.home || s.raw;
   $('rw').textContent = s.raw ? 'Bu sitede sade görünümü ve reklam engelini aç' : 'Bu siteye hiç karışma (reklamlar görünür)'; $('rw').hidden = s.home;
   $('cp').replaceChildren(...[1080, 720, 480, 360].map(n => { const b = el('button', '', n + 'p'); b.setAttribute('aria-pressed', s.cap === n); b.onclick = () => send({ c: 'cap', v: n }); return b; }));
@@ -132,10 +133,13 @@ function tick() {
   $('ft').textContent = s.home ? 'Açık bir film yok' : s.title || host(s.url);
   if (s.ad) t = 'Reklam sessiz oynuyor, "geç" çıkınca geçilecek';
   else if (v && v.e) { bad = true; t = v.e === 3 ? 'TV bu görüntüyü çözemedi. Aşağıdan daha düşük bir kalite seçin.' : 'Oynatıcı hata verdi (' + v.e + '). Sağ üstten yenileyin.'; }
+  else if (v && v.fill) t = 'Donmasın diye biriktiriyor: ' + v.a + ' / ' + v.fill + ' sn. ' + (v.slow === 'yetmez' ? 'Video izleme hızından yavaş iniyor, kaliteyi düşürün' : 'Beklemeden sürmek için Oynat');
   else if (v && v.w) t = 'Video iniyor, ' + Math.round(v.wait + d) + ' sn oldu' + (v.wait + d > 25 ? '. Kaliteyi düşürmek yardımcı olur' : '');
-  else if (v) t = (v.p ? 'Duraklatıldı' : 'Oynuyor') + (v.h ? ', ' + v.h + 'p' : '') + (v.p ? '' : ', ' + v.a + ' sn hazır') + (v.drop > 10 ? ', TV zorlanıyor' : '');
-  else if (s.stage) t = 'Oynatıcı açılıyor. Başlamazsa Oynat\'a dokunun';
+  else if (v) t = (v.p ? 'Duraklatıldı' : 'Oynuyor') + (v.h ? ', ' + v.h + 'p' : '') + (v.p ? '' : ', ' + v.a + ' sn hazır') + (v.drop > 10 || v.slow === 'tv' ? ', TV zorlanıyor' : v.slow ? ', site yavaş gönderiyor' : '');
+  else if (s.stage) { const n = Math.round(s.since + d); t = 'Oynatıcı bekliyor, ' + n + ' sn. ' + (n < 20 ? 'Başlamazsa Oynat\'a dokunun' : 'Oynat\'a dokunun, olmazsa Başka yolla dene'); }
   else if (!s.home) t = 'Bu sayfada oynatıcı yok, Seç bölümünden bölüm seçin';
+  $('cn').textContent = v && v.lv.length < 2 && v.c > 5 ? 'Bu videonun kalite seçeneği bulunamadı, düğmeler etkilemeyebilir.' : 'Donuyorsa düşürün. Film kaldığı yerden açılır.';
+  $('np').hidden = !s.play || !!(v && v.c > 5 && !v.w && !v.e && !v.slow);
   f.textContent = t; f.className = bad ? 'er' : '';
   $('pp').textContent = v && !v.p ? 'Durdur' : 'Oynat';
   const c = v ? v.c + (v.p || v.w ? 0 : d * v.r) : 0;
@@ -162,7 +166,7 @@ function drawList() {
   b.replaceChildren(...out); if (drawList.u !== listU) { drawList.u = listU; $('sec').scrollTop = 0; }
 }
 all('nav button').forEach(b => b.onclick = () => { view(b.dataset.v); if (b.dataset.v === 'sec') send({ c: 'list' }); });
-all('[data-c]').forEach(b => b.onclick = () => { send({ c: b.dataset.c }); if (b.dataset.c === 'why') $('wy').textContent = 'Ölçülüyor…'; });
+all('[data-c]').forEach(b => b.onclick = () => { send({ c: b.dataset.c }); if (b.dataset.c === 'why') $('wy').textContent = $('w2').textContent = 'Ölçülüyor…'; });
 all('[data-a]').forEach(b => b.onclick = () => send({ c: 'media', a: b.dataset.a }));
 all('[data-k]').forEach(b => b.onclick = () => send({ c: 'tv', k: b.dataset.k }));
 all('[data-z]').forEach(b => b.onclick = () => send({ c: 'sub', size: s.sub + Number(b.dataset.z) }));
