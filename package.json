@@ -1,7 +1,7 @@
 {
   "name": "tv-tarayici",
   "appName": "TV Tarayıcı",
-  "version": "2.0.7",
+  "version": "2.0.8",
   "description": "Reklam engelleyicili, telefondan kontrol edilen tarayıcı",
   "packageType": "app",
   "appPath": "index.html",

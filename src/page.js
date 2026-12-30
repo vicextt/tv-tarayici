@@ -574,6 +574,7 @@ module.exports = function (K, S, cfg) {
     }, true);
   });
   // Teşhis: bu çerçevede ne var, video neden bekliyor
+  var scanMs = 0, scans = 0;
   api.why = function () {
     var box = function (e) { var r = e.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); };
     var addr = function (u) { var m = /^(blob:)?https?:\/\/([^\/?]*)[^?]*?([^\/?]{0,16})(\?|$)/.exec(u || ''); return m ? (m[1] || '') + m[2] + ' ' + m[3] : u ? String(u).slice(0, 12) : 'yok'; };
@@ -590,7 +591,19 @@ module.exports = function (K, S, cfg) {
       o.push(Math.round(performance.now() / 1000) + ' sn, ' + html.length + ' harf, ' + sc.length + ' betik, son: ' + (end ? end.src ? addr(end.src) : 'gömülü ' + end.textContent.trim().slice(0, 60) : 'yok'));
       o.push('sonu: ' + html.replace(/\?[^"'\s]*/g, '?').replace(/\s+/g, ' ').slice(-160));
     }
-    return o.join(' | ');
+    if (!top || !window.Promise) return o.join(' | ');
+    // Kasma ölçümü: 1,5 saniyede kaç kare çizildi, en uzun takılma, kimin yükü
+    var olds = Object.getOwnPropertyNames(window).filter(function (k) { return /^_[0-9a-f]{16}$/.test(k); }).length;
+    return new Promise(function (done) {
+      var a = performance.now(), prev = a, n = 0, worst = 0;
+      (function step() {
+        var t = performance.now(); worst = Math.max(worst, t - prev); prev = t; n++;
+        if (t - a < 1500) return requestAnimationFrame(step);
+        o.push('HIZ ' + Math.round(n / (t - a) * 1000) + ' kare/sn, en uzun takılma ' + Math.round(worst) + ' ms, tarama ' + scans + ' kez, son ' + scanMs + ' ms, öğe ' + document.getElementsByTagName('*').length + ', betiğimiz ' + olds + ', engelleme ' + (off() ? 'kapalı' : 'açık') + ', gizlenen ' + document.querySelectorAll('[data-tvgizli]').length);
+        done(o.join(' | '));
+      })();
+      setTimeout(function () { done(o.join(' | ') + ' | HIZ ölçülemedi, ' + n + ' kare'); }, 4000);
+    });
   };
 
   // --- Yeni pencere: TV'de tek pencere var; reklam pencerelerini engelle ---
@@ -720,7 +733,8 @@ module.exports = function (K, S, cfg) {
         if (r.width >= 160 && r.height >= 24 && r.width / r.height >= 3 && bad.test(i.src.replace(location.hostname, '') + ' ' + i.alt)) kill(i);
       });
       loose(); edges(); texts();
-      rest = Math.min(8000, Math.max(400, (Date.now() - began) * 40));
+      scans++; scanMs = Date.now() - began;
+      rest = Math.min(8000, Math.max(400, scanMs * 40));
       if (count > before) tell({ t: 'hidden', n: count - before });
     };
     var later = function () {

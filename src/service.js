@@ -100,10 +100,15 @@ function attach() {
   })();
 }
 function start(w) {
-  conn = w; lastError = ''; contexts = {}; waits = {}; scriptId = null; easy = 0; easyTry = null; mainFrame = null;
+  conn = w; lastError = ''; contexts = {}; waits = {}; scriptId = null; putting = null; easy = 0; easyTry = null; mainFrame = null;
   w.onmessage = function (s) {
     // Video parçalarının indirme bildirimleri çok sık gelir; çözümlemeden atla.
-    if (s.lastIndexOf('{"method":"Network.dataReceived"', 0) === 0) { lastData = Date.now(); return; }
+    if (s.lastIndexOf('{"method":"Network.dataReceived"', 0) === 0) {
+      lastData = Date.now();
+      var got = /"requestId":"([^"]+)"/.exec(s), len = /"dataLength":(\d+)/.exec(s);
+      if (got && len && pend[got[1]]) pend[got[1]].n += Number(len[1]);
+      return;
+    }
     var m;
     try { m = JSON.parse(s); } catch (e) { return; }
     if (m.id) { var f = waits[m.id]; delete waits[m.id]; if (f) f(m.error ? new Error(m.error.message) : null, m.result); return; }
@@ -134,7 +139,7 @@ function start(w) {
 }
 // Uyumlu mod: bazı sitelerin oynatıcısı araya girilmesini kaldırmıyor. Video açılmazsa sayfa bir kez videoya hiç
 // dokunmadan (1), yine olmazsa ayrıca öbür tarayıcı kimliğiyle (2: TV yerine masaüstü ya da tersi) yenilenir. İşe yarayan yol o site için hatırlanır.
-var easy = 0, easyTry = null, errs = [], reqs = {}, reqN = 0, pend = {};
+var easy = 0, easyTry = null, errs = [], reqs = {}, reqN = 0, pend = {}, speeds = [];
 function easyOf(u) { var h = hostOf(u); return easyTry && easyTry.h === h ? easyTry.v : cfg.easy[h] || 0; }
 function setEasy(v, cb) { if (easy === v) return cb && cb(); easy = v; setUa(); installScript(cb); }
 function fail(s) { if (errs.indexOf(s) < 0) { errs.push(s); if (errs.length > 8) errs.shift(); } }
@@ -168,14 +173,26 @@ function worked() {
   if (cfg.fine.indexOf(h) < 0) { cfg.fine.push(h); cfg.fine = cfg.fine.slice(-60); ch = true; }
   if (ch) { save(); push(); }
 }
+// Betik değişimi sıraya girer: üst üste gelen iki değişiklik eski betiği tarayıcıda bırakıyordu,
+// eski betik de önce çalıştığı için engelleme "kapalı" görünürken açık kalabiliyordu.
+var putting = null, putAgain = false;
 function installScript(cb) {
-  if (scriptId) cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId });
-  var src = '(' + pageScript.toString() + ')(' + JSON.stringify(K) + ',' + JSON.stringify(SECRET) + ',' + JSON.stringify({ ad: cfg.ad, allow: cfg.allow, hide: cfg.hide, q: cfg.q, sub: cfg.sub, easy: easy, desk: easy === 2 && !plain }) + ')';
-  cdp('Page.addScriptToEvaluateOnNewDocument', { source: src }, function (e, r) {
-    if (e) lastError = 'Betik eklenemedi: ' + e.message;
-    scriptId = r && r.identifier;
-    if (cb) cb();
-  });
+  if (putting) { putAgain = true; if (cb) putting.push(cb); return; }
+  var mine = putting = cb ? [cb] : [];
+  (function put() {
+    putAgain = false;
+    if (scriptId) cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId });
+    scriptId = null;
+    var src = '(' + pageScript.toString() + ')(' + JSON.stringify(K) + ',' + JSON.stringify(SECRET) + ',' + JSON.stringify({ ad: cfg.ad, allow: cfg.allow, hide: cfg.hide, q: cfg.q, sub: cfg.sub, easy: easy, desk: easy === 2 && !plain }) + ')';
+    cdp('Page.addScriptToEvaluateOnNewDocument', { source: src }, function (e, r) {
+      if (putting !== mine) return;
+      if (e) lastError = 'Betik eklenemedi: ' + e.message;
+      scriptId = r && r.identifier;
+      if (putAgain) return put();
+      putting = null;
+      mine.forEach(function (f) { f(); });
+    });
+  })();
 }
 
 // ---------- Reklam engelleme ----------
@@ -260,7 +277,7 @@ var events = {
       return;
     }
     setPlaying(false);
-    waited = 0; warmTill = 0; errs = []; reqs = {}; reqN = 0; pend = {}; st.bad = ''; st.vinfo = '';
+    waited = 0; warmTill = 0; errs = []; reqs = {}; reqN = 0; pend = {}; speeds = []; st.bad = ''; st.vinfo = '';
     if (easyTry && easyTry.h !== hostOf(p.frame.url)) easyTry = null;
     setEasy(easyOf(p.frame.url));
     copyRev = 0; st.vid = null; st.art = ''; st.delay = 0; st.film = false; st.levels = []; st.next = false; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
@@ -280,9 +297,14 @@ var events = {
   'Page.frameStartedLoading': function (p) { if (p.frameId === mainFrame) { st.loading = true; push(); } },
   'Page.frameStoppedLoading': function (p) { if (p.frameId === mainFrame) { st.loading = false; push(); } },
   'Network.requestWillBeSent': function (p) { if (reqN < 400 && /^(XHR|Fetch|Media|Script|Other)$/.test(p.type)) { reqN++; reqs[p.requestId] = p.request.url; }
-    if (/^(Document|Script|Stylesheet|XHR|Fetch)$/.test(p.type) && p.frameId !== mainFrame) pend[p.requestId] = { u: p.request.url, y: p.type, t: Date.now() };
+    if (/^(Document|Script|Stylesheet|XHR|Fetch)$/.test(p.type) && p.frameId !== mainFrame) pend[p.requestId] = { u: p.request.url, y: p.type, t: Date.now(), n: 0 };
     if (p.type === 'Document' && p.frameId === mainFrame) st.want = p.request.url; },
-  'Network.loadingFinished': function (p) { delete pend[p.requestId]; },
+  'Network.loadingFinished': function (p) {
+    var q = pend[p.requestId];
+    // Son inen büyük parçaların hızı: yavaşlığın ağdan gelip gelmediğini gösterir
+    if (q && q.n > 1e5) { speeds.push(Math.round(q.n / 1024) + ' KB ' + ((Date.now() - q.t) / 1000).toFixed(1) + ' sn'); speeds = speeds.slice(-5); }
+    delete pend[p.requestId];
+  },
   'Network.loadingFailed': function (p) {
     delete pend[p.requestId];
     if (p.blockedReason === 'inspector') { st.blocked++; push(); if (p.type === 'Script' && reqs[p.requestId]) fail('engellenen betik ' + shortUrl(reqs[p.requestId])); }
@@ -371,14 +393,15 @@ function why() {
   function fin() {
     if (done) return;
     done = true;
-    st.diag = ['Sürüm ' + VER + (!cfg.ad ? ', reklam engelleyici KAPALI' : allowed(st.url) ? ', bu sitede engelleme kapalı' : '') + ', kip ' + easy].concat(out, errs.length ? ['HATALAR ' + errs.join('; ')] : []).join('\n').slice(0, 3000);
+    st.diag = ['Sürüm ' + VER + (!cfg.ad ? ', reklam engelleyici KAPALI' : allowed(st.url) ? ', bu sitede engelleme kapalı' : '') + ', kip ' + easy + ', ' + Math.round(process.uptime() / 60) + ' dk açık, bellek ' + Math.round(process.memoryUsage().rss / 1048576) + ' MB'].concat(out, errs.length ? ['HATALAR ' + errs.join('; ')] : []).join('\n').slice(0, 3000);
     push();
   }
   if (!left) return fin();
-  Object.keys(pend).slice(0, 8).forEach(function (id) { var q = pend[id], s = Math.round((Date.now() - q.t) / 1000); if (s >= 3) out.push('BEKLEYEN ' + q.y + ' ' + s + ' sn ' + shortUrl(q.u)); });
-  setTimeout(fin, 3000);
+  Object.keys(pend).slice(0, 8).forEach(function (id) { var q = pend[id], s = Math.round((Date.now() - q.t) / 1000); if (s >= 3) out.push('BEKLEYEN ' + q.y + ' ' + s + ' sn ' + Math.round(q.n / 1024) + ' KB ' + shortUrl(q.u)); });
+  if (speeds.length) out.push('İNEN ' + speeds.join(', '));
+  setTimeout(fin, 6000);
   ids.forEach(function (id) {
-    cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.why()', contextId: Number(id), returnByValue: true }, function (e, r) {
+    cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.why()', contextId: Number(id), returnByValue: true, awaitPromise: true }, function (e, r) {
       var v = !e && r.result && r.result.value;
       if (v) out.push(String(v).slice(0, 900));
       if (--left === 0) fin();
@@ -874,7 +897,12 @@ function swap() {
   stopCast(); setPlaying(false); save();
   timers.forEach(function (t) { clearInterval(t); clearTimeout(t); });
   clearTimeout(saveT); clearInterval(sleepT); clearTimeout(offT); rc.close();
-  if (conn) { var w = conn; conn = null; w.onclose = function () {}; w.close(); }
+  if (conn) {
+    // Eski sürümün betiği ve engel listesi sayfada kalmasın.
+    if (scriptId) cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId });
+    cdp('Network.setBlockedURLs', { urls: [] }); cdp('Network.setRequestInterception', { patterns: [] });
+    var w = conn; conn = null; w.onclose = function () {}; setTimeout(function () { w.close(); }, 200);
+  }
   server.close();
   socks.slice().forEach(function (s) { s.destroy(); });
   setTimeout(function () {
