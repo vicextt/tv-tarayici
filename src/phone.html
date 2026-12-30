@@ -98,7 +98,10 @@ const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } ca
 function rows(box, l, fav) {
   box.replaceChildren(...(l.length ? l.map(o => { const r = el('div', 'rw'), b = el('button', '', o.t); b.append(el('small', '', host(o.u))); b.onclick = () => go(o.u); r.append(b); if (fav) { const x = el('button', 'x', '✕'); x.setAttribute('aria-label', o.t + ' favorisini sil'); x.onclick = () => send({ c: 'unfav', u: o.u }); r.append(x); } return r; }) : [el('p', 'nt', 'Henüz yok')]));
 }
-function go(u) { send({ c: 'go', u }); view('sec'); $('ls').replaceChildren(el('p', 'nt', 'Açılıyor…')); }
+let goT;
+function go(u) {
+  clearTimeout(goT); goT = setTimeout(() => { if (s && !s.going && $('ls').textContent === 'Açılıyor…') { $('ls').firstChild.textContent = 'TV yanıt vermiyor. TV Tarayıcı\'yı kapatıp açın.'; } }, 6000);
+  send({ c: 'go', u }); view('sec'); $('ls').replaceChildren(el('p', 'nt', 'Açılıyor…')); }
 let find = false;
 // Sitede sonuç çıkmadıysa: bu sayfadakilerden eşleşenler ve Google
 function noRes(t) {

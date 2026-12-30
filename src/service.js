@@ -117,6 +117,8 @@ function start(w) {
     ua = v ? 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + v[1] + ' Safari/537.36' : '';
     net(true);
     install(function () { cdp('Page.navigate', { url: HOME }); });
+    // Servis uygulama kapanınca da çalışır; her açılışta yeni sürüme bakılır.
+    setTimeout(function () { look(false); }, 1500);
   });
 }
 // Betik değişimi sıraya girer; üst üste iki değişiklik eskisini tarayıcıda bırakmasın.
@@ -167,6 +169,8 @@ var events = {
   },
   'Page.frameNavigated': function (p) {
     if (p.frame.parentId) return;
+    // Temiz pencere için uğranan ana sayfa, varış sayılmaz
+    if (going && going.next && p.frame.url === HOME) { st.url = HOME; st.stage = false; st.v = null; st.list = null; setTimeout(going.next, 300); return; }
     going = null;
     var bad = p.frame.unreachableUrl || (/^chrome-error:/.test(p.frame.url) ? 'x' : ''), was = st.url, film = st.stage || st.v;
     mainFrame = p.frame.id;
@@ -188,7 +192,11 @@ var events = {
 var said = {
   ready: function (m) {
     view.w = m.w || view.w; view.h = m.h || view.h; st.title = String(m.title || '').slice(0, 200);
-    if (st.url !== HOME) { remember(); pull(); }
+    if (st.url !== HOME) {
+      remember(); pull();
+      // Liste sayfasında yükleme uzarsa kes: gerekli olan bağlantılar, geri kalanı reklam ve görsel.
+      clearTimeout(cutT); cutT = setTimeout(function () { if (st.loading && !st.stage && !st.shown && !going && st.list && phones.length && !isRaw(st.url)) cdp('Page.stopLoading'); }, 12000);
+    }
     push();
   },
   stage: function (m) { st.stage = !!m.v; push(); },
@@ -217,7 +225,7 @@ var said = {
     push();
   }
 };
-var meant = 0, resume = null, listT = null;
+var cutT = null, meant = 0, resume = null, listT = null;
 function pull() {
   clearTimeout(listT);
   listT = setTimeout(function () {
@@ -271,24 +279,37 @@ function go(s) {
   // Sayfanın betiğinden değil tarayıcıdan açılır: ağır sayfa hâlâ yüklenirken meşgul olsa da beklenmez.
   // Aynı sitede geldiği yer de bildirilir; bazı siteler bunu denetliyor.
   var from = st.url !== HOME && hostOf(s) === hostOf(st.url) ? st.url : undefined, id = going = { u: s, t: Date.now() };
-  function open(last) {
+  function open() {
+    if (going !== id) return;
+    clearTimeout(goT);
     cdp('Page.stopLoading');
     cdp('Page.navigate', { url: s, referrer: from }, function (e, r) {
       if (going !== id) return;
       if (e || r && r.errorText && r.errorText !== 'net::ERR_ABORTED') { going = null; send({ toast: 'Sayfa açılamadı' }); push(); }
     });
-    clearTimeout(goT);
     goT = setTimeout(function () {
       if (going !== id) return;
-      if (!last) return open(true);
       going = null; send({ toast: 'TV sayfayı açamadı, yeniden deneyin' }); st.list = null; pull(); push();
-    }, 20000);
+    }, 25000);
   }
-  open(false); push();
+  // Kilitli sayfada aynı siteye geçiş hiç başlamıyor. Önce çalışan betik durdurulur ve sayfa yoklanır;
+  // yanıt gelmezse araya ana sayfa konur, tarayıcı böylece temiz bir süreç başlatır.
+  cdp('Runtime.terminateExecution');
+  var asked = true;
+  page('1', function () { if (asked) { asked = false; open(); } });
+  clearTimeout(goT);
+  goT = setTimeout(function () {
+    if (!asked || going !== id) return;
+    asked = false; send({ toast: 'Site TV\'yi kilitledi, temiz pencerede açılıyor' });
+    id.next = function () { if (id.next) { id.next = null; open(); } };
+    cdp('Page.navigate', { url: HOME });
+    goT = setTimeout(function () { if (id.next) id.next(); }, 12000);
+  }, 3000);
+  push();
 }
 var going = null, goT = null;
 function back() {
-  meant = Date.now(); st.shown = false; net(true);
+  meant = Date.now(); st.shown = false; net(true); cdp('Runtime.terminateExecution');
   cdp('Page.getNavigationHistory', {}, function (e, r) {
     if (e) return;
     var n = r.entries[r.currentIndex - 1];
@@ -299,6 +320,7 @@ function back() {
 function reload(keep) {
   meant = Date.now(); net(true);
   if (keep && st.v && st.v.d && st.v.c > 5) resume = { u: st.url, c: vidNow().c, d: st.v.d, t: Date.now() };
+  cdp('Runtime.terminateExecution');
   cdp('Page.reload');
 }
 // İmleç her harekette kayar; sayfaya fare olayı en çok 150 ms'de bir gider.
@@ -527,7 +549,7 @@ function swap() {
   gone = true;
   save();
   timers.forEach(function (t) { clearInterval(t); clearTimeout(t); });
-  clearTimeout(saveT); clearTimeout(netT); rc.close();
+  clearTimeout(saveT); clearTimeout(netT); clearTimeout(cutT); clearTimeout(goT); rc.close();
   if (conn) {
     // Eski sürümün betiği ve engel listesi sayfada kalmasın.
     if (scriptId) cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId });
