@@ -7,7 +7,10 @@ module.exports = function (K, S, cfg) {
   try { top = window.top === window; } catch (e) {}
   function tell(m) { try { log(S, str(m)); } catch (e) {} }
   function root() { return document.documentElement; }
-  function off() { return !cfg.ad || (top && cfg.allow.indexOf(location.hostname.replace(/^www\./, '')) >= 0); }
+  // Çerçevede de asıl sitenin ayarı geçerlidir; yoksa engelleme kapatılınca oynatıcıda açık kalıyor.
+  var siteHost = location.hostname;
+  if (!top) try { var up = location.ancestorOrigins; if (up && up.length) siteHost = up[up.length - 1].replace(/^\w+:\/\/|:\d+$/g, ''); } catch (e) {}
+  function off() { return !cfg.ad || cfg.allow.indexOf(siteHost.replace(/^www\./, '')) >= 0; }
 
   var api = {}, cur = null, zoom = 1, hideT, toastEl, toastT;
   Object.defineProperty(window, K, { value: api, enumerable: false });
@@ -378,7 +381,7 @@ module.exports = function (K, S, cfg) {
   try { store = window.sessionStorage; low = store.getItem('tv720') === '1'; } catch (e) {}
   // Elle seçilince yalnızca o kalite bırakılır.
   var levels = [], auto = cfg.q === 'auto';
-  if (cfg.q && !cfg.easy) {
+  if (cfg.q && !cfg.easy && !off()) {
     var limit = auto ? (low ? 720 : 1080) : Number(cfg.q), exact = !auto && cut1();
     var trim = function (s) {
       if (noAds && isVast(s)) { tell({ t: 'hidden', n: 1 }); return EMPTY; }
@@ -497,7 +500,7 @@ module.exports = function (K, S, cfg) {
   // Oynatılmak istenen video 10 saniye hiç ilerlemezse servise nedeniyle bildirilir.
   var looks = 0, wish = null, wishAt = 0, saidStuck = false, moved = false;
   document.addEventListener('play', function (e) { if (e.target.tagName === 'VIDEO' && wish !== e.target) { wish = e.target; wishAt = Date.now(); } }, true);
-  document.addEventListener('timeupdate', function (e) { if (!moved && e.target.tagName === 'VIDEO' && e.target.currentTime > 1 && e.target.getBoundingClientRect().width >= 300 && !adMark(e.target)) { moved = true; tell({ t: 'moved' }); } }, true);
+  document.addEventListener('timeupdate', function (e) { if (!moved && e.target.tagName === 'VIDEO' && e.target.currentTime > 1 && !(e.target.loop && e.target.muted) && e.target.getBoundingClientRect().width >= 300 && !adMark(e.target)) { moved = true; tell({ t: 'moved' }); } }, true);
   document.addEventListener('error', function (e) { if (e.target.tagName === 'VIDEO') setTimeout(stuckNow, 1500); }, true);
   function spins(v) {
     var b = v;
@@ -511,6 +514,7 @@ module.exports = function (K, S, cfg) {
     if (saidStuck || moved) return;
     // Oynatıcı videoyu hazır olana dek gizleyebilir; o zaman kutusunun boyutuna bakılır.
     var v = [].filter.call(document.querySelectorAll('video:not([data-tvgizli])'), function (x) {
+      if (x.loop && x.muted) return false;
       for (var i = 0, b = x; b && b !== document.body && i < 4; i++, b = b.parentElement) { var r = b.getBoundingClientRect(); if (r.width >= 300 && r.height >= 150) return true; }
       return false;
     })[0];
@@ -530,6 +534,19 @@ module.exports = function (K, S, cfg) {
     tell({ t: 'stuck', r: v.readyState, n: v.networkState, e: v.error ? v.error.code + ' ' + (v.error.message || '').slice(0, 120) : '', s: (v.currentSrc || v.src || '').slice(0, 5) });
   }
   setInterval(stuckNow, 2000);
+  // Teşhis: bu çerçevede ne var, video neden bekliyor
+  api.why = function () {
+    var box = function (e) { var r = e.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); };
+    var addr = function (u) { var m = /^(blob:)?https?:\/\/([^\/?]*)[^?]*?([^\/?]{0,16})(\?|$)/.exec(u || ''); return m ? (m[1] || '') + m[2] + ' ' + m[3] : u ? String(u).slice(0, 12) : 'yok'; };
+    var o = [(top ? 'SAYFA ' : 'ÇERÇEVE ') + location.hostname + ' ' + innerWidth + 'x' + innerHeight + ' ' + document.readyState];
+    [].slice.call(document.querySelectorAll('video'), 0, 6).forEach(function (v) {
+      o.push('video ' + box(v) + ' ' + v.readyState + '/' + v.networkState + (v.paused ? ' duruyor' : ' oynuyor') + ' ' + Math.round(v.currentTime) + '/' + Math.round(v.duration || 0) + (v.error ? ' HATA ' + v.error.code + ' ' + (v.error.message || '').slice(0, 80) : '') + (v.hasAttribute('data-tvgizli') ? ' gizli' : '') + ' ' + addr(v.currentSrc || v.src));
+    });
+    [].slice.call(document.querySelectorAll('iframe'), 0, 6).forEach(function (f) { o.push('iframe ' + box(f) + (f.closest('[data-tvgizli]') ? ' gizli' : '') + ' ' + addr(f.src)); });
+    var t = document.body ? document.body.innerText.replace(/\s+/g, ' ').trim() : '';
+    if (!top && t) o.push('yazı: ' + t.slice(0, 120));
+    return o.join(' | ');
+  };
 
   // --- Yeni pencere: TV'de tek pencere var; reklam pencerelerini engelle ---
   function site(h) { return h.split('.').slice(/\.(com|net|org|gov|edu|co|gen|bel)\.[a-z]{2}$/.test(h) ? -3 : -2).join('.'); }
@@ -600,9 +617,12 @@ module.exports = function (K, S, cfg) {
     };
     // Yazıyla verilen bahis reklamı ("1000₺ deneme bonusu ...")
     var offer = /(deneme|ho[şs]\s?geldin|yat[ıi]r[ıi]m|kay[ıi]p|slot|freebet)\s*bonus/i;
+    var read = new WeakSet(), plainA = new WeakMap();
     var texts = function () {
       [].forEach.call(document.querySelectorAll('a[href]:not([data-tvgizli])'), function (a) {
+        if (read.has(a)) return;
         var t = a.textContent;
+        if (t) read.add(a);
         if (t.length < 160 && offer.test(t.replace(/İ/g, 'i'))) kill(a);
       });
     };
@@ -624,11 +644,21 @@ module.exports = function (K, S, cfg) {
         if (side || bad.test(d.innerHTML.replace(location.hostname, '').slice(0, 5000))) kill(d);
       });
     };
+    // Tarama ne kadar sürdüyse o kadar seyrek yapılır; kaydırırken hiç yapılmaz.
+    var rest = 400, scrolled = 0;
+    window.addEventListener('scroll', function () { scrolled = Date.now(); }, { passive: true, capture: true });
     var scan = function () {
       timer = null;
+      if (Date.now() - scrolled < 500) return later();
+      var began = Date.now();
       var before = count;
       [].forEach.call(document.querySelectorAll('a[href]:not([data-tvgizli])'), function (a) {
-        var m = a.querySelector('img,video,picture,iframe'), bg = !m && /url\(/.test(getComputedStyle(a).backgroundImage);
+        // Görselsiz bağlantıya birkaç kez bakmak yeter.
+        var looked = plainA.get(a) || 0;
+        if (looked > 2) return;
+        var m = a.querySelector('img,video,picture,iframe');
+        if (!m) plainA.set(a, looked + 1);
+        var bg = !m && /url\(/.test(getComputedStyle(a).backgroundImage);
         if ((!m && !bg) || !/^https?:$/.test(a.protocol)) return;
         var r = (m || a).getBoundingClientRect();
         if (r.width < 160 || r.height < 24) return;
@@ -637,7 +667,7 @@ module.exports = function (K, S, cfg) {
         var words = a.href + ' ' + a.title + ' ' + (m ? (m.currentSrc || m.src || '') + ' ' + (m.alt || '') : '');
         var wide = r.width / r.height >= 3, tall = r.height / r.width >= 1.7, spam = bad.test(words.replace(location.hostname, ''));
         // Kenara yapışık duran, kaydırınca kalan resimli bağlantı: yan sütun veya alt şerit reklamı.
-        var pinned = stuck(a) && (away || spam || jump.test(a.href) || tall || wide) && !a.closest('header,nav');
+        var pinned = (away || spam || jump.test(a.href) || tall || wide) && stuck(a) && !a.closest('header,nav');
         if (((wide || tall) && (away || spam || jump.test(a.href))) || (away && (spam || film)) || pinned) kill(a);
       });
       [].forEach.call(document.querySelectorAll('img:not([data-tvgizli])'), function (i) {
@@ -645,11 +675,12 @@ module.exports = function (K, S, cfg) {
         if (r.width >= 160 && r.height >= 24 && r.width / r.height >= 3 && bad.test(i.src.replace(location.hostname, '') + ' ' + i.alt)) kill(i);
       });
       loose(); edges(); texts();
+      rest = Math.min(8000, Math.max(400, (Date.now() - began) * 40));
       if (count > before) tell({ t: 'hidden', n: count - before });
     };
     var later = function () {
       if (timer || (busy && (document.fullscreenElement || document.webkitFullscreenElement))) return;
-      timer = setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(scan, { timeout: 1500 }); else scan(); }, busy ? 4000 : 400);
+      timer = setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(scan, { timeout: 1500 }); else scan(); }, busy ? Math.max(4000, rest) : rest);
     };
     document.addEventListener('DOMContentLoaded', function () {
       later();

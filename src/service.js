@@ -134,15 +134,15 @@ function start(w) {
 }
 // Uyumlu mod: bazı sitelerin oynatıcısı araya girilmesini kaldırmıyor. Video açılmazsa sayfa bir kez videoya hiç
 // dokunmadan (1), yine olmazsa ayrıca öbür tarayıcı kimliğiyle (2: TV yerine masaüstü ya da tersi) yenilenir. İşe yarayan yol o site için hatırlanır.
-var easy = 0, easyTry = null, fails = [], reqs = {}, reqN = 0;
+var easy = 0, easyTry = null, errs = [], reqs = {}, reqN = 0;
 function easyOf(u) { var h = hostOf(u); return easyTry && easyTry.h === h ? easyTry.v : cfg.easy[h] || 0; }
 function setEasy(v, cb) { if (easy === v) return cb && cb(); easy = v; setUa(); installScript(cb); }
-function fail(s) { if (fails.indexOf(s) < 0) { fails.push(s); if (fails.length > 4) fails.shift(); } }
+function fail(s) { if (errs.indexOf(s) < 0) { errs.push(s); if (errs.length > 8) errs.shift(); } }
 function shortUrl(u) { return hostOf(u) + (url.parse(u).pathname || '').replace(/^.*\//, '/').slice(-30); }
 function stuck(m) {
   var h = hostOf(st.url);
   if (!h || st.url === HOME) return;
-  var why = (m.e ? 'video hatası ' + m.e : m.s ? 'video verisi gelmiyor' : 'oynatıcı videoyu yükleyemedi') + ' (' + m.r + '/' + m.n + ')' + (fails.length ? '; ' + fails.join('; ') : '');
+  var why = (m.e ? 'video hatası ' + m.e : m.s ? 'video verisi gelmiyor' : 'oynatıcı videoyu yükleyemedi') + ' (' + m.r + '/' + m.n + ')' + (errs.length ? '; ' + errs.join('; ') : '');
   st.bad = why.slice(0, 500);
   // Daha önce videosu açılan sitede yavaşlık yüzünden kip değiştirme.
   var v = easyOf(st.url), auto = cfg.fine.indexOf(h) < 0 || v > 0 && easyTry;
@@ -251,11 +251,12 @@ var events = {
       return;
     }
     setPlaying(false);
-    fails = []; reqs = {}; reqN = 0; st.bad = ''; st.vinfo = '';
+    errs = []; reqs = {}; reqN = 0; st.bad = ''; st.vinfo = '';
     if (easyTry && easyTry.h !== hostOf(p.frame.url)) easyTry = null;
     setEasy(easyOf(p.frame.url));
     copyRev = 0; st.vid = null; st.art = ''; st.delay = 0; st.film = false; st.levels = []; st.next = false; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
-    applyBlock(st.url);
+    st.diag = ''; applyBlock(st.url);
+    if (allowed(st.url) !== guardOff) guardOn();
     push();
   },
   'Network.requestIntercepted': function (p) {
@@ -351,6 +352,25 @@ function doSleep() {
   everywhere('note("Uyku zamanlayıcısı videoyu durdurdu")');
   send({ toast: 'Uyku zamanlayıcısı videoyu durdurdu' });
 }
+// Videonun neden açılmadığını bütün çerçevelerden toplar.
+function why() {
+  var ids = Object.keys(contexts), out = [], left = ids.length, done = false;
+  function fin() {
+    if (done) return;
+    done = true;
+    st.diag = ['Sürüm ' + VER + (allowed(st.url) ? ', engelleme kapalı' : '') + ', kip ' + easy].concat(out, errs.length ? ['HATALAR ' + errs.join('; ')] : []).join('\n').slice(0, 3000);
+    push();
+  }
+  if (!left) return fin();
+  setTimeout(fin, 3000);
+  ids.forEach(function (id) {
+    cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.why()', contextId: Number(id), returnByValue: true }, function (e, r) {
+      var v = !e && r.result && r.result.value;
+      if (v) out.push(String(v).slice(0, 900));
+      if (--left === 0) fin();
+    });
+  });
+}
 var nextT = null;
 function lookNext() {
   clearTimeout(nextT);
@@ -386,8 +406,8 @@ function lighten() { clearTimeout(lightT); lightT = setTimeout(function () { if 
 
 // ---------- Kaçırma koruması ----------
 // Filme dokununca başka siteye yönlendirme: sayfa açılmadan durdurulur, film kesilmez.
-var tapAt = 0, meantAt = 0, held = { h: '', t: 0 };
-function guardOn() { cdp('Network.setRequestInterception', { patterns: [{ urlPattern: '*', resourceType: 'Document' }] }); }
+var guardOff = false, tapAt = 0, meantAt = 0, held = { h: '', t: 0 };
+function guardOn() { guardOff = allowed(st.url); cdp('Network.setRequestInterception', { patterns: guardOff ? [] : [{ urlPattern: '*', resourceType: 'Document' }] }); }
 function touched() { tapAt = Date.now(); if (playing) { net(true); lighten(); } }
 function root2(h) { return h.split('.').slice(/\.(com|net|org|gov|edu|co|gen|bel|web|info|tv)\.[a-z]{2}$/.test(h) ? -3 : -2).join('.'); }
 function hijack(p) {
@@ -611,7 +631,7 @@ function domain(h) {
 }
 function toggle(list, v) { var i = list.indexOf(v); if (i < 0) list.push(v); else list.splice(i, 1); }
 function adChanged(msg) {
-  save(); applyBlock(st.url, true);
+  save(); applyBlock(st.url, true); guardOn();
   installScript(function () { if (st.url !== HOME) cdp('Page.reload'); });
   call('toast', [msg]); push();
 }
@@ -648,6 +668,7 @@ function run(m, who) {
       break;
     case 'update': look(true); break;
     case 'dark': darker(); break;
+    case 'why': why(); break;
     case 'easy': (function () { var h = hostOf(st.url); if (!h || st.url === HOME) return; easyTry = null; if (cfg.easy[h]) delete cfg.easy[h]; else cfg.easy[h] = 1; save(); net(true); setEasy(cfg.easy[h] || 0, function () { cdp('Page.reload'); }); push(); })(); break;
     case 'q':
       if (!/^(auto|\d{3,4})$/.test(m.v)) break;
@@ -714,7 +735,7 @@ function vidNow() {
 }
 function state() {
   return { state: {
-    easy: easy, bad: st.bad || '', vinfo: st.vinfo ? st.vinfo + (fails.length ? '; ' + fails.join('; ') : '') : '',
+    diag: st.diag || '', easy: easy, bad: st.bad || '', vinfo: st.vinfo ? st.vinfo + (errs.length ? '; ' + errs.join('; ') : '') : '',
     on: !!conn, url: st.url === HOME ? '' : st.url, home: st.url === HOME, title: st.title, art: st.art || '', blocked: st.blocked, zoom: st.zoom, playing: playing, loading: st.loading, typing: st.typing,
     ad: cfg.ad, siteOff: allowed(st.url), favs: cfg.favs, recent: cfg.recent, block: cfg.block, alt: cfg.altClick, rc: rcState || (cfg.tvKey ? 'ok' : ''), rcWhy: rcWhy, vid: vidNow(), sub: { size: cfg.sub.size, bg: cfg.sub.bg, delay: st.delay || 0 }, sleepOff: cfg.sleepOff, sleep: sleep ? { v: sleep.v, m: sleep.at ? Math.max(1, Math.ceil((sleep.at - Date.now()) / 60000)) : 0 } : null, next: !!st.next, q: cfg.q, levels: st.levels || [], health: st.health || null, ver: VER, upd: upd ? upd.ver : '', engine: (/Chrome\/[\d.]+/.exec(engine) || ['TV kimliği'])[0] + ' ' + ((/Tizen [\d.]+/.exec(engine) || [''])[0]), way: cfg.way ? 'sayfa kopyası' + (castWhy ? ' (' + castWhy + ')' : '') : 'canlı', net: netOn, hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
   } };
