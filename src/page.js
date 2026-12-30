@@ -249,6 +249,8 @@ module.exports = function (K, S, cfg) {
   var busy = false, calmEl = null, beat = null;
   api.calm = function (on) {
     busy = on;
+    // Dönüp duran sessiz afiş videoları filmle aynı anda oynamasın.
+    if (on) [].forEach.call(document.querySelectorAll('video'), function (v) { if (v.loop && v.muted && !v.controls && !v.paused) v.pause(); });
     if (cfg.easy) return;
     if (on && !calmEl && root()) {
       calmEl = document.createElement('style');
@@ -529,11 +531,22 @@ module.exports = function (K, S, cfg) {
     if (!wishAt) wishAt = Date.now();
     // Reklam yavaş açılıyorsa sayfayı yenileme: her yenileme reklamları baştan başlatır.
     var ad = adMark(v);
-    if ((ad || !v.error) && Date.now() - wishAt < (ad ? 30000 : 10000)) return;
+    // Süre belliyse oynatıcı çalışıyor, ilk parça iniyordur: uzun bekle.
+    if ((ad || !v.error) && Date.now() - wishAt < (ad ? 30000 : v.duration > 0 ? 45000 : 20000)) return;
     saidStuck = true;
     tell({ t: 'stuck', r: v.readyState, n: v.networkState, e: v.error ? v.error.code + ' ' + (v.error.message || '').slice(0, 120) : '', s: (v.currentSrc || v.src || '').slice(0, 5) });
   }
   setInterval(stuckNow, 2000);
+  // Servis verinin hâlâ indiğini görürse beklemeyi sürdürür.
+  api.wait = function () { saidStuck = false; wishAt = Date.now() - 35000; };
+  // Film yüklenmeye başlayınca servise haber ver: TV'yi yoran işler o sırada dursun.
+  var warmed = null;
+  ['play', 'durationchange'].forEach(function (n) {
+    document.addEventListener(n, function (e) {
+      var v = e.target;
+      if (v.tagName === 'VIDEO' && !v.paused && v.duration > 125 && !v.loop && warmed !== v.src) { warmed = v.src; tell({ t: 'warm' }); }
+    }, true);
+  });
   // Teşhis: bu çerçevede ne var, video neden bekliyor
   api.why = function () {
     var box = function (e) { var r = e.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height); };

@@ -2116,7 +2116,7 @@ var require_package = __commonJS({
     module2.exports = {
       name: "tv-tarayici",
       appName: "TV Taray\u0131c\u0131",
-      version: "2.0.5",
+      version: "2.0.6",
       description: "Reklam engelleyicili, telefondan kontrol edilen taray\u0131c\u0131",
       packageType: "app",
       appPath: "index.html",
@@ -2465,6 +2465,9 @@ var require_page = __commonJS({
       var busy2 = false, calmEl = null, beat = null;
       api.calm = function(on) {
         busy2 = on;
+        if (on) [].forEach.call(document.querySelectorAll("video"), function(v) {
+          if (v.loop && v.muted && !v.controls && !v.paused) v.pause();
+        });
         if (cfg2.easy) return;
         if (on && !calmEl && root()) {
           calmEl = document.createElement("style");
@@ -2917,11 +2920,25 @@ var require_page = __commonJS({
         }
         if (!wishAt) wishAt = Date.now();
         var ad = adMark(v);
-        if ((ad || !v.error) && Date.now() - wishAt < (ad ? 3e4 : 1e4)) return;
+        if ((ad || !v.error) && Date.now() - wishAt < (ad ? 3e4 : v.duration > 0 ? 45e3 : 2e4)) return;
         saidStuck = true;
         tell({ t: "stuck", r: v.readyState, n: v.networkState, e: v.error ? v.error.code + " " + (v.error.message || "").slice(0, 120) : "", s: (v.currentSrc || v.src || "").slice(0, 5) });
       }
       setInterval(stuckNow, 2e3);
+      api.wait = function() {
+        saidStuck = false;
+        wishAt = Date.now() - 35e3;
+      };
+      var warmed = null;
+      ["play", "durationchange"].forEach(function(n) {
+        document.addEventListener(n, function(e) {
+          var v = e.target;
+          if (v.tagName === "VIDEO" && !v.paused && v.duration > 125 && !v.loop && warmed !== v.src) {
+            warmed = v.src;
+            tell({ t: "warm" });
+          }
+        }, true);
+      });
       api.why = function() {
         var box = function(e) {
           var r = e.getBoundingClientRect();
@@ -3468,7 +3485,10 @@ function start(w) {
   easyTry = null;
   mainFrame = null;
   w.onmessage = function(s) {
-    if (s.lastIndexOf('{"method":"Network.dataReceived"', 0) === 0) return;
+    if (s.lastIndexOf('{"method":"Network.dataReceived"', 0) === 0) {
+      lastData = Date.now();
+      return;
+    }
     var m;
     try {
       m = JSON.parse(s);
@@ -3535,7 +3555,14 @@ function fail(s) {
 function shortUrl(u) {
   return hostOf(u) + (url.parse(u).pathname || "").replace(/^.*\//, "/").slice(-30);
 }
+var lastData = 0;
+var waited = 0;
 function stuck(m) {
+  if (!m.e && Date.now() - lastData < 5e3 && waited < 6) {
+    waited++;
+    everywhere("wait()");
+    return;
+  }
   var h = hostOf(st.url);
   if (!h || st.url === HOME) return;
   var why2 = (m.e ? "video hatas\u0131 " + m.e : m.s ? "video verisi gelmiyor" : "oynat\u0131c\u0131 videoyu y\xFCkleyemedi") + " (" + m.r + "/" + m.n + ")" + (errs.length ? "; " + errs.join("; ") : "");
@@ -3659,6 +3686,7 @@ var events = {
       push();
     } else if (m.t === "skip") tapAt = Date.now();
     else if (m.t === "stuck") stuck(m);
+    else if (m.t === "warm") warm();
     else if (m.t === "moved") worked();
     else if (m.t === "vinfo") {
       st.vinfo = String(m.s).slice(0, 400);
@@ -3702,6 +3730,8 @@ var events = {
       return;
     }
     setPlaying(false);
+    waited = 0;
+    warmTill = 0;
     errs = [];
     reqs = {};
     reqN = 0;
@@ -4091,8 +4121,22 @@ function snap(ms) {
     });
   }, ms);
 }
+var warmTill = 0;
+function warm() {
+  if (playing) return;
+  warmTill = Date.now() + 2e4;
+  checkCast();
+  everywhere("calm(true)");
+  setTimeout(function() {
+    if (warmTill && Date.now() >= warmTill - 100) {
+      warmTill = 0;
+      if (!playing) everywhere("calm(false)");
+      checkCast();
+    }
+  }, 2e4);
+}
 function checkCast() {
-  if (conn && !playing && viewers().length) {
+  if (conn && !playing && Date.now() >= warmTill && viewers().length) {
     if (!cast) startCast();
   } else stopCast();
 }

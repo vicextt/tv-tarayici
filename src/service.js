@@ -103,7 +103,7 @@ function start(w) {
   conn = w; lastError = ''; contexts = {}; waits = {}; scriptId = null; easy = 0; easyTry = null; mainFrame = null;
   w.onmessage = function (s) {
     // Video parçalarının indirme bildirimleri çok sık gelir; çözümlemeden atla.
-    if (s.lastIndexOf('{"method":"Network.dataReceived"', 0) === 0) return;
+    if (s.lastIndexOf('{"method":"Network.dataReceived"', 0) === 0) { lastData = Date.now(); return; }
     var m;
     try { m = JSON.parse(s); } catch (e) { return; }
     if (m.id) { var f = waits[m.id]; delete waits[m.id]; if (f) f(m.error ? new Error(m.error.message) : null, m.result); return; }
@@ -139,7 +139,10 @@ function easyOf(u) { var h = hostOf(u); return easyTry && easyTry.h === h ? easy
 function setEasy(v, cb) { if (easy === v) return cb && cb(); easy = v; setUa(); installScript(cb); }
 function fail(s) { if (errs.indexOf(s) < 0) { errs.push(s); if (errs.length > 8) errs.shift(); } }
 function shortUrl(u) { return hostOf(u) + (url.parse(u).pathname || '').replace(/^.*\//, '/').slice(-30); }
+// Ağdan veri gelmeye devam ediyorsa video yavaştır, bozuk değil: sayfayı yenilemek indirmeyi ve reklamları baştan başlatır.
+var lastData = 0, waited = 0;
 function stuck(m) {
+  if (!m.e && Date.now() - lastData < 5000 && waited < 6) { waited++; everywhere('wait()'); return; }
   var h = hostOf(st.url);
   if (!h || st.url === HOME) return;
   var why = (m.e ? 'video hatası ' + m.e : m.s ? 'video verisi gelmiyor' : 'oynatıcı videoyu yükleyemedi') + ' (' + m.r + '/' + m.n + ')' + (errs.length ? '; ' + errs.join('; ') : '');
@@ -226,6 +229,7 @@ var events = {
     }
     else if (m.t === 'skip') tapAt = Date.now();
     else if (m.t === 'stuck') stuck(m);
+    else if (m.t === 'warm') warm();
     else if (m.t === 'moved') worked();
     else if (m.t === 'vinfo') { st.vinfo = String(m.s).slice(0, 400); push(); }
     else if (m.t === 'popup') { st.blocked++; push(); }
@@ -251,7 +255,7 @@ var events = {
       return;
     }
     setPlaying(false);
-    errs = []; reqs = {}; reqN = 0; pend = {}; st.bad = ''; st.vinfo = '';
+    waited = 0; warmTill = 0; errs = []; reqs = {}; reqN = 0; pend = {}; st.bad = ''; st.vinfo = '';
     if (easyTry && easyTry.h !== hostOf(p.frame.url)) easyTry = null;
     setEasy(easyOf(p.frame.url));
     copyRev = 0; st.vid = null; st.art = ''; st.delay = 0; st.film = false; st.levels = []; st.next = false; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
@@ -470,8 +474,15 @@ function snap(ms) {
     });
   }, ms);
 }
+// Film yüklenirken sayfa kopyası ve hareketli öğeler 20 saniye durur.
+var warmTill = 0;
+function warm() {
+  if (playing) return;
+  warmTill = Date.now() + 20000; checkCast(); everywhere('calm(true)');
+  setTimeout(function () { if (warmTill && Date.now() >= warmTill - 100) { warmTill = 0; if (!playing) everywhere('calm(false)'); checkCast(); } }, 20000);
+}
 function checkCast() {
-  if (conn && !playing && viewers().length) { if (!cast) startCast(); } else stopCast();
+  if (conn && !playing && Date.now() >= warmTill && viewers().length) { if (!cast) startCast(); } else stopCast();
 }
 // İki yöntem var: 0 = canlı görüntü, 1 = sayfanın kopyası. TV görüntü vermezse ikinciye geçilir ve hatırlanır.
 function darker() {
