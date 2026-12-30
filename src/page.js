@@ -737,15 +737,21 @@ module.exports = function (K, S, cfg) {
       rest = Math.min(8000, Math.max(400, scanMs * 40));
       if (count > before) tell({ t: 'hidden', n: count - before });
     };
+    // Sürekli izleme yok: sayfa açılınca birkaç kez, sonra yalnızca tıklamadan sonra bir kez taranır.
+    // Oynatıcı çerçevelerinde hiç taranmaz.
     var later = function () {
-      if (timer || (busy && (document.fullscreenElement || document.webkitFullscreenElement))) return;
-      timer = setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(scan, { timeout: 1500 }); else scan(); }, busy ? Math.max(4000, rest) : rest);
+      if (timer) return;
+      timer = setTimeout(function () {
+        if (busy) { timer = null; return; }
+        if (window.requestIdleCallback) requestIdleCallback(scan, { timeout: 1500 }); else scan();
+      }, rest);
     };
-    document.addEventListener('DOMContentLoaded', function () {
-      later();
-      new MutationObserver(later).observe(root(), { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'href'] });
-    });
-    document.addEventListener('load', later, true);
+    if (top) {
+      document.addEventListener('DOMContentLoaded', function () {
+        [0, 1500, 4000, 9000, 18000].forEach(function (ms) { setTimeout(later, ms); });
+      });
+      document.addEventListener('click', function () { setTimeout(later, 1000); }, true);
+    }
   }
 
   // --- Elle gizlenen öğeler ---

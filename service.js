@@ -2116,7 +2116,7 @@ var require_package = __commonJS({
     module2.exports = {
       name: "tv-tarayici",
       appName: "TV Taray\u0131c\u0131",
-      version: "2.0.9",
+      version: "2.0.10",
       description: "Reklam engelleyicili, telefondan kontrol edilen taray\u0131c\u0131",
       packageType: "app",
       appPath: "index.html",
@@ -3174,17 +3174,26 @@ var require_page = __commonJS({
           if (count > before) tell({ t: "hidden", n: count - before });
         };
         var later = function() {
-          if (timer || busy2 && (document.fullscreenElement || document.webkitFullscreenElement)) return;
+          if (timer) return;
           timer = setTimeout(function() {
+            if (busy2) {
+              timer = null;
+              return;
+            }
             if (window.requestIdleCallback) requestIdleCallback(scan, { timeout: 1500 });
             else scan();
-          }, busy2 ? Math.max(4e3, rest) : rest);
+          }, rest);
         };
-        document.addEventListener("DOMContentLoaded", function() {
-          later();
-          new MutationObserver(later).observe(root(), { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "href"] });
-        });
-        document.addEventListener("load", later, true);
+        if (top) {
+          document.addEventListener("DOMContentLoaded", function() {
+            [0, 1500, 4e3, 9e3, 18e3].forEach(function(ms) {
+              setTimeout(later, ms);
+            });
+          });
+          document.addEventListener("click", function() {
+            setTimeout(later, 1e3);
+          }, true);
+        }
       }
       var hide = (cfg2.hide || {})[location.hostname] || [];
       if (cfg2.ad && hide.length) {
