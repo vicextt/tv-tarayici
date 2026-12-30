@@ -211,7 +211,7 @@ module.exports = function (K, S, cfg) {
         if ([].some.call(all('a[href]', p), function (x) { return x.href.split('#')[0] !== u; })) break;
         card = p; i = i || p.querySelector('img');
       }
-      var w = words(card), t = clean(a.getAttribute('title')) || clean(i && i.alt) || w[0] || '', sub = w.filter(function (x) { return x !== t; }).join(' · ');
+      var w = words(card), t = clean(a.getAttribute('title')) || clean(i && i.alt) || w[0] || '', sub = w.filter(function (x) { return t.toLowerCase().indexOf(x.toLowerCase()) < 0 && !/^\d{1,2}$|^(detay|izle|hemen izle|devam)$/i.test(x); }).join(' · ');
       if (spam.test((a.href + ' ' + t + ' ' + sub).replace(own, '').replace(/İ/g, 'i')) && a.hostname !== own || /(deneme|ho[şs]\s?geldin)\s*bonus/i.test(t + sub)) return;
       var pic = picOf(i), o = by[u];
       if (o) { if (!o.i) o.i = pic; if (!o.t) o.t = t.slice(0, 120); if (!o.s && sub) o.s = sub.slice(0, 100); return; }
@@ -232,7 +232,6 @@ module.exports = function (K, S, cfg) {
     ['keydown', 'keyup'].forEach(function (n) { var e = new KeyboardEvent(n, { key: 'Enter', bubbles: true, cancelable: true }); try { Object.defineProperty(e, 'keyCode', { value: 13 }); } catch (x) {} i.dispatchEvent(e); });
     var f = i.form, b = f && f.querySelector('button:not([type=button]),input[type=submit]');
     if (b) b.click(); else if (f) f.submit();
-    i.blur();
     return true;
   };
   function nextEl() {
@@ -241,7 +240,6 @@ module.exports = function (K, S, cfg) {
     return hit || links.filter(function (a) { var t = clean(a.textContent + ' ' + a.title); return a.hostname === location.hostname && t.length < 90 && a.href.split('#')[0] !== here && /sonraki\s*b[öo]l[üu]m|next\s*episode/i.test(t); })[0] || null;
   }
   api.next = function () { var e = nextEl(); if (e) location.href = e.href; return !!e; };
-  api.open = function (u) { location.href = u; };
 
   function ready() { tell({ t: 'ready', title: document.title, w: innerWidth, h: innerHeight }); }
   document.addEventListener('DOMContentLoaded', function () { ready(); setTimeout(ready, 2500); });

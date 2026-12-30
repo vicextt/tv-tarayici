@@ -167,6 +167,7 @@ var events = {
   },
   'Page.frameNavigated': function (p) {
     if (p.frame.parentId) return;
+    going = null;
     var bad = p.frame.unreachableUrl || (/^chrome-error:/.test(p.frame.url) ? 'x' : ''), was = st.url, film = st.stage || st.v;
     mainFrame = p.frame.id;
     if (bad) { if (inList(bad)) return back(); st.loading = false; send({ toast: 'Sayfa açılamadı' }); return push(); }
@@ -175,7 +176,7 @@ var events = {
     st.url = p.frame.url; st.title = ''; st.stage = false; st.ad = false; st.v = null; st.list = null; st.why = ''; st.typing = false; st.auto = false;
     send({ list: null }); net(true); blockFor(st.url); push();
   },
-  'Page.navigatedWithinDocument': function (p) { if (p.frameId === mainFrame) { st.url = p.url; push(); setTimeout(pull, 1200); } },
+  'Page.navigatedWithinDocument': function (p) { if (p.frameId === mainFrame) { going = null; st.url = p.url; push(); setTimeout(pull, 1200); } },
   'Page.frameStartedLoading': function (p) { if (p.frameId === mainFrame) { st.loading = true; push(); } },
   'Page.frameStoppedLoading': function (p) { if (p.frameId === mainFrame) { st.loading = false; push(); } },
   'Page.javascriptDialogOpening': function (p) {
@@ -223,7 +224,7 @@ function pull() {
     var u = st.url;
     page('window.' + K + '&&' + K + '.list&&' + K + '.list()', function (e, r) {
       var s = !e && r.result && r.result.value;
-      if (!s || u !== st.url || s === st.list) return;
+      if (!s || going || u !== st.url || s === st.list) return;
       st.list = s; send({ list: JSON.parse(s), u: u });
     });
   }, 300);
@@ -267,10 +268,25 @@ function go(s) {
   if (!s) return;
   if (!/^https?:\/\//i.test(s)) s = /^[^\s\/]+\.[^\s\/.]{2,}(:\d+)?(\/\S*)?$/.test(s) ? 'https://' + s : 'https://www.google.com/search?q=' + encodeURIComponent(s);
   meant = Date.now(); st.shown = false; net(true); blockFor(s);
-  // Aynı sitede gezinirken sayfanın kendisi açar; böylece site geldiği yeri tanır.
-  if (st.url !== HOME && hostOf(s) === hostOf(st.url)) return call('open', [s]);
-  cdp('Page.navigate', { url: s }, function (e, r) { if (r && r.errorText && r.errorText !== 'net::ERR_ABORTED') send({ toast: 'Sayfa açılamadı' }); });
+  // Sayfanın betiğinden değil tarayıcıdan açılır: ağır sayfa hâlâ yüklenirken meşgul olsa da beklenmez.
+  // Aynı sitede geldiği yer de bildirilir; bazı siteler bunu denetliyor.
+  var from = st.url !== HOME && hostOf(s) === hostOf(st.url) ? st.url : undefined, id = going = { u: s, t: Date.now() };
+  function open(last) {
+    cdp('Page.stopLoading');
+    cdp('Page.navigate', { url: s, referrer: from }, function (e, r) {
+      if (going !== id) return;
+      if (e || r && r.errorText && r.errorText !== 'net::ERR_ABORTED') { going = null; send({ toast: 'Sayfa açılamadı' }); push(); }
+    });
+    clearTimeout(goT);
+    goT = setTimeout(function () {
+      if (going !== id) return;
+      if (!last) return open(true);
+      going = null; send({ toast: 'TV sayfayı açamadı, yeniden deneyin' }); st.list = null; pull(); push();
+    }, 20000);
+  }
+  open(false); push();
 }
+var going = null, goT = null;
 function back() {
   meant = Date.now(); st.shown = false; net(true);
   cdp('Page.getNavigationHistory', {}, function (e, r) {
@@ -345,6 +361,8 @@ function run(m) {
     case 'list': st.list = null; pull(); break;
     case 'find':
       meant = Date.now(); st.shown = false;
+      var before = st.list, at = st.url;
+      setTimeout(function () { if (st.url === at && st.list === before && !going) send({ nores: String(m.t || '').slice(0, 200) }); }, 6500);
       page('window.' + K + '&&' + K + '.find(' + JSON.stringify(String(m.t || '').slice(0, 200)) + ')', function () { [1500, 4000].forEach(function (t) { setTimeout(pull, t); }); });
       break;
     case 'next': meant = Date.now(); net(true); call('next', []); break;
@@ -397,7 +415,7 @@ function vidNow() {
   return o;
 }
 function state() {
-  return { state: { on: !!conn, home: st.url === HOME || !st.url, url: st.url === HOME ? '' : st.url, title: st.title, loading: st.loading, typing: st.typing, stage: st.stage, shown: !!st.shown, raw: isRaw(st.url), ad: st.ad, v: vidNow(),
+  return { state: { going: going ? Math.round((Date.now() - going.t) / 1000) + 1 : 0, on: !!conn, home: st.url === HOME || !st.url, url: st.url === HOME ? '' : st.url, title: st.title, loading: st.loading, typing: st.typing, stage: st.stage, shown: !!st.shown, raw: isRaw(st.url), ad: st.ad, v: vidNow(),
     cap: cfg.cap, sub: cfg.subSize, favs: cfg.favs, recent: cfg.recent, why: st.why || '', ver: VER, upd: upd ? upd.ver : '' } };
 }
 function push() { if (!pushT) pushT = setTimeout(function () { pushT = null; send(state()); }, 120); }
