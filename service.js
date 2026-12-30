@@ -2116,7 +2116,7 @@ var require_package = __commonJS({
     module2.exports = {
       name: "tv-tarayici",
       appName: "TV Taray\u0131c\u0131",
-      version: "2.0.10",
+      version: "2.0.11",
       description: "Reklam engelleyicili, telefondan kontrol edilen taray\u0131c\u0131",
       packageType: "app",
       appPath: "index.html",
@@ -2464,6 +2464,7 @@ var require_page = __commonJS({
       var busy2 = false, calmEl = null, beat = null;
       api.calm = function(on) {
         busy2 = on;
+        if (off()) return;
         if (on) [].forEach.call(document.querySelectorAll("video"), function(v) {
           if (v.loop && v.muted && !v.controls && !v.paused && !(v.duration > 125)) {
             try {
@@ -3859,7 +3860,7 @@ var events = {
     st.typing = false;
     st.diag = "";
     applyBlock(st.url);
-    if (allowed(st.url) !== guardOff) guardOn();
+    if (unguarded() !== guardOff) guardOn();
     push();
   },
   "Network.requestIntercepted": function(p) {
@@ -4134,8 +4135,11 @@ var guardOff = false;
 var tapAt = 0;
 var meantAt = 0;
 var held = { h: "", t: 0 };
+function unguarded() {
+  return !cfg.ad || allowed(st.url);
+}
 function guardOn() {
-  guardOff = allowed(st.url);
+  guardOff = unguarded();
   cdp("Network.setRequestInterception", { patterns: guardOff ? [] : [{ urlPattern: "*", resourceType: "Document" }] });
 }
 function touched() {

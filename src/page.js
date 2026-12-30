@@ -249,6 +249,8 @@ module.exports = function (K, S, cfg) {
   var busy = false, calmEl = null, beat = null;
   api.calm = function (on) {
     busy = on;
+    // Engelleme kapalıysa sayfadaki hiçbir reklama ve harekete dokunma.
+    if (off()) return;
     // Dönüp duran sessiz afiş videoları filmle aynı anda oynamasın.
     if (on) [].forEach.call(document.querySelectorAll('video'), function (v) { if (v.loop && v.muted && !v.controls && !v.paused && !(v.duration > 125)) {
       // Durdurmak yetmez: TV'nin video çözücüsü ancak kaynak bırakılınca boşalır.

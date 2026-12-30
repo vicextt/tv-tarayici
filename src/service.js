@@ -282,7 +282,7 @@ var events = {
     setEasy(easyOf(p.frame.url));
     copyRev = 0; st.vid = null; st.art = ''; st.delay = 0; st.film = false; st.levels = []; st.next = false; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
     st.diag = ''; applyBlock(st.url);
-    if (allowed(st.url) !== guardOff) guardOn();
+    if (unguarded() !== guardOff) guardOn();
     push();
   },
   'Network.requestIntercepted': function (p) {
@@ -444,7 +444,8 @@ function lighten() { clearTimeout(lightT); lightT = setTimeout(function () { if 
 // ---------- Kaçırma koruması ----------
 // Filme dokununca başka siteye yönlendirme: sayfa açılmadan durdurulur, film kesilmez.
 var guardOff = false, tapAt = 0, meantAt = 0, held = { h: '', t: 0 };
-function guardOn() { guardOff = allowed(st.url); cdp('Network.setRequestInterception', { patterns: guardOff ? [] : [{ urlPattern: '*', resourceType: 'Document' }] }); }
+function unguarded() { return !cfg.ad || allowed(st.url); }
+function guardOn() { guardOff = unguarded(); cdp('Network.setRequestInterception', { patterns: guardOff ? [] : [{ urlPattern: '*', resourceType: 'Document' }] }); }
 function touched() { tapAt = Date.now(); if (playing) { net(true); lighten(); } }
 function root2(h) { return h.split('.').slice(/\.(com|net|org|gov|edu|co|gen|bel|web|info|tv)\.[a-z]{2}$/.test(h) ? -3 : -2).join('.'); }
 function hijack(p) {
