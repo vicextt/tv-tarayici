@@ -21,7 +21,7 @@ Samsung TV (Tizen) için reklam engelleyicili, telefondan kontrol edilen tarayı
 3. Listeden TV Tarayıcı'yı açın, ekrandaki QR kodu telefonla okutun. Telefon ve TV aynı ağda olmalı.
 
 ## Kullanım
-- Telefonda **Ana sayfa**'dan siteyi açın. Sayfadaki dizi ve filmler **Seç** bölümünde listelenir, dokunduğunuz TV'de açılır.
+- Telefonda **Ana sayfa**'dan siteyi açın. Dizi ve filmler **Seç** bölümünde listelenir. Gezinirken site TV'de açılmaz, TV yalnızca seçtiğiniz bölümün oynatıcısını açar.
 - Oynatıcı bulunan sayfada TV yalnızca oynatıcıyı gösterir. Durdurma, sarma ve kalite **Oynatıcı** bölümündedir.
 - Giriş ya da doğrulama isteyen sayfalarda **Sayfa** bölümündeki dokunmatik alanı kullanın.
 

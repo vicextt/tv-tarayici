@@ -123,12 +123,12 @@ function draw() {
   $('cp').replaceChildren(...[1080, 720, 480, 360].map(n => { const b = el('button', '', n + 'p'); b.setAttribute('aria-pressed', s.cap === n); b.onclick = () => send({ c: 'cap', v: n }); return b; }));
   const v = s.v; $('sb').hidden = !v || !v.subs.length;
   if (v) $('sl').replaceChildren(...['Kapalı'].concat(v.subs).map((t, i) => { const b = el('button', '', t); b.setAttribute('aria-pressed', v.on === i - 1); b.onclick = () => send({ c: 'sub', on: i - 1 }); return b; }));
-  if (s.going) { if (!$('gg')) { const p = el('p', 'nt'); p.id = 'gg'; $('ls').replaceChildren(p); } $('gg').textContent = 'TV\'de açılıyor…'; } else if (!list || $('gg')) drawList();
+  if (s.going) { if (!$('gg')) { const p = el('p', 'nt'); p.id = 'gg'; $('ls').replaceChildren(p); } $('gg').textContent = 'Açılıyor…'; } else if (!list || $('gg')) drawList();
   tick();
 }
 function tick() {
   if (!s) return;
-  const v = s.v, d = (Date.now() - at) / 1000, f = $('fs'); if (s.going && $('gg')) $('gg').textContent = 'TV\'de açılıyor, ' + Math.round(s.going + d) + ' sn'; let t = '', bad = false;
+  const v = s.v, d = (Date.now() - at) / 1000, f = $('fs'); if (s.going && $('gg')) $('gg').textContent = 'Açılıyor, ' + Math.round(s.going + d) + ' sn'; let t = '', bad = false;
   $('ft').textContent = s.home ? 'Açık bir film yok' : s.title || host(s.url);
   if (s.ad) t = 'Reklam sessiz oynuyor, "geç" çıkınca geçilecek';
   else if (v && v.e) { bad = true; t = v.e === 3 ? 'TV bu görüntüyü çözemedi. Aşağıdan daha düşük bir kalite seçin.' : 'Oynatıcı hata verdi (' + v.e + '). Sağ üstten yenileyin.'; }
@@ -147,7 +147,8 @@ $('sk').onchange = () => { drag = false; send({ c: 'media', a: '@' + Math.round(
 function drawList() {
   const b = $('ls'); $('sf').hidden = !list || !list.find; $('nx').hidden = !list || !list.next;
   if (!list) return b.replaceChildren(el('p', 'nt', !s || s.home ? 'Önce ana sayfadan bir site açın.' : 'Sayfa yükleniyor…'));
-  const out = [], push = (h, cls, l, f) => { if (h) out.push(el('h2', '', h)); const g = el('div', cls); g.append(...l.map(f)); out.push(g); };
+  const out = [], wb = el('button', 'bt', 'Bu sayfayı TV\'de oynat'); wb.style.width = '100%'; wb.onclick = () => { send({ c: 'watch' }); toast('TV\'de açılıyor'); }; if (s && s.text && /^https?:\/\/[^\/]+\/[^?]/.test(s.url)) out.push(wb);
+  const push = (h, cls, l, f) => { if (h) out.push(el('h2', '', h)); const g = el('div', cls); g.append(...l.map(f)); out.push(g); };
   const own = list.items.filter(o => o.i && !o.f), rest = list.items.filter(o => !o.i && !o.f), hits = list.items.filter(o => o.f), by = new Map();
   own.forEach(o => { const k = o.h || ''; if (!by.has(k)) by.set(k, []); by.get(k).push(o); });
   const row = o => { const r = el('button', '', o.t); if (o.s) r.append(el('small', '', o.s)); r.onclick = () => go(o.u); return r; };

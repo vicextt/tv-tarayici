@@ -101,6 +101,7 @@ function attach() {
   })();
 }
 function start(w) {
+  trail = []; base = ''; finding = ''; st.text = false;
   conn = w; lastError = ''; contexts = {}; waits = {}; scriptId = null; putting = false; putAgain = null; mainFrame = null; netOn = false;
   w.onmessage = function (s) {
     if (s.lastIndexOf('{"method":"Network.', 0) === 0) return; // Ağ bildirimleri kullanılmıyor, çözümlenmeden atılır
@@ -169,6 +170,11 @@ var events = {
   },
   'Page.frameNavigated': function (p) {
     if (p.frame.parentId) return;
+    if (/^https?:\/\/[^\/]+\/robots\.txt$/.test(p.frame.url) && !isRaw(p.frame.url)) return landed(p.frame);
+    if (going && going.read && p.frame.url !== HOME) { var want = going.u; heavy[hostOf(want)] = 1; return full(want); }
+    var top = trail[trail.length - 1];
+    if (going && top && top.u === going.u && !p.frame.unreachableUrl && /^https?:/.test(p.frame.url)) top.u = p.frame.url;
+    st.text = false; base = '';
     // Temiz pencere için uğranan ana sayfa, varış sayılmaz
     if (going && going.next && p.frame.url === HOME) { st.url = HOME; st.stage = false; st.v = null; st.list = null; setTimeout(going.next, 300); return; }
     going = null;
@@ -191,7 +197,11 @@ var events = {
 // Sayfadaki betikten gelenler
 var said = {
   ready: function (m) {
-    view.w = m.w || view.w; view.h = m.h || view.h; st.title = String(m.title || '').slice(0, 200);
+    view.w = m.w || view.w; view.h = m.h || view.h;
+    if (st.text) return;
+    if (st.shown && st.url !== HOME) call('show', []);
+    if (finding && st.url !== HOME) { var t = finding; finding = ''; setTimeout(function () { find(t); }, 1500); }
+    st.title = String(m.title || '').slice(0, 200);
     if (st.url !== HOME) {
       remember(); pull();
       // Liste sayfasında yükleme uzarsa kes: gerekli olan bağlantılar, geri kalanı reklam ve görsel.
@@ -208,7 +218,7 @@ var said = {
     if (!isRaw(st.url) && st.url !== HOME && !st.shown) return showPage(true);
     move(m.x * m.n, m.y * m.n, true);
   },
-  ok: function () { if (st.stage && !st.shown) media('toggle'); else click(); },
+  ok: function () { if (st.text) return; if (st.stage && !st.shown) media('toggle'); else click(); },
   back: function () { if (st.url === HOME) return call('exit', []); back(); },
   home: function () { go(HOME); },
   pair: function () { pair(); },
@@ -225,8 +235,70 @@ var said = {
     push();
   }
 };
+
+// ---------- Metin olarak gezinme ----------
+// TV sitenin boş bir adresinde bekler; sayfalar oradan düz metin olarak alınır, bağlantılar telefona gider.
+// Yalnızca oynatıcısı olan ya da bu yolla okunamayan sayfalar TV'de gerçekten açılır.
+var base = '', trail = [], heavy = {}, finding = '', formUrl = '';
+function direct(u) { var h = hostOf(u); return u === HOME || !phones.length || isRaw(u) || heavy[h] || /(^|\.)(google\.[a-z.]+|youtube\.com|youtu\.be)$/.test(h); }
+function origin(u) { return (/^https?:\/\/[^\/?#]+/i.exec(u) || [''])[0].toLowerCase(); }
+function step(o) { var t = trail[trail.length - 1]; if (t && t.u === o.u) trail.pop(); trail.push(o); if (trail.length > 30) trail.shift(); }
+function browse(u, o) {
+  o = o || {};
+  if (direct(u)) { step({ u: u }); return full(u); }
+  var id = { u: u, t: Date.now(), read: true, from: st.text && origin(st.url) === origin(u) ? st.url : '', term: o.term, cache: o.cache };
+  if (base && base === origin(u)) { going = id; meant = Date.now(); push(); return o.cache ? shelve(o.cache) : fetchList(id); }
+  full(origin(u) + '/robots.txt', id);
+}
+// Boş adrese varıldı
+function landed(f) {
+  mainFrame = f.id; base = origin(f.url); clearTimeout(goT); clearTimeout(cutT);
+  st.text = true; st.stage = false; st.ad = false; st.v = null; st.typing = false; st.shown = false; st.why = '';
+  var id = going;
+  if (!id || !id.read) { var t = trail[trail.length - 1]; if (t && t.list) return shelve(t); return go(HOME); }
+  if (base !== origin(id.u)) id.u = base + id.u.slice(origin(id.u).length); // site yeni adresine yönlendirdi
+  if (id.cache) return shelve(id.cache);
+  fetchList(id);
+}
+function fetchList(id) {
+  clearTimeout(goT);
+  goT = setTimeout(function () { fail(); }, 18000);
+  function fail(play) { if (going !== id) return; clearTimeout(goT); step({ u: id.u, play: !!play }); full(id.u); }
+  cdp('Runtime.evaluate', { expression: 'window.' + K + '.read(' + JSON.stringify(id.u) + ',' + JSON.stringify(id.from || '') + ')', returnByValue: true, awaitPromise: true }, function (e, r) {
+    if (going !== id) return;
+    var o = null;
+    try { o = JSON.parse(r.result.value); } catch (x) {}
+    if (!o || !o.list) { if (o && (o.code === 403 || o.code === 503)) heavy[hostOf(id.u)] = 1; if (id.term) return deepFind(id.term); return fail(); }
+    id.u = o.u;
+    if (id.term) {
+      var w = low(id.term).split(/\s+/).filter(function (x) { return x.length > 1; });
+      if (!o.list.items.some(function (i) { return w.some(function (x) { return low(i.t).indexOf(x) >= 0; }); })) return deepFind(id.term);
+    }
+    if (o.play) return fail(true);
+    if (o.list.items.length < 6 && !id.term) return fail();
+    var t = { u: o.u, title: o.title, form: o.form, list: JSON.stringify(o.list) };
+    step(t); shelve(t);
+  });
+}
+function low(s) { return String(s).replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase().replace(/ı/g, 'i'); }
+function shelve(t) {
+  clearTimeout(goT); going = null; st.text = true; st.loading = false;
+  st.url = t.u; st.title = String(t.title || '').slice(0, 200); st.list = t.list; formUrl = t.form || '';
+  remember(); call('card', [st.title || hostOf(st.url)]);
+  send({ list: JSON.parse(t.list), u: t.u }); push();
+}
+// Araması betikle çalışan siteler: sayfa TV'de perde arkasında açılıp oradaki kutuya yazılır.
+function deepFind(t) { var u = st.text ? st.url : base + '/'; finding = t; trail.push({ u: u, play: true }); full(u); }
+function find(t) {
+  meant = Date.now(); st.shown = false;
+  if (st.text) { if (formUrl) browse(formUrl + encodeURIComponent(t), { term: t }); else deepFind(t); return; }
+  var before = st.list, at = st.url;
+  setTimeout(function () { if (st.url === at && st.list === before && !going) send({ nores: t }); }, 6500);
+  page('window.' + K + '&&' + K + '.find(' + JSON.stringify(t) + ')', function () { [1500, 4000].forEach(function (n) { setTimeout(pull, n); }); });
+}
 var cutT = null, meant = 0, resume = null, listT = null;
 function pull() {
+  if (st.text) return;
   clearTimeout(listT);
   listT = setTimeout(function () {
     var u = st.url;
@@ -270,25 +342,40 @@ function media(a) {
     cdp('Runtime.evaluate', { expression: '!!window.' + K + '&&' + K + '.media(' + JSON.stringify(a) + ')', contextId: id, userGesture: true, returnByValue: true }, function (e, r) { if (e || !r.result || r.result.value !== true) next(); });
   })();
 }
-function showPage(on) { st.shown = on; call(on ? 'show' : 'simple', []); push(); }
-function go(s) {
+function showPage(on) {
+  if (st.text) { if (on) { full(st.url); st.shown = true; } return; }
+  st.shown = on; call(on ? 'show' : 'simple', []); push(); }
+function norm(s) {
   s = String(s || '').trim().slice(0, 4000);
-  if (!s) return;
+  if (!s) return '';
   if (!/^https?:\/\//i.test(s)) s = /^[^\s\/]+\.[^\s\/.]{2,}(:\d+)?(\/\S*)?$/.test(s) ? 'https://' + s : 'https://www.google.com/search?q=' + encodeURIComponent(s);
+  return s;
+}
+function go(s) {
+  s = norm(s);
+  if (!s) return;
+  finding = '';
+  if (s === HOME) { trail = []; return full(HOME); }
+  browse(s);
+}
+// Sayfayı TV'de gerçekten aç. want verilirse asıl istenen odur, s yalnızca uğranan boş adrestir.
+function full(s, want) {
   meant = Date.now(); st.shown = false; net(true); blockFor(s);
   // Sayfanın betiğinden değil tarayıcıdan açılır: ağır sayfa hâlâ yüklenirken meşgul olsa da beklenmez.
   // Aynı sitede geldiği yer de bildirilir; bazı siteler bunu denetliyor.
-  var from = st.url !== HOME && hostOf(s) === hostOf(st.url) ? st.url : undefined, id = going = { u: s, t: Date.now() };
+  var from = st.url !== HOME && hostOf(s) === hostOf(st.url) ? st.url : undefined, id = going = want || { u: s, t: Date.now() };
   function open() {
     if (going !== id) return;
     clearTimeout(goT);
     cdp('Page.stopLoading');
     cdp('Page.navigate', { url: s, referrer: from }, function (e, r) {
       if (going !== id) return;
+      if (want && r && r.errorText) { going = null; heavy[hostOf(want.u)] = 1; step({ u: want.u }); return full(want.u); }
       if (e || r && r.errorText && r.errorText !== 'net::ERR_ABORTED') { going = null; send({ toast: 'Sayfa açılamadı' }); push(); }
     });
     goT = setTimeout(function () {
       if (going !== id) return;
+      if (want) { going = null; step({ u: want.u }); return full(want.u); }
       going = null; send({ toast: 'TV sayfayı açamadı, yeniden deneyin' }); st.list = null; pull(); push();
     }, 25000);
   }
@@ -309,6 +396,16 @@ function go(s) {
 }
 var going = null, goT = null;
 function back() {
+  finding = '';
+  var top = trail[trail.length - 1];
+  // Kendi açtığımız sayfalar: oynatıcıdan bir önceki listeye, listeden bir öncekine
+  if (top && (top.u === st.url || top.play || st.text)) {
+    trail.pop();
+    while (trail.length && trail[trail.length - 1].play) trail.pop();
+    var t = trail[trail.length - 1];
+    if (!t) return full(HOME);
+    return t.list && !direct(t.u) ? browse(t.u, { cache: t }) : full(t.u);
+  }
   meant = Date.now(); st.shown = false; net(true); cdp('Runtime.terminateExecution');
   cdp('Page.getNavigationHistory', {}, function (e, r) {
     if (e) return;
@@ -318,6 +415,7 @@ function back() {
   });
 }
 function reload(keep) {
+  if (st.text) return browse(st.url);
   meant = Date.now(); net(true);
   if (keep && st.v && st.v.d && st.v.c > 5) resume = { u: st.url, c: vidNow().c, d: st.v.d, t: Date.now() };
   cdp('Runtime.terminateExecution');
@@ -375,18 +473,15 @@ function why() {
 }
 
 function run(m) {
+  if (st.text && /^(move|tap|scroll|text|key)$/.test(m.c)) { showPage(true); return; }
   switch (m.c) {
     case 'go': go(m.u); break;
     case 'back': back(); break;
     case 'home': go(HOME); break;
     case 'reload': reload(true); break;
-    case 'list': st.list = null; pull(); break;
-    case 'find':
-      meant = Date.now(); st.shown = false;
-      var before = st.list, at = st.url;
-      setTimeout(function () { if (st.url === at && st.list === before && !going) send({ nores: String(m.t || '').slice(0, 200) }); }, 6500);
-      page('window.' + K + '&&' + K + '.find(' + JSON.stringify(String(m.t || '').slice(0, 200)) + ')', function () { [1500, 4000].forEach(function (t) { setTimeout(pull, t); }); });
-      break;
+    case 'list': if (st.text) { if (st.list) send({ list: JSON.parse(st.list), u: st.url }); break; } st.list = null; pull(); break;
+    case 'find': find(String(m.t || '').slice(0, 200)); break;
+    case 'watch': if (st.url === HOME) break; trail.push({ u: st.url, play: true }); full(st.url); break;
     case 'next': meant = Date.now(); net(true); call('next', []); break;
     case 'media': if (/^(toggle|play|pause|mute|-?\d{1,5}|x[\d.]{1,4}|@\d{1,6}(\.\d+)?)$/.test(m.a)) media(m.a); break;
     case 'cap':
@@ -437,7 +532,7 @@ function vidNow() {
   return o;
 }
 function state() {
-  return { state: { going: going ? Math.round((Date.now() - going.t) / 1000) + 1 : 0, on: !!conn, home: st.url === HOME || !st.url, url: st.url === HOME ? '' : st.url, title: st.title, loading: st.loading, typing: st.typing, stage: st.stage, shown: !!st.shown, raw: isRaw(st.url), ad: st.ad, v: vidNow(),
+  return { state: { going: going ? Math.round((Date.now() - going.t) / 1000) + 1 : 0, on: !!conn, home: st.url === HOME || !st.url, url: st.url === HOME ? '' : st.url, title: st.title, loading: st.loading, text: !!st.text, typing: st.typing, stage: st.stage, shown: !!st.shown, raw: isRaw(st.url), ad: st.ad, v: vidNow(),
     cap: cfg.cap, sub: cfg.subSize, favs: cfg.favs, recent: cfg.recent, why: st.why || '', ver: VER, upd: upd ? upd.ver : '' } };
 }
 function push() { if (!pushT) pushT = setTimeout(function () { pushT = null; send(state()); }, 120); }

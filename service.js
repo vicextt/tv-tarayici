@@ -1943,8 +1943,8 @@ var require_update = __commonJS({
       });
     }
     exports2.check = function(repo, current, cb) {
-      function look2(base, fresh) {
-        get(base + "/package.json", function(e, s) {
+      function look2(base2, fresh) {
+        get(base2 + "/package.json", function(e, s) {
           if (e) return cb(e);
           var v;
           try {
@@ -1954,7 +1954,7 @@ var require_update = __commonJS({
           }
           if (!/^\d+\.\d+\.\d+$/.test(v)) return cb(new Error("s\xFCr\xFCm okunamad\u0131"));
           if (!newer(v, current)) return cb(null, null);
-          get(base + "/service.js", function(e2, src) {
+          get(base2 + "/service.js", function(e2, src) {
             if (e2) return cb(e2);
             if (src.length < 5e4 || src.indexOf('version: "' + v + '"') < 0) return cb(new Error("dosya hen\xFCz haz\u0131r de\u011Fil"));
             try {
@@ -2116,7 +2116,7 @@ var require_package = __commonJS({
     module2.exports = {
       name: "tv-tarayici",
       appName: "TV Taray\u0131c\u0131",
-      version: "3.0.2",
+      version: "3.1.0",
       description: "Reklam engelleyicili, telefondan kontrol edilen taray\u0131c\u0131",
       packageType: "app",
       appPath: "index.html",
@@ -2362,12 +2362,12 @@ var require_page = __commonJS({
         if (!top) return o.length > 1 ? o.join(" | ") : "";
         return new Promise(function(ok) {
           var a = performance.now(), prev = a, n = 0, worst = 0;
-          (function step() {
+          (function step2() {
             var t = performance.now();
             worst = Math.max(worst, t - prev);
             prev = t;
             n++;
-            if (t - a < 1500) return requestAnimationFrame(step);
+            if (t - a < 1500) return requestAnimationFrame(step2);
             o.push("HIZ " + Math.round(n / (t - a) * 1e3) + " kare/sn, tak\u0131lma " + Math.round(worst) + " ms, \xF6\u011Fe " + all("*").length + (stage ? ", oynat\u0131c\u0131" : curtain ? ", perde" : ", sayfa"));
             ok(o.join(" | "));
           })();
@@ -2452,9 +2452,13 @@ var require_page = __commonJS({
         }
         return out;
       }
-      api.list = function() {
-        var by = {}, items = [], head = "", here = location.href.split("#")[0], own = location.hostname;
-        each(all("h1,h2,h3,a[href]"), function(a) {
+      var D = document, HERE = "";
+      function at() {
+        return HERE || location.href.split("#")[0];
+      }
+      function list() {
+        var by = {}, items = [], head = "", here = at(), own = location.hostname;
+        each(all("h1,h2,h3,a[href]", D), function(a) {
           if (a.tagName !== "A") {
             if (!a.closest("a") && !a.querySelector("a")) head = clean(a.textContent).slice(0, 60);
             return;
@@ -2462,7 +2466,7 @@ var require_page = __commonJS({
           if (items.length >= 500 || !/^https?:$/.test(a.protocol)) return;
           var u = a.href.split("#")[0], i = a.querySelector("img"), p = a, n = 0, card = a;
           if (u === here || u.length > 1500) return;
-          while (n++ < 2 && (p = p.parentElement) && p !== document.body) {
+          while (n++ < 2 && (p = p.parentElement) && p !== D.body) {
             if ([].some.call(all("a[href]", p), function(x) {
               return x.href.split("#")[0] !== u;
             })) break;
@@ -2486,10 +2490,13 @@ var require_page = __commonJS({
         items = items.filter(function(o) {
           return o.t;
         });
-        return str({ items, find: !!box(), next: !!nextEl() });
+        return { items, find: !!box(), next: !!nextEl() };
+      }
+      api.list = function() {
+        return str(list());
       };
       function box() {
-        return [].filter.call(all("input"), function(i) {
+        return [].filter.call(all("input", D), function(i) {
           return /^(search|text)$/.test(i.type) && (i.type === "search" || /^(q|s|search|query|ara|arama|kelime|keyword)$/i.test(i.name || i.id) || /\bara\b|arama|search/i.test(i.placeholder));
         })[0] || null;
       }
@@ -2515,7 +2522,7 @@ var require_page = __commonJS({
         return true;
       };
       function nextEl() {
-        var here = location.href.split("#")[0], links = [].slice.call(all("a[href]")), hit = null, m = /^(.*(?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode|ep)[-_\/=]?)(\d+)(.*)$/i.exec(here) || /^(.*[-_\/])(\d+)([-_.]?(?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode).*)$/i.exec(here);
+        var here = at(), links = [].slice.call(all("a[href]", D)), hit = null, m = /^(.*(?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode|ep)[-_\/=]?)(\d+)(.*)$/i.exec(here) || /^(.*[-_\/])(\d+)([-_.]?(?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode).*)$/i.exec(here);
         if (m) {
           var n = String(+m[2] + 1);
           while (n.length < m[2].length) n = "0" + n;
@@ -2534,6 +2541,94 @@ var require_page = __commonJS({
         if (e) location.href = e.href;
         return !!e;
       };
+      function playable() {
+        if (/^https?:\/\/[^\/]+\/?$/.test(HERE)) return false;
+        var box2 = '[id*="player" i],[class*="player" i],[id*="oynat" i],[class*="oynat" i],[class*="embed" i],[id*="embed" i]';
+        return [].some.call(all("video,iframe", D), function(e) {
+          if (e.tagName === "VIDEO") return !e.hasAttribute("loop");
+          var u = e.getAttribute("src") || e.getAttribute("data-src") || e.getAttribute("data-lazy-src") || "";
+          return !/youtu|google|facebook|disqus|twitter/i.test(u) && !spam.test(u) && (e.hasAttribute("allowfullscreen") || /player|embed|oynat|video|play/i.test(u) || !!e.closest(box2));
+        }) || /b(o|ö|%C3%B6)l(u|ü|%C3%BC)m|episode|film|movie|watch/i.test(HERE.replace(/^https?:\/\/[^\/]+/, "")) && [].some.call(all(box2, D), function(e) {
+          return !/^(A|BUTTON|I|SPAN|SVG|LI|LINK|SCRIPT)$/i.test(e.tagName) && !e.querySelector("a[href] img");
+        });
+      }
+      function form() {
+        var i = box(), f = i && i.form;
+        if (!f || !i.name || (f.getAttribute("method") || "get").toLowerCase() !== "get") return null;
+        var a = f.getAttribute("action"), q = [];
+        if (/^\s*(#|javascript:)/i.test(a || "")) return null;
+        each(all("input[type=hidden][name]", f), function(h) {
+          q.push(encodeURIComponent(h.name) + "=" + encodeURIComponent(h.value));
+        });
+        q.push(encodeURIComponent(i.name) + "=");
+        return new URL(a || HERE, HERE).href.replace(/[?#].*$/, "") + "?" + q.join("&");
+      }
+      api.read = function(u, from) {
+        var stop = window.AbortController ? new AbortController() : null, t = setTimeout(function() {
+          if (stop) stop.abort();
+        }, 15e3), end, code;
+        var opt = { credentials: "include", headers: { Accept: "text/html,application/xhtml+xml" } };
+        if (stop) opt.signal = stop.signal;
+        if (from) opt.referrer = from;
+        return fetch(u, opt).then(function(r) {
+          end = r.url || u;
+          code = r.status;
+          if (!r.ok || !/html/.test(r.headers.get("content-type") || "")) throw new Error("durum " + code);
+          var c = /charset=["']?([\w-]+)/i.exec(r.headers.get("content-type")) || [0, "utf-8"];
+          return r.arrayBuffer().then(function(b) {
+            return new TextDecoder(c[1]).decode(b);
+          });
+        }).then(function(s) {
+          clearTimeout(t);
+          var d = new DOMParser().parseFromString(s, "text/html");
+          if (!d.querySelector("base[href]")) {
+            var b = d.createElement("base");
+            b.href = end;
+            d.head.insertBefore(b, d.head.firstChild);
+          }
+          D = d;
+          HERE = end.split("#")[0];
+          try {
+            return str({ u: HERE, title: clean(d.title), play: playable(), form: form(), list: list() });
+          } finally {
+            D = document;
+            HERE = "";
+          }
+        }).catch(function(e) {
+          clearTimeout(t);
+          return str({ code: code || 0, err: String(e && e.message).slice(0, 100) });
+        });
+      };
+      if (location.pathname === "/robots.txt" && !raw) {
+        var name = "", still = false, wait = [], read = api.read, eye = new MutationObserver(function() {
+          if (document.body) {
+            eye.disconnect();
+            window.stop();
+            still = true;
+            api.card(name);
+            wait.splice(0).forEach(function(f) {
+              f();
+            });
+          }
+        });
+        api.read = function(u, from) {
+          return new Promise(function(ok) {
+            if (still) ok();
+            else wait.push(ok);
+          }).then(function() {
+            return read(u, from);
+          });
+        };
+        api.card = function(t) {
+          name = t;
+          if (!still) return;
+          document.body.textContent = "";
+          document.body.style.cssText = "margin:0;background:#0b0b0d";
+          document.body.appendChild(draw(t));
+        };
+        eye.observe(document, { childList: true, subtree: true });
+        return;
+      }
       function ready() {
         tell({ t: "ready", title: document.title, w: innerWidth, h: innerHeight });
       }
@@ -2562,12 +2657,12 @@ var require_page = __commonJS({
         });
         return best;
       }
-      function mark(name, on) {
-        each(all("[" + name + "]"), function(e) {
-          if (on.indexOf(e) < 0) e.removeAttribute(name);
+      function mark(name2, on) {
+        each(all("[" + name2 + "]"), function(e) {
+          if (on.indexOf(e) < 0) e.removeAttribute(name2);
         });
         on.forEach(function(e) {
-          if (!e.hasAttribute(name)) e.setAttribute(name, "");
+          if (!e.hasAttribute(name2)) e.setAttribute(name2, "");
         });
       }
       function quiet(e) {
@@ -2634,12 +2729,12 @@ var require_page = __commonJS({
         stage = null;
         api.bare();
       }
-      function draw() {
+      function draw(name2) {
         var n = document.createElement("div"), t = document.createElement("div"), s = document.createElement("div");
         n.style.cssText = "all:initial;position:fixed;left:0;top:0;width:100vw;height:100vh;background:#0b0b0d;z-index:2147482000;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;color:#fff;visibility:visible";
         t.style.cssText = "font-size:44px;font-weight:700;margin:0 80px 18px;text-align:center";
         s.style.cssText = "font-size:26px;color:#a9a9b2";
-        t.textContent = document.title.slice(0, 80);
+        t.textContent = (name2 === void 0 ? document.title : name2).slice(0, 80);
         s.textContent = "Telefondan se\xE7in. Sayfay\u0131 g\xF6rmek i\xE7in kumandada bir ok tu\u015Funa bas\u0131n.";
         n.appendChild(t);
         n.appendChild(s);
@@ -2722,7 +2817,7 @@ var require_pair = __commonJS({
 // src/phone.html
 var require_phone = __commonJS({
   "src/phone.html"(exports2, module2) {
-    module2.exports = "<!DOCTYPE html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\"><title>TV Taray\u0131c\u0131</title>\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover\"><meta name=\"theme-color\" content=\"#0b0b0d\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black\">\n<style>\n:root{--bg:#0b0b0d;--s1:#17171b;--s2:#232329;--mu:#a9a9b2;--ac:#f2b544}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg)}\nbody{color:#fff;font:16px/1.35 system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;height:100dvh}\n[hidden]{display:none!important}h1,h2,p{margin:0}\nbutton,input{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none}\nbutton{min-height:48px;touch-action:manipulation;user-select:none;-webkit-user-select:none}button:active{opacity:.55}button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}\ninput{width:100%;min-width:0;min-height:50px;padding:0 16px;border-radius:12px;background:var(--s2)}input::placeholder{color:var(--mu)}\nheader{display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;flex:none}\nheader div{flex:1;min-width:0}header b,header span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header span{color:var(--mu);font-size:13px}\n.ic{width:48px;font-size:24px;flex:none}\nmain{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 16px 24px}\nform{display:flex;gap:8px;margin-bottom:16px}form button,.bt{background:var(--s2);border-radius:12px;padding:0 18px;font-weight:600;flex:none}.pr{background:var(--ac)!important;color:#111}\nh2{font-size:17px;margin:22px 0 10px}.nt{color:var(--mu);font-size:14px}\n.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}\n.cards{align-items:start}.cards button{text-align:left;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;min-width:0}.cards img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--s2)}\n.cards b,.cards small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.cards b{font-size:14px;margin-top:6px;font-weight:600}.cards small{font-size:12px;color:var(--mu)}\n.rows button{display:block;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--s2);overflow-wrap:anywhere}.rows small{display:block;color:var(--mu);font-size:13px}\n.rw{display:flex}.rw>button:first-child{flex:1;min-width:0}.rw .x{width:48px;flex:none;color:var(--mu);text-align:center}\nnav{display:flex;flex:none;background:var(--s1);padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;min-height:56px;font-size:14px;color:var(--mu);font-weight:600}nav [aria-current=true]{color:var(--ac)}\n#film{display:flex;flex-direction:column;gap:18px;padding-top:12px}#ft{font-size:21px;line-height:1.25;font-weight:700}#fs{min-height:22px;color:var(--mu)}#fs.er{color:#ff9aa5}\ninput[type=range]{padding:0;min-height:40px;background:none;accent-color:var(--ac)}.tm{display:flex;justify-content:space-between;color:var(--mu);font-size:13px;font-variant-numeric:tabular-nums}\n.pl{display:flex;justify-content:center;gap:16px}.pl button{width:76px;height:76px;border-radius:50%;background:var(--s2);font-weight:700}.pl .pr{width:92px;height:92px;font-size:17px;margin-top:-8px}\n.sg{display:flex;gap:8px;flex-wrap:wrap}.sg button{flex:1;min-width:64px;background:var(--s2);border-radius:12px;padding:0 8px}.sg [aria-pressed=true]{background:#fff;color:#111;font-weight:700}\n#pad{flex:1;min-height:220px;background:var(--s1);border-radius:18px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mu);touch-action:none;margin-bottom:12px;user-select:none;-webkit-user-select:none}\n#sayfa{display:flex;flex-direction:column}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:var(--mu);user-select:text;-webkit-user-select:text}\n#toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 72px);background:#fff;color:#111;border-radius:12px;padding:14px 16px;font-weight:600;display:none;z-index:9}\n#gate{position:fixed;inset:0;background:var(--bg);padding:20vh 24px;z-index:8;display:none}#gate p{color:var(--mu);margin:8px 0 20px}\n</style></head><body>\n<header><button class=\"ic\" data-c=\"back\" aria-label=\"Geri\">\u2039</button><div><b id=\"ti\">Ba\u011Flan\u0131yor</b><span id=\"ss\"></span></div><button class=\"ic\" data-c=\"reload\" aria-label=\"Yenile\">\u21BB</button></header>\n\n<main id=\"ana\"><form id=\"af\"><input id=\"u\" placeholder=\"Site adresi veya arama\" enterkeyhint=\"go\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"off\" spellcheck=\"false\"><button class=\"pr\">A\xE7</button></form>\n<h2>Son a\xE7\u0131lanlar</h2><div class=\"rows\" id=\"rc\"></div><h2>Favoriler</h2><div class=\"rows\" id=\"fv\"></div>\n<h2>TV</h2><div class=\"sg\"><button data-k=\"down\">Ses \u2212</button><button data-k=\"up\">Ses +</button><button data-k=\"mute\">Sessiz</button><button id=\"off\">Kapat</button></div>\n<h2>Sorun giderme</h2><div class=\"sg\"><button data-c=\"why\" id=\"wb\">H\u0131z\u0131 \xF6l\xE7</button><button data-c=\"update\">G\xFCncelle</button><button data-c=\"clear\">Ge\xE7mi\u015Fi sil</button></div><pre id=\"wy\"></pre><p class=\"nt\" id=\"vr\"></p></main>\n\n<main id=\"sec\" hidden><form id=\"sf\" hidden><input id=\"q\" placeholder=\"Bu sitede ara\" enterkeyhint=\"search\" autocorrect=\"off\" autocomplete=\"off\"><button>Ara</button></form><div id=\"ls\"></div></main>\n\n<main id=\"film\" hidden><div><p id=\"ft\"></p><p id=\"fs\" role=\"status\"></p></div>\n<div><input type=\"range\" id=\"sk\" min=\"0\" max=\"100\" value=\"0\" aria-label=\"Konum\"><div class=\"tm\"><span id=\"t1\">0:00</span><span id=\"t2\">0:00</span></div></div>\n<div class=\"pl\"><button data-a=\"-10\">\u221210 sn</button><button data-a=\"toggle\" class=\"pr\" id=\"pp\">Oynat</button><button data-a=\"30\">+30 sn</button></div>\n<button class=\"bt\" data-c=\"next\" id=\"nx\" hidden>Sonraki b\xF6l\xFCm</button>\n<div><h2 style=\"margin-top:0\">En y\xFCksek kalite</h2><div class=\"sg\" id=\"cp\"></div><p class=\"nt\" style=\"margin-top:8px\">Donuyorsa d\xFC\u015F\xFCr\xFCn. Film kald\u0131\u011F\u0131 yerden a\xE7\u0131l\u0131r.</p></div>\n<div><h2 style=\"margin-top:0\">Ses</h2><div class=\"sg\"><button data-k=\"down\">Ses \u2212</button><button data-k=\"up\">Ses +</button><button data-k=\"mute\">Sessiz</button></div></div>\n<div id=\"sb\" hidden><h2 style=\"margin-top:0\">Altyaz\u0131</h2><div class=\"sg\" id=\"sl\"></div><div class=\"sg\" style=\"margin-top:8px\"><button data-z=\"-25\">K\xFC\xE7\xFClt</button><button data-z=\"25\">B\xFCy\xFCt</button></div></div></main>\n\n<main id=\"sayfa\" hidden><p class=\"nt\" style=\"margin-bottom:10px\">Giri\u015F yapma, do\u011Frulama ya da listede \xE7\u0131kmayan d\xFC\u011Fmeler i\xE7in sayfan\u0131n kendisi.</p>\n<div id=\"pad\">\u0130mleci kayd\u0131r\u0131n, t\u0131klamak i\xE7in dokunun<br>Sayfay\u0131 iki parmakla kayd\u0131r\u0131n</div>\n<form id=\"kf\"><input id=\"kt\" placeholder=\"TV'ye yaz\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"off\"><button>Yaz</button></form>\n<div class=\"sg\"><button id=\"sh\"></button><button data-c=\"fav\">Favoriye ekle</button></div><div class=\"sg\" style=\"margin-top:8px\"><button id=\"rw\"></button></div></main>\n\n<nav><button data-v=\"ana\">Ana sayfa</button><button data-v=\"sec\">Se\xE7</button><button data-v=\"film\">Oynat\u0131c\u0131</button><button data-v=\"sayfa\">Sayfa</button></nav>\n<div id=\"gate\"><h1>Kodu girin</h1><p>Kod TV ekran\u0131nda yaz\u0131yor.</p><form id=\"gf\"><input id=\"g\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\"><button class=\"pr\">Ba\u011Flan</button></form></div>\n<div id=\"toast\" role=\"status\"></div>\n<script>\nconst $ = i => document.getElementById(i), all = q => document.querySelectorAll(q);\nconst get = k => { try { return localStorage[k] || ''; } catch (e) { return ''; } }, put = (k, v) => { try { localStorage[k] = v; } catch (e) {} };\nlet code = location.hash.slice(1) || get('code'), s = null, w = null, tt, denied = false, now = 'ana', list = null, listU = '', at = 0, drag = false;\nput('code', code); const keep = () => { try { history.replaceState(null, '', code ? '/#' + code : '/'); } catch (e) {} }; keep();\nconst send = o => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };\nfunction el(t, c, x) { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }\nfunction toast(t) { $('toast').textContent = t; $('toast').style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => $('toast').style.display = 'none', 3200); }\nfunction gate(on) { $('gate').style.display = on ? 'block' : 'none'; }\nfunction open() {\n  if (w && w.readyState < 2) return;\n  const c = w = new WebSocket('ws://' + location.host + '/ws'); let first = true;\n  c.onopen = () => c.send(JSON.stringify(code ? { code } : { hello: 1 }));\n  if (!code) gate(true);\n  c.onmessage = e => {\n    const m = JSON.parse(e.data);\n    if (m.denied) { denied = true; code = ''; put('code', ''); toast('Kod yanl\u0131\u015F veya de\u011Fi\u015Fmi\u015F'); w = null; c.onclose = null; return open(); }\n    if (m.toast) toast(m.toast);\n    if (m.nores) noRes(m.nores);\n    if ('list' in m) {\n      // Ayn\u0131 sayfada aramadan sonra gelen yeni ba\u011Flant\u0131lar arama sonucudur, en \xFCste al\u0131n\u0131r\n      if (m.list && find && list && m.u === listU) { const old = new Set(list.items.map(o => o.u)), n = m.list.items.filter(o => !old.has(o.u)); if (n.length) { n.forEach(o => o.f = 1); m.list.items = n.concat(m.list.items.filter(o => old.has(o.u))); $('sec').scrollTop = 0; find = false; } }\n      list = m.list; listU = m.u || ''; drawList(); }\n    if (m.state) {\n      const p = s || {}; s = m.state; at = Date.now();\n      if (p.ver && p.ver !== s.ver) return location.reload();\n      gate(false); if (first) { keep(); first = false; }\n      if (s.stage && !p.stage) view('film'); else if (p.url !== s.url && s.home) view('ana'); else if (p.url !== s.url && now !== 'sayfa') view('sec');\n      if (s.typing && !p.typing && now === 'sayfa') $('kt').focus();\n      draw();\n    }\n  };\n  c.onclose = () => { if (w !== c) return; $('ti').textContent = 'TV ba\u011Flant\u0131s\u0131 yok'; $('ss').textContent = 'Yeniden deneniyor'; if (!denied) setTimeout(open, 1500); };\n}\ndocument.addEventListener('visibilitychange', () => { if (!document.hidden && !denied) open(); });\nfunction view(v) { now = v; ['ana', 'sec', 'film', 'sayfa'].forEach(i => $(i).hidden = i !== v); all('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v)); }\nconst time = n => { n = Math.max(0, Math.floor(n || 0)); const h = Math.floor(n / 3600), m = Math.floor(n / 60) % 60, x = String(n % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + x : m + ':' + x; };\nconst host = u => { try { return new URL(u).hostname.replace(/^www\\./, ''); } catch (e) { return ''; } };\nfunction rows(box, l, fav) {\n  box.replaceChildren(...(l.length ? l.map(o => { const r = el('div', 'rw'), b = el('button', '', o.t); b.append(el('small', '', host(o.u))); b.onclick = () => go(o.u); r.append(b); if (fav) { const x = el('button', 'x', '\u2715'); x.setAttribute('aria-label', o.t + ' favorisini sil'); x.onclick = () => send({ c: 'unfav', u: o.u }); r.append(x); } return r; }) : [el('p', 'nt', 'Hen\xFCz yok')]));\n}\nlet goT;\nfunction go(u) {\n  clearTimeout(goT); goT = setTimeout(() => { if (s && !s.going && $('ls').textContent === 'A\xE7\u0131l\u0131yor\u2026') { $('ls').firstChild.textContent = 'TV yan\u0131t vermiyor. TV Taray\u0131c\u0131\\'y\u0131 kapat\u0131p a\xE7\u0131n.'; } }, 6000);\n  send({ c: 'go', u }); view('sec'); $('ls').replaceChildren(el('p', 'nt', 'A\xE7\u0131l\u0131yor\u2026')); }\nlet find = false;\n// Sitede sonu\xE7 \xE7\u0131kmad\u0131ysa: bu sayfadakilerden e\u015Fle\u015Fenler ve Google\nfunction noRes(t) {\n  find = false;\n  const n = x => x.toLocaleLowerCase('tr'), k = n(t).split(/\\s+/).filter(x => x.length > 2), hit = list ? list.items.filter(o => k.some(x => n(o.t).includes(x))).slice(0, 12) : [];\n  const b = el('div', 'rows'), g = el('button', '', 'Google\\'da ara: ' + t);\n  g.onclick = () => go('https://www.google.com/search?q=' + encodeURIComponent('site:' + host(s.url) + ' ' + t));\n  hit.forEach(o => { const r = el('button', '', o.t); r.onclick = () => go(o.u); b.append(r); }); b.append(g);\n  $('ls').prepend(el('h2', '', hit.length ? 'Bu sayfada bulunanlar' : 'Sitede sonu\xE7 \xE7\u0131kmad\u0131'), el('p', 'nt', 'Yaln\u0131zca dizinin ad\u0131n\u0131 yazmay\u0131 deneyin.'), b); $('sec').scrollTop = 0;\n}\nlet sig = '';\nfunction draw() {\n  $('ti').textContent = !s.on ? 'TV\\'de TV Taray\u0131c\u0131\\'y\u0131 a\xE7\u0131n' : s.home ? 'Ana sayfa' : s.title || host(s.url);\n  $('ss').textContent = s.home ? '' : host(s.url) + (s.loading ? ', y\xFCkleniyor' : '');\n  const g = JSON.stringify([s.recent, s.favs]); if (g !== sig) { sig = g; rows($('rc'), s.recent, false); rows($('fv'), s.favs, true); }\n  $('wy').textContent = s.why; $('vr').textContent = 'S\xFCr\xFCm ' + s.ver + (s.upd ? ', yeni s\xFCr\xFCm ' + s.upd + ' haz\u0131r' : '');\n  $('sh').textContent = s.shown ? 'Sade g\xF6r\xFCn\xFCme d\xF6n' : 'Sayfay\u0131 TV\\'de g\xF6ster'; $('sh').hidden = s.home || s.raw;\n  $('rw').textContent = s.raw ? 'Bu sitede sade g\xF6r\xFCn\xFCm\xFC ve reklam engelini a\xE7' : 'Bu siteye hi\xE7 kar\u0131\u015Fma (reklamlar g\xF6r\xFCn\xFCr)'; $('rw').hidden = s.home;\n  $('cp').replaceChildren(...[1080, 720, 480, 360].map(n => { const b = el('button', '', n + 'p'); b.setAttribute('aria-pressed', s.cap === n); b.onclick = () => send({ c: 'cap', v: n }); return b; }));\n  const v = s.v; $('sb').hidden = !v || !v.subs.length;\n  if (v) $('sl').replaceChildren(...['Kapal\u0131'].concat(v.subs).map((t, i) => { const b = el('button', '', t); b.setAttribute('aria-pressed', v.on === i - 1); b.onclick = () => send({ c: 'sub', on: i - 1 }); return b; }));\n  if (s.going) { if (!$('gg')) { const p = el('p', 'nt'); p.id = 'gg'; $('ls').replaceChildren(p); } $('gg').textContent = 'TV\\'de a\xE7\u0131l\u0131yor\u2026'; } else if (!list || $('gg')) drawList();\n  tick();\n}\nfunction tick() {\n  if (!s) return;\n  const v = s.v, d = (Date.now() - at) / 1000, f = $('fs'); if (s.going && $('gg')) $('gg').textContent = 'TV\\'de a\xE7\u0131l\u0131yor, ' + Math.round(s.going + d) + ' sn'; let t = '', bad = false;\n  $('ft').textContent = s.home ? 'A\xE7\u0131k bir film yok' : s.title || host(s.url);\n  if (s.ad) t = 'Reklam sessiz oynuyor, \"ge\xE7\" \xE7\u0131k\u0131nca ge\xE7ilecek';\n  else if (v && v.e) { bad = true; t = v.e === 3 ? 'TV bu g\xF6r\xFCnt\xFCy\xFC \xE7\xF6zemedi. A\u015Fa\u011F\u0131dan daha d\xFC\u015F\xFCk bir kalite se\xE7in.' : 'Oynat\u0131c\u0131 hata verdi (' + v.e + '). Sa\u011F \xFCstten yenileyin.'; }\n  else if (v && v.w) t = 'Video iniyor, ' + Math.round(v.wait + d) + ' sn oldu' + (v.wait + d > 25 ? '. Kaliteyi d\xFC\u015F\xFCrmek yard\u0131mc\u0131 olur' : '');\n  else if (v) t = (v.p ? 'Duraklat\u0131ld\u0131' : 'Oynuyor') + (v.h ? ', ' + v.h + 'p' : '') + (v.p ? '' : ', ' + v.a + ' sn haz\u0131r') + (v.drop > 10 ? ', TV zorlan\u0131yor' : '');\n  else if (s.stage) t = 'Oynat\u0131c\u0131 a\xE7\u0131l\u0131yor. Ba\u015Flamazsa Oynat\\'a dokunun';\n  else if (!s.home) t = 'Bu sayfada oynat\u0131c\u0131 yok, Se\xE7 b\xF6l\xFCm\xFCnden b\xF6l\xFCm se\xE7in';\n  f.textContent = t; f.className = bad ? 'er' : '';\n  $('pp').textContent = v && !v.p ? 'Durdur' : 'Oynat';\n  const c = v ? v.c + (v.p || v.w ? 0 : d * v.r) : 0;\n  if (!drag) { $('sk').max = v && v.d || 100; $('sk').value = c; $('sk').disabled = !v || !v.d; $('t1').textContent = time(c); } $('t2').textContent = time(v && v.d);\n}\nsetInterval(() => { if ((now === 'film' || now === 'sec') && !document.hidden) tick(); }, 1000);\n$('sk').oninput = () => { drag = true; $('t1').textContent = time($('sk').value); };\n$('sk').onchange = () => { drag = false; send({ c: 'media', a: '@' + Math.round($('sk').value) }); };\nfunction drawList() {\n  const b = $('ls'); $('sf').hidden = !list || !list.find; $('nx').hidden = !list || !list.next;\n  if (!list) return b.replaceChildren(el('p', 'nt', !s || s.home ? '\xD6nce ana sayfadan bir site a\xE7\u0131n.' : 'Sayfa y\xFCkleniyor\u2026'));\n  const out = [], push = (h, cls, l, f) => { if (h) out.push(el('h2', '', h)); const g = el('div', cls); g.append(...l.map(f)); out.push(g); };\n  const own = list.items.filter(o => o.i && !o.f), rest = list.items.filter(o => !o.i && !o.f), hits = list.items.filter(o => o.f), by = new Map();\n  own.forEach(o => { const k = o.h || ''; if (!by.has(k)) by.set(k, []); by.get(k).push(o); });\n  const row = o => { const r = el('button', '', o.t); if (o.s) r.append(el('small', '', o.s)); r.onclick = () => go(o.u); return r; };\n  if (hits.length) push('Arama sonu\xE7lar\u0131', 'rows', hits, row);\n  by.forEach((l, h) => push(h, 'cards', l, o => {\n    const c = el('button'), i = el('img'); i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.alt = ''; i.onerror = () => i.style.visibility = 'hidden'; if (/^https?:/.test(o.i)) i.src = o.i;\n    c.append(i, el('b', '', o.t)); if (o.s) c.append(el('small', '', o.s)); c.onclick = () => go(o.u); return c;\n  }));\n  if (rest.length) push(own.length ? 'Di\u011Fer ba\u011Flant\u0131lar' : '', 'rows', rest, row);\n  if (!list.items.length) out.push(el('p', 'nt', 'Bu sayfada ba\u011Flant\u0131 bulunamad\u0131. Sayfa b\xF6l\xFCm\xFCnden imle\xE7le devam edin.'));\n  b.replaceChildren(...out); if (drawList.u !== listU) { drawList.u = listU; $('sec').scrollTop = 0; }\n}\nall('nav button').forEach(b => b.onclick = () => { view(b.dataset.v); if (b.dataset.v === 'sec') send({ c: 'list' }); });\nall('[data-c]').forEach(b => b.onclick = () => { send({ c: b.dataset.c }); if (b.dataset.c === 'why') $('wy').textContent = '\xD6l\xE7\xFCl\xFCyor\u2026'; });\nall('[data-a]').forEach(b => b.onclick = () => send({ c: 'media', a: b.dataset.a }));\nall('[data-k]').forEach(b => b.onclick = () => send({ c: 'tv', k: b.dataset.k }));\nall('[data-z]').forEach(b => b.onclick = () => send({ c: 'sub', size: s.sub + Number(b.dataset.z) }));\n$('off').onclick = () => { if (confirm('TV kapat\u0131ls\u0131n m\u0131?')) send({ c: 'tv', k: 'off' }); };\n$('sh').onclick = () => send({ c: 'show', on: !s.shown }); $('rw').onclick = () => send({ c: 'raw' });\n$('af').onsubmit = e => { e.preventDefault(); const u = $('u').value.trim(); if (!u) return; $('u').blur(); $('u').value = ''; go(u); };\n$('sf').onsubmit = e => { e.preventDefault(); const t = $('q').value.trim(); if (!t) return; $('q').blur(); find = true; $('q').value = ''; send({ c: 'find', t }); toast('Aran\u0131yor: ' + t); };\n$('kf').onsubmit = e => { e.preventDefault(); send({ c: 'text', s: $('kt').value, enter: 1 }); $('kt').value = ''; };\n$('gf').onsubmit = e => { e.preventDefault(); code = $('g').value.trim().toLowerCase(); put('code', code); denied = false; const o = w; w = null; if (o) o.close(); open(); };\n// Dokunmatik alan: hareketler birle\u015Ftirilip saniyede en \xE7ok 30 kez yollan\u0131r\nlet px = 0, py = 0, mx = 0, my = 0, sy = 0, moved = 0, two = false, mt = null;\nconst mid = t => [...t].reduce((a, x) => [a[0] + x.clientX / t.length, a[1] + x.clientY / t.length], [0, 0]);\nconst out = () => { mt = null; if (mx || my) send({ c: 'move', x: mx, y: my }); if (sy) send({ c: 'scroll', y: sy }); mx = my = sy = 0; };\n$('pad').addEventListener('touchstart', e => { e.preventDefault(); [px, py] = mid(e.touches); if (e.touches.length === 1) { moved = 0; two = false; } else two = true; }, { passive: false });\n$('pad').addEventListener('touchmove', e => { e.preventDefault(); const [x, y] = mid(e.touches), dx = x - px, dy = y - py; px = x; py = y; moved += Math.abs(dx) + Math.abs(dy); if (two) sy -= dy * 4; else { const k = 2 + Math.min(3, Math.hypot(dx, dy) / 8); mx += dx * k; my += dy * k; } if (!mt) mt = setTimeout(out, 33); }, { passive: false });\n$('pad').addEventListener('touchend', e => { e.preventDefault(); if (e.touches.length) { [px, py] = mid(e.touches); return; } if (moved < 8 && !two) send({ c: 'tap' }); }, { passive: false });\nview('ana'); open();\n</script></body></html>\n";
+    module2.exports = "<!DOCTYPE html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\"><title>TV Taray\u0131c\u0131</title>\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover\"><meta name=\"theme-color\" content=\"#0b0b0d\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black\">\n<style>\n:root{--bg:#0b0b0d;--s1:#17171b;--s2:#232329;--mu:#a9a9b2;--ac:#f2b544}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg)}\nbody{color:#fff;font:16px/1.35 system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;height:100dvh}\n[hidden]{display:none!important}h1,h2,p{margin:0}\nbutton,input{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none}\nbutton{min-height:48px;touch-action:manipulation;user-select:none;-webkit-user-select:none}button:active{opacity:.55}button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}\ninput{width:100%;min-width:0;min-height:50px;padding:0 16px;border-radius:12px;background:var(--s2)}input::placeholder{color:var(--mu)}\nheader{display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;flex:none}\nheader div{flex:1;min-width:0}header b,header span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header span{color:var(--mu);font-size:13px}\n.ic{width:48px;font-size:24px;flex:none}\nmain{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 16px 24px}\nform{display:flex;gap:8px;margin-bottom:16px}form button,.bt{background:var(--s2);border-radius:12px;padding:0 18px;font-weight:600;flex:none}.pr{background:var(--ac)!important;color:#111}\nh2{font-size:17px;margin:22px 0 10px}.nt{color:var(--mu);font-size:14px}\n.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}\n.cards{align-items:start}.cards button{text-align:left;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;min-width:0}.cards img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--s2)}\n.cards b,.cards small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.cards b{font-size:14px;margin-top:6px;font-weight:600}.cards small{font-size:12px;color:var(--mu)}\n.rows button{display:block;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--s2);overflow-wrap:anywhere}.rows small{display:block;color:var(--mu);font-size:13px}\n.rw{display:flex}.rw>button:first-child{flex:1;min-width:0}.rw .x{width:48px;flex:none;color:var(--mu);text-align:center}\nnav{display:flex;flex:none;background:var(--s1);padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;min-height:56px;font-size:14px;color:var(--mu);font-weight:600}nav [aria-current=true]{color:var(--ac)}\n#film{display:flex;flex-direction:column;gap:18px;padding-top:12px}#ft{font-size:21px;line-height:1.25;font-weight:700}#fs{min-height:22px;color:var(--mu)}#fs.er{color:#ff9aa5}\ninput[type=range]{padding:0;min-height:40px;background:none;accent-color:var(--ac)}.tm{display:flex;justify-content:space-between;color:var(--mu);font-size:13px;font-variant-numeric:tabular-nums}\n.pl{display:flex;justify-content:center;gap:16px}.pl button{width:76px;height:76px;border-radius:50%;background:var(--s2);font-weight:700}.pl .pr{width:92px;height:92px;font-size:17px;margin-top:-8px}\n.sg{display:flex;gap:8px;flex-wrap:wrap}.sg button{flex:1;min-width:64px;background:var(--s2);border-radius:12px;padding:0 8px}.sg [aria-pressed=true]{background:#fff;color:#111;font-weight:700}\n#pad{flex:1;min-height:220px;background:var(--s1);border-radius:18px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mu);touch-action:none;margin-bottom:12px;user-select:none;-webkit-user-select:none}\n#sayfa{display:flex;flex-direction:column}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:var(--mu);user-select:text;-webkit-user-select:text}\n#toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 72px);background:#fff;color:#111;border-radius:12px;padding:14px 16px;font-weight:600;display:none;z-index:9}\n#gate{position:fixed;inset:0;background:var(--bg);padding:20vh 24px;z-index:8;display:none}#gate p{color:var(--mu);margin:8px 0 20px}\n</style></head><body>\n<header><button class=\"ic\" data-c=\"back\" aria-label=\"Geri\">\u2039</button><div><b id=\"ti\">Ba\u011Flan\u0131yor</b><span id=\"ss\"></span></div><button class=\"ic\" data-c=\"reload\" aria-label=\"Yenile\">\u21BB</button></header>\n\n<main id=\"ana\"><form id=\"af\"><input id=\"u\" placeholder=\"Site adresi veya arama\" enterkeyhint=\"go\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"off\" spellcheck=\"false\"><button class=\"pr\">A\xE7</button></form>\n<h2>Son a\xE7\u0131lanlar</h2><div class=\"rows\" id=\"rc\"></div><h2>Favoriler</h2><div class=\"rows\" id=\"fv\"></div>\n<h2>TV</h2><div class=\"sg\"><button data-k=\"down\">Ses \u2212</button><button data-k=\"up\">Ses +</button><button data-k=\"mute\">Sessiz</button><button id=\"off\">Kapat</button></div>\n<h2>Sorun giderme</h2><div class=\"sg\"><button data-c=\"why\" id=\"wb\">H\u0131z\u0131 \xF6l\xE7</button><button data-c=\"update\">G\xFCncelle</button><button data-c=\"clear\">Ge\xE7mi\u015Fi sil</button></div><pre id=\"wy\"></pre><p class=\"nt\" id=\"vr\"></p></main>\n\n<main id=\"sec\" hidden><form id=\"sf\" hidden><input id=\"q\" placeholder=\"Bu sitede ara\" enterkeyhint=\"search\" autocorrect=\"off\" autocomplete=\"off\"><button>Ara</button></form><div id=\"ls\"></div></main>\n\n<main id=\"film\" hidden><div><p id=\"ft\"></p><p id=\"fs\" role=\"status\"></p></div>\n<div><input type=\"range\" id=\"sk\" min=\"0\" max=\"100\" value=\"0\" aria-label=\"Konum\"><div class=\"tm\"><span id=\"t1\">0:00</span><span id=\"t2\">0:00</span></div></div>\n<div class=\"pl\"><button data-a=\"-10\">\u221210 sn</button><button data-a=\"toggle\" class=\"pr\" id=\"pp\">Oynat</button><button data-a=\"30\">+30 sn</button></div>\n<button class=\"bt\" data-c=\"next\" id=\"nx\" hidden>Sonraki b\xF6l\xFCm</button>\n<div><h2 style=\"margin-top:0\">En y\xFCksek kalite</h2><div class=\"sg\" id=\"cp\"></div><p class=\"nt\" style=\"margin-top:8px\">Donuyorsa d\xFC\u015F\xFCr\xFCn. Film kald\u0131\u011F\u0131 yerden a\xE7\u0131l\u0131r.</p></div>\n<div><h2 style=\"margin-top:0\">Ses</h2><div class=\"sg\"><button data-k=\"down\">Ses \u2212</button><button data-k=\"up\">Ses +</button><button data-k=\"mute\">Sessiz</button></div></div>\n<div id=\"sb\" hidden><h2 style=\"margin-top:0\">Altyaz\u0131</h2><div class=\"sg\" id=\"sl\"></div><div class=\"sg\" style=\"margin-top:8px\"><button data-z=\"-25\">K\xFC\xE7\xFClt</button><button data-z=\"25\">B\xFCy\xFCt</button></div></div></main>\n\n<main id=\"sayfa\" hidden><p class=\"nt\" style=\"margin-bottom:10px\">Giri\u015F yapma, do\u011Frulama ya da listede \xE7\u0131kmayan d\xFC\u011Fmeler i\xE7in sayfan\u0131n kendisi.</p>\n<div id=\"pad\">\u0130mleci kayd\u0131r\u0131n, t\u0131klamak i\xE7in dokunun<br>Sayfay\u0131 iki parmakla kayd\u0131r\u0131n</div>\n<form id=\"kf\"><input id=\"kt\" placeholder=\"TV'ye yaz\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"off\"><button>Yaz</button></form>\n<div class=\"sg\"><button id=\"sh\"></button><button data-c=\"fav\">Favoriye ekle</button></div><div class=\"sg\" style=\"margin-top:8px\"><button id=\"rw\"></button></div></main>\n\n<nav><button data-v=\"ana\">Ana sayfa</button><button data-v=\"sec\">Se\xE7</button><button data-v=\"film\">Oynat\u0131c\u0131</button><button data-v=\"sayfa\">Sayfa</button></nav>\n<div id=\"gate\"><h1>Kodu girin</h1><p>Kod TV ekran\u0131nda yaz\u0131yor.</p><form id=\"gf\"><input id=\"g\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\"><button class=\"pr\">Ba\u011Flan</button></form></div>\n<div id=\"toast\" role=\"status\"></div>\n<script>\nconst $ = i => document.getElementById(i), all = q => document.querySelectorAll(q);\nconst get = k => { try { return localStorage[k] || ''; } catch (e) { return ''; } }, put = (k, v) => { try { localStorage[k] = v; } catch (e) {} };\nlet code = location.hash.slice(1) || get('code'), s = null, w = null, tt, denied = false, now = 'ana', list = null, listU = '', at = 0, drag = false;\nput('code', code); const keep = () => { try { history.replaceState(null, '', code ? '/#' + code : '/'); } catch (e) {} }; keep();\nconst send = o => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };\nfunction el(t, c, x) { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }\nfunction toast(t) { $('toast').textContent = t; $('toast').style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => $('toast').style.display = 'none', 3200); }\nfunction gate(on) { $('gate').style.display = on ? 'block' : 'none'; }\nfunction open() {\n  if (w && w.readyState < 2) return;\n  const c = w = new WebSocket('ws://' + location.host + '/ws'); let first = true;\n  c.onopen = () => c.send(JSON.stringify(code ? { code } : { hello: 1 }));\n  if (!code) gate(true);\n  c.onmessage = e => {\n    const m = JSON.parse(e.data);\n    if (m.denied) { denied = true; code = ''; put('code', ''); toast('Kod yanl\u0131\u015F veya de\u011Fi\u015Fmi\u015F'); w = null; c.onclose = null; return open(); }\n    if (m.toast) toast(m.toast);\n    if (m.nores) noRes(m.nores);\n    if ('list' in m) {\n      // Ayn\u0131 sayfada aramadan sonra gelen yeni ba\u011Flant\u0131lar arama sonucudur, en \xFCste al\u0131n\u0131r\n      if (m.list && find && list && m.u === listU) { const old = new Set(list.items.map(o => o.u)), n = m.list.items.filter(o => !old.has(o.u)); if (n.length) { n.forEach(o => o.f = 1); m.list.items = n.concat(m.list.items.filter(o => old.has(o.u))); $('sec').scrollTop = 0; find = false; } }\n      list = m.list; listU = m.u || ''; drawList(); }\n    if (m.state) {\n      const p = s || {}; s = m.state; at = Date.now();\n      if (p.ver && p.ver !== s.ver) return location.reload();\n      gate(false); if (first) { keep(); first = false; }\n      if (s.stage && !p.stage) view('film'); else if (p.url !== s.url && s.home) view('ana'); else if (p.url !== s.url && now !== 'sayfa') view('sec');\n      if (s.typing && !p.typing && now === 'sayfa') $('kt').focus();\n      draw();\n    }\n  };\n  c.onclose = () => { if (w !== c) return; $('ti').textContent = 'TV ba\u011Flant\u0131s\u0131 yok'; $('ss').textContent = 'Yeniden deneniyor'; if (!denied) setTimeout(open, 1500); };\n}\ndocument.addEventListener('visibilitychange', () => { if (!document.hidden && !denied) open(); });\nfunction view(v) { now = v; ['ana', 'sec', 'film', 'sayfa'].forEach(i => $(i).hidden = i !== v); all('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v)); }\nconst time = n => { n = Math.max(0, Math.floor(n || 0)); const h = Math.floor(n / 3600), m = Math.floor(n / 60) % 60, x = String(n % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + x : m + ':' + x; };\nconst host = u => { try { return new URL(u).hostname.replace(/^www\\./, ''); } catch (e) { return ''; } };\nfunction rows(box, l, fav) {\n  box.replaceChildren(...(l.length ? l.map(o => { const r = el('div', 'rw'), b = el('button', '', o.t); b.append(el('small', '', host(o.u))); b.onclick = () => go(o.u); r.append(b); if (fav) { const x = el('button', 'x', '\u2715'); x.setAttribute('aria-label', o.t + ' favorisini sil'); x.onclick = () => send({ c: 'unfav', u: o.u }); r.append(x); } return r; }) : [el('p', 'nt', 'Hen\xFCz yok')]));\n}\nlet goT;\nfunction go(u) {\n  clearTimeout(goT); goT = setTimeout(() => { if (s && !s.going && $('ls').textContent === 'A\xE7\u0131l\u0131yor\u2026') { $('ls').firstChild.textContent = 'TV yan\u0131t vermiyor. TV Taray\u0131c\u0131\\'y\u0131 kapat\u0131p a\xE7\u0131n.'; } }, 6000);\n  send({ c: 'go', u }); view('sec'); $('ls').replaceChildren(el('p', 'nt', 'A\xE7\u0131l\u0131yor\u2026')); }\nlet find = false;\n// Sitede sonu\xE7 \xE7\u0131kmad\u0131ysa: bu sayfadakilerden e\u015Fle\u015Fenler ve Google\nfunction noRes(t) {\n  find = false;\n  const n = x => x.toLocaleLowerCase('tr'), k = n(t).split(/\\s+/).filter(x => x.length > 2), hit = list ? list.items.filter(o => k.some(x => n(o.t).includes(x))).slice(0, 12) : [];\n  const b = el('div', 'rows'), g = el('button', '', 'Google\\'da ara: ' + t);\n  g.onclick = () => go('https://www.google.com/search?q=' + encodeURIComponent('site:' + host(s.url) + ' ' + t));\n  hit.forEach(o => { const r = el('button', '', o.t); r.onclick = () => go(o.u); b.append(r); }); b.append(g);\n  $('ls').prepend(el('h2', '', hit.length ? 'Bu sayfada bulunanlar' : 'Sitede sonu\xE7 \xE7\u0131kmad\u0131'), el('p', 'nt', 'Yaln\u0131zca dizinin ad\u0131n\u0131 yazmay\u0131 deneyin.'), b); $('sec').scrollTop = 0;\n}\nlet sig = '';\nfunction draw() {\n  $('ti').textContent = !s.on ? 'TV\\'de TV Taray\u0131c\u0131\\'y\u0131 a\xE7\u0131n' : s.home ? 'Ana sayfa' : s.title || host(s.url);\n  $('ss').textContent = s.home ? '' : host(s.url) + (s.loading ? ', y\xFCkleniyor' : '');\n  const g = JSON.stringify([s.recent, s.favs]); if (g !== sig) { sig = g; rows($('rc'), s.recent, false); rows($('fv'), s.favs, true); }\n  $('wy').textContent = s.why; $('vr').textContent = 'S\xFCr\xFCm ' + s.ver + (s.upd ? ', yeni s\xFCr\xFCm ' + s.upd + ' haz\u0131r' : '');\n  $('sh').textContent = s.shown ? 'Sade g\xF6r\xFCn\xFCme d\xF6n' : 'Sayfay\u0131 TV\\'de g\xF6ster'; $('sh').hidden = s.home || s.raw;\n  $('rw').textContent = s.raw ? 'Bu sitede sade g\xF6r\xFCn\xFCm\xFC ve reklam engelini a\xE7' : 'Bu siteye hi\xE7 kar\u0131\u015Fma (reklamlar g\xF6r\xFCn\xFCr)'; $('rw').hidden = s.home;\n  $('cp').replaceChildren(...[1080, 720, 480, 360].map(n => { const b = el('button', '', n + 'p'); b.setAttribute('aria-pressed', s.cap === n); b.onclick = () => send({ c: 'cap', v: n }); return b; }));\n  const v = s.v; $('sb').hidden = !v || !v.subs.length;\n  if (v) $('sl').replaceChildren(...['Kapal\u0131'].concat(v.subs).map((t, i) => { const b = el('button', '', t); b.setAttribute('aria-pressed', v.on === i - 1); b.onclick = () => send({ c: 'sub', on: i - 1 }); return b; }));\n  if (s.going) { if (!$('gg')) { const p = el('p', 'nt'); p.id = 'gg'; $('ls').replaceChildren(p); } $('gg').textContent = 'A\xE7\u0131l\u0131yor\u2026'; } else if (!list || $('gg')) drawList();\n  tick();\n}\nfunction tick() {\n  if (!s) return;\n  const v = s.v, d = (Date.now() - at) / 1000, f = $('fs'); if (s.going && $('gg')) $('gg').textContent = 'A\xE7\u0131l\u0131yor, ' + Math.round(s.going + d) + ' sn'; let t = '', bad = false;\n  $('ft').textContent = s.home ? 'A\xE7\u0131k bir film yok' : s.title || host(s.url);\n  if (s.ad) t = 'Reklam sessiz oynuyor, \"ge\xE7\" \xE7\u0131k\u0131nca ge\xE7ilecek';\n  else if (v && v.e) { bad = true; t = v.e === 3 ? 'TV bu g\xF6r\xFCnt\xFCy\xFC \xE7\xF6zemedi. A\u015Fa\u011F\u0131dan daha d\xFC\u015F\xFCk bir kalite se\xE7in.' : 'Oynat\u0131c\u0131 hata verdi (' + v.e + '). Sa\u011F \xFCstten yenileyin.'; }\n  else if (v && v.w) t = 'Video iniyor, ' + Math.round(v.wait + d) + ' sn oldu' + (v.wait + d > 25 ? '. Kaliteyi d\xFC\u015F\xFCrmek yard\u0131mc\u0131 olur' : '');\n  else if (v) t = (v.p ? 'Duraklat\u0131ld\u0131' : 'Oynuyor') + (v.h ? ', ' + v.h + 'p' : '') + (v.p ? '' : ', ' + v.a + ' sn haz\u0131r') + (v.drop > 10 ? ', TV zorlan\u0131yor' : '');\n  else if (s.stage) t = 'Oynat\u0131c\u0131 a\xE7\u0131l\u0131yor. Ba\u015Flamazsa Oynat\\'a dokunun';\n  else if (!s.home) t = 'Bu sayfada oynat\u0131c\u0131 yok, Se\xE7 b\xF6l\xFCm\xFCnden b\xF6l\xFCm se\xE7in';\n  f.textContent = t; f.className = bad ? 'er' : '';\n  $('pp').textContent = v && !v.p ? 'Durdur' : 'Oynat';\n  const c = v ? v.c + (v.p || v.w ? 0 : d * v.r) : 0;\n  if (!drag) { $('sk').max = v && v.d || 100; $('sk').value = c; $('sk').disabled = !v || !v.d; $('t1').textContent = time(c); } $('t2').textContent = time(v && v.d);\n}\nsetInterval(() => { if ((now === 'film' || now === 'sec') && !document.hidden) tick(); }, 1000);\n$('sk').oninput = () => { drag = true; $('t1').textContent = time($('sk').value); };\n$('sk').onchange = () => { drag = false; send({ c: 'media', a: '@' + Math.round($('sk').value) }); };\nfunction drawList() {\n  const b = $('ls'); $('sf').hidden = !list || !list.find; $('nx').hidden = !list || !list.next;\n  if (!list) return b.replaceChildren(el('p', 'nt', !s || s.home ? '\xD6nce ana sayfadan bir site a\xE7\u0131n.' : 'Sayfa y\xFCkleniyor\u2026'));\n  const out = [], wb = el('button', 'bt', 'Bu sayfay\u0131 TV\\'de oynat'); wb.style.width = '100%'; wb.onclick = () => { send({ c: 'watch' }); toast('TV\\'de a\xE7\u0131l\u0131yor'); }; if (s && s.text && /^https?:\\/\\/[^\\/]+\\/[^?]/.test(s.url)) out.push(wb);\n  const push = (h, cls, l, f) => { if (h) out.push(el('h2', '', h)); const g = el('div', cls); g.append(...l.map(f)); out.push(g); };\n  const own = list.items.filter(o => o.i && !o.f), rest = list.items.filter(o => !o.i && !o.f), hits = list.items.filter(o => o.f), by = new Map();\n  own.forEach(o => { const k = o.h || ''; if (!by.has(k)) by.set(k, []); by.get(k).push(o); });\n  const row = o => { const r = el('button', '', o.t); if (o.s) r.append(el('small', '', o.s)); r.onclick = () => go(o.u); return r; };\n  if (hits.length) push('Arama sonu\xE7lar\u0131', 'rows', hits, row);\n  by.forEach((l, h) => push(h, 'cards', l, o => {\n    const c = el('button'), i = el('img'); i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.alt = ''; i.onerror = () => i.style.visibility = 'hidden'; if (/^https?:/.test(o.i)) i.src = o.i;\n    c.append(i, el('b', '', o.t)); if (o.s) c.append(el('small', '', o.s)); c.onclick = () => go(o.u); return c;\n  }));\n  if (rest.length) push(own.length ? 'Di\u011Fer ba\u011Flant\u0131lar' : '', 'rows', rest, row);\n  if (!list.items.length) out.push(el('p', 'nt', 'Bu sayfada ba\u011Flant\u0131 bulunamad\u0131. Sayfa b\xF6l\xFCm\xFCnden imle\xE7le devam edin.'));\n  b.replaceChildren(...out); if (drawList.u !== listU) { drawList.u = listU; $('sec').scrollTop = 0; }\n}\nall('nav button').forEach(b => b.onclick = () => { view(b.dataset.v); if (b.dataset.v === 'sec') send({ c: 'list' }); });\nall('[data-c]').forEach(b => b.onclick = () => { send({ c: b.dataset.c }); if (b.dataset.c === 'why') $('wy').textContent = '\xD6l\xE7\xFCl\xFCyor\u2026'; });\nall('[data-a]').forEach(b => b.onclick = () => send({ c: 'media', a: b.dataset.a }));\nall('[data-k]').forEach(b => b.onclick = () => send({ c: 'tv', k: b.dataset.k }));\nall('[data-z]').forEach(b => b.onclick = () => send({ c: 'sub', size: s.sub + Number(b.dataset.z) }));\n$('off').onclick = () => { if (confirm('TV kapat\u0131ls\u0131n m\u0131?')) send({ c: 'tv', k: 'off' }); };\n$('sh').onclick = () => send({ c: 'show', on: !s.shown }); $('rw').onclick = () => send({ c: 'raw' });\n$('af').onsubmit = e => { e.preventDefault(); const u = $('u').value.trim(); if (!u) return; $('u').blur(); $('u').value = ''; go(u); };\n$('sf').onsubmit = e => { e.preventDefault(); const t = $('q').value.trim(); if (!t) return; $('q').blur(); find = true; $('q').value = ''; send({ c: 'find', t }); toast('Aran\u0131yor: ' + t); };\n$('kf').onsubmit = e => { e.preventDefault(); send({ c: 'text', s: $('kt').value, enter: 1 }); $('kt').value = ''; };\n$('gf').onsubmit = e => { e.preventDefault(); code = $('g').value.trim().toLowerCase(); put('code', code); denied = false; const o = w; w = null; if (o) o.close(); open(); };\n// Dokunmatik alan: hareketler birle\u015Ftirilip saniyede en \xE7ok 30 kez yollan\u0131r\nlet px = 0, py = 0, mx = 0, my = 0, sy = 0, moved = 0, two = false, mt = null;\nconst mid = t => [...t].reduce((a, x) => [a[0] + x.clientX / t.length, a[1] + x.clientY / t.length], [0, 0]);\nconst out = () => { mt = null; if (mx || my) send({ c: 'move', x: mx, y: my }); if (sy) send({ c: 'scroll', y: sy }); mx = my = sy = 0; };\n$('pad').addEventListener('touchstart', e => { e.preventDefault(); [px, py] = mid(e.touches); if (e.touches.length === 1) { moved = 0; two = false; } else two = true; }, { passive: false });\n$('pad').addEventListener('touchmove', e => { e.preventDefault(); const [x, y] = mid(e.touches), dx = x - px, dy = y - py; px = x; py = y; moved += Math.abs(dx) + Math.abs(dy); if (two) sy -= dy * 4; else { const k = 2 + Math.min(3, Math.hypot(dx, dy) / 8); mx += dx * k; my += dy * k; } if (!mt) mt = setTimeout(out, 33); }, { passive: false });\n$('pad').addEventListener('touchend', e => { e.preventDefault(); if (e.touches.length) { [px, py] = mid(e.touches); return; } if (moved < 8 && !two) send({ c: 'tap' }); }, { passive: false });\nview('ana'); open();\n</script></body></html>\n";
   }
 });
 
@@ -2907,6 +3002,10 @@ function attach() {
   })();
 }
 function start(w) {
+  trail = [];
+  base = "";
+  finding = "";
+  st.text = false;
   conn = w;
   lastError = "";
   contexts = {};
@@ -3037,6 +3136,16 @@ var events = {
   },
   "Page.frameNavigated": function(p) {
     if (p.frame.parentId) return;
+    if (/^https?:\/\/[^\/]+\/robots\.txt$/.test(p.frame.url) && !isRaw(p.frame.url)) return landed(p.frame);
+    if (going && going.read && p.frame.url !== HOME) {
+      var want = going.u;
+      heavy[hostOf(want)] = 1;
+      return full(want);
+    }
+    var top = trail[trail.length - 1];
+    if (going && top && top.u === going.u && !p.frame.unreachableUrl && /^https?:/.test(p.frame.url)) top.u = p.frame.url;
+    st.text = false;
+    base = "";
     if (going && going.next && p.frame.url === HOME) {
       st.url = HOME;
       st.stage = false;
@@ -3102,6 +3211,15 @@ var said = {
   ready: function(m) {
     view.w = m.w || view.w;
     view.h = m.h || view.h;
+    if (st.text) return;
+    if (st.shown && st.url !== HOME) call("show", []);
+    if (finding && st.url !== HOME) {
+      var t = finding;
+      finding = "";
+      setTimeout(function() {
+        find(t);
+      }, 1500);
+    }
     st.title = String(m.title || "").slice(0, 200);
     if (st.url !== HOME) {
       remember();
@@ -3138,6 +3256,7 @@ var said = {
     move(m.x * m.n, m.y * m.n, true);
   },
   ok: function() {
+    if (st.text) return;
     if (st.stage && !st.shown) media("toggle");
     else click();
   },
@@ -3177,11 +3296,149 @@ var said = {
     push();
   }
 };
+var base = "";
+var trail = [];
+var heavy = {};
+var finding = "";
+var formUrl = "";
+function direct(u) {
+  var h = hostOf(u);
+  return u === HOME || !phones.length || isRaw(u) || heavy[h] || /(^|\.)(google\.[a-z.]+|youtube\.com|youtu\.be)$/.test(h);
+}
+function origin(u) {
+  return (/^https?:\/\/[^\/?#]+/i.exec(u) || [""])[0].toLowerCase();
+}
+function step(o) {
+  var t = trail[trail.length - 1];
+  if (t && t.u === o.u) trail.pop();
+  trail.push(o);
+  if (trail.length > 30) trail.shift();
+}
+function browse(u, o) {
+  o = o || {};
+  if (direct(u)) {
+    step({ u });
+    return full(u);
+  }
+  var id = { u, t: Date.now(), read: true, from: st.text && origin(st.url) === origin(u) ? st.url : "", term: o.term, cache: o.cache };
+  if (base && base === origin(u)) {
+    going = id;
+    meant = Date.now();
+    push();
+    return o.cache ? shelve(o.cache) : fetchList(id);
+  }
+  full(origin(u) + "/robots.txt", id);
+}
+function landed(f) {
+  mainFrame = f.id;
+  base = origin(f.url);
+  clearTimeout(goT);
+  clearTimeout(cutT);
+  st.text = true;
+  st.stage = false;
+  st.ad = false;
+  st.v = null;
+  st.typing = false;
+  st.shown = false;
+  st.why = "";
+  var id = going;
+  if (!id || !id.read) {
+    var t = trail[trail.length - 1];
+    if (t && t.list) return shelve(t);
+    return go(HOME);
+  }
+  if (base !== origin(id.u)) id.u = base + id.u.slice(origin(id.u).length);
+  if (id.cache) return shelve(id.cache);
+  fetchList(id);
+}
+function fetchList(id) {
+  clearTimeout(goT);
+  goT = setTimeout(function() {
+    fail();
+  }, 18e3);
+  function fail(play) {
+    if (going !== id) return;
+    clearTimeout(goT);
+    step({ u: id.u, play: !!play });
+    full(id.u);
+  }
+  cdp("Runtime.evaluate", { expression: "window." + K + ".read(" + JSON.stringify(id.u) + "," + JSON.stringify(id.from || "") + ")", returnByValue: true, awaitPromise: true }, function(e, r) {
+    if (going !== id) return;
+    var o = null;
+    try {
+      o = JSON.parse(r.result.value);
+    } catch (x) {
+    }
+    if (!o || !o.list) {
+      if (o && (o.code === 403 || o.code === 503)) heavy[hostOf(id.u)] = 1;
+      if (id.term) return deepFind(id.term);
+      return fail();
+    }
+    id.u = o.u;
+    if (id.term) {
+      var w = low(id.term).split(/\s+/).filter(function(x) {
+        return x.length > 1;
+      });
+      if (!o.list.items.some(function(i) {
+        return w.some(function(x) {
+          return low(i.t).indexOf(x) >= 0;
+        });
+      })) return deepFind(id.term);
+    }
+    if (o.play) return fail(true);
+    if (o.list.items.length < 6 && !id.term) return fail();
+    var t = { u: o.u, title: o.title, form: o.form, list: JSON.stringify(o.list) };
+    step(t);
+    shelve(t);
+  });
+}
+function low(s) {
+  return String(s).replace(/İ/g, "i").replace(/I/g, "\u0131").toLowerCase().replace(/ı/g, "i");
+}
+function shelve(t) {
+  clearTimeout(goT);
+  going = null;
+  st.text = true;
+  st.loading = false;
+  st.url = t.u;
+  st.title = String(t.title || "").slice(0, 200);
+  st.list = t.list;
+  formUrl = t.form || "";
+  remember();
+  call("card", [st.title || hostOf(st.url)]);
+  send({ list: JSON.parse(t.list), u: t.u });
+  push();
+}
+function deepFind(t) {
+  var u = st.text ? st.url : base + "/";
+  finding = t;
+  trail.push({ u, play: true });
+  full(u);
+}
+function find(t) {
+  meant = Date.now();
+  st.shown = false;
+  if (st.text) {
+    if (formUrl) browse(formUrl + encodeURIComponent(t), { term: t });
+    else deepFind(t);
+    return;
+  }
+  var before = st.list, at = st.url;
+  setTimeout(function() {
+    if (st.url === at && st.list === before && !going) send({ nores: t });
+  }, 6500);
+  page("window." + K + "&&" + K + ".find(" + JSON.stringify(t) + ")", function() {
+    [1500, 4e3].forEach(function(n) {
+      setTimeout(pull, n);
+    });
+  });
+}
 var cutT = null;
 var meant = 0;
 var resume = null;
 var listT = null;
 function pull() {
+  if (st.text) return;
   clearTimeout(listT);
   listT = setTimeout(function() {
     var u = st.url;
@@ -3250,25 +3507,51 @@ function media(a) {
   })();
 }
 function showPage(on) {
+  if (st.text) {
+    if (on) {
+      full(st.url);
+      st.shown = true;
+    }
+    return;
+  }
   st.shown = on;
   call(on ? "show" : "simple", []);
   push();
 }
-function go(s) {
+function norm(s) {
   s = String(s || "").trim().slice(0, 4e3);
-  if (!s) return;
+  if (!s) return "";
   if (!/^https?:\/\//i.test(s)) s = /^[^\s\/]+\.[^\s\/.]{2,}(:\d+)?(\/\S*)?$/.test(s) ? "https://" + s : "https://www.google.com/search?q=" + encodeURIComponent(s);
+  return s;
+}
+function go(s) {
+  s = norm(s);
+  if (!s) return;
+  finding = "";
+  if (s === HOME) {
+    trail = [];
+    return full(HOME);
+  }
+  browse(s);
+}
+function full(s, want) {
   meant = Date.now();
   st.shown = false;
   net(true);
   blockFor(s);
-  var from = st.url !== HOME && hostOf(s) === hostOf(st.url) ? st.url : void 0, id = going = { u: s, t: Date.now() };
+  var from = st.url !== HOME && hostOf(s) === hostOf(st.url) ? st.url : void 0, id = going = want || { u: s, t: Date.now() };
   function open() {
     if (going !== id) return;
     clearTimeout(goT);
     cdp("Page.stopLoading");
     cdp("Page.navigate", { url: s, referrer: from }, function(e, r) {
       if (going !== id) return;
+      if (want && r && r.errorText) {
+        going = null;
+        heavy[hostOf(want.u)] = 1;
+        step({ u: want.u });
+        return full(want.u);
+      }
       if (e || r && r.errorText && r.errorText !== "net::ERR_ABORTED") {
         going = null;
         send({ toast: "Sayfa a\xE7\u0131lamad\u0131" });
@@ -3277,6 +3560,11 @@ function go(s) {
     });
     goT = setTimeout(function() {
       if (going !== id) return;
+      if (want) {
+        going = null;
+        step({ u: want.u });
+        return full(want.u);
+      }
       going = null;
       send({ toast: "TV sayfay\u0131 a\xE7amad\u0131, yeniden deneyin" });
       st.list = null;
@@ -3313,6 +3601,15 @@ function go(s) {
 var going = null;
 var goT = null;
 function back() {
+  finding = "";
+  var top = trail[trail.length - 1];
+  if (top && (top.u === st.url || top.play || st.text)) {
+    trail.pop();
+    while (trail.length && trail[trail.length - 1].play) trail.pop();
+    var t = trail[trail.length - 1];
+    if (!t) return full(HOME);
+    return t.list && !direct(t.u) ? browse(t.u, { cache: t }) : full(t.u);
+  }
   meant = Date.now();
   st.shown = false;
   net(true);
@@ -3325,6 +3622,7 @@ function back() {
   });
 }
 function reload(keep) {
+  if (st.text) return browse(st.url);
   meant = Date.now();
   net(true);
   if (keep && st.v && st.v.d && st.v.c > 5) resume = { u: st.url, c: vidNow().c, d: st.v.d, t: Date.now() };
@@ -3412,6 +3710,10 @@ function why() {
   });
 }
 function run(m) {
+  if (st.text && /^(move|tap|scroll|text|key)$/.test(m.c)) {
+    showPage(true);
+    return;
+  }
   switch (m.c) {
     case "go":
       go(m.u);
@@ -3426,21 +3728,20 @@ function run(m) {
       reload(true);
       break;
     case "list":
+      if (st.text) {
+        if (st.list) send({ list: JSON.parse(st.list), u: st.url });
+        break;
+      }
       st.list = null;
       pull();
       break;
     case "find":
-      meant = Date.now();
-      st.shown = false;
-      var before = st.list, at = st.url;
-      setTimeout(function() {
-        if (st.url === at && st.list === before && !going) send({ nores: String(m.t || "").slice(0, 200) });
-      }, 6500);
-      page("window." + K + "&&" + K + ".find(" + JSON.stringify(String(m.t || "").slice(0, 200)) + ")", function() {
-        [1500, 4e3].forEach(function(t) {
-          setTimeout(pull, t);
-        });
-      });
+      find(String(m.t || "").slice(0, 200));
+      break;
+    case "watch":
+      if (st.url === HOME) break;
+      trail.push({ u: st.url, play: true });
+      full(st.url);
       break;
     case "next":
       meant = Date.now();
@@ -3567,6 +3868,7 @@ function state() {
     url: st.url === HOME ? "" : st.url,
     title: st.title,
     loading: st.loading,
+    text: !!st.text,
     typing: st.typing,
     stage: st.stage,
     shown: !!st.shown,
@@ -3610,10 +3912,10 @@ function hue(s) {
   return h;
 }
 function qr() {
-  var base = "http://" + lanIp() + ":" + PORT + "/", q = qrcode(0, "M");
-  q.addData(base + "#" + cfg.code);
+  var base2 = "http://" + lanIp() + ":" + PORT + "/", q = qrcode(0, "M");
+  q.addData(base2 + "#" + cfg.code);
   q.make();
-  return { addr: base.replace(/^http:\/\/|\/$/g, ""), svg: q.createSvgTag({ cellSize: 8, margin: 16, scalable: true }) };
+  return { addr: base2.replace(/^http:\/\/|\/$/g, ""), svg: q.createSvgTag({ cellSize: 8, margin: 16, scalable: true }) };
 }
 var pairAt = 0;
 var pairIds = [];

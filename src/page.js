@@ -200,14 +200,17 @@ module.exports = function (K, S, cfg) {
     while (out.length < 6 && (n = w.nextNode())) { var t = clean(n.nodeValue); if (t && !/^(STYLE|SCRIPT|NOSCRIPT)$/.test(n.parentNode.tagName) && out.indexOf(t) < 0) out.push(t); }
     return out;
   }
-  api.list = function () {
-    var by = {}, items = [], head = '', here = location.href.split('#')[0], own = location.hostname;
-    each(all('h1,h2,h3,a[href]'), function (a) {
+  // D: bağlantıları okunan belge, HERE: adresi. Yalnızca metin olarak alınan sayfalarda ekrandakinden farklıdır.
+  var D = document, HERE = '';
+  function at() { return HERE || location.href.split('#')[0]; }
+  function list() {
+    var by = {}, items = [], head = '', here = at(), own = location.hostname;
+    each(all('h1,h2,h3,a[href]', D), function (a) {
       if (a.tagName !== 'A') { if (!a.closest('a') && !a.querySelector('a')) head = clean(a.textContent).slice(0, 60); return; }
       if (items.length >= 500 || !/^https?:$/.test(a.protocol)) return;
       var u = a.href.split('#')[0], i = a.querySelector('img'), p = a, n = 0, card = a;
       if (u === here || u.length > 1500) return;
-      while (n++ < 2 && (p = p.parentElement) && p !== document.body) {
+      while (n++ < 2 && (p = p.parentElement) && p !== D.body) {
         if ([].some.call(all('a[href]', p), function (x) { return x.href.split('#')[0] !== u; })) break;
         card = p; i = i || p.querySelector('img');
       }
@@ -218,10 +221,11 @@ module.exports = function (K, S, cfg) {
       o = by[u] = { u: u, t: t.slice(0, 120), s: sub.slice(0, 100), i: pic, h: head }; items.push(o);
     });
     items = items.filter(function (o) { return o.t; });
-    return str({ items: items, find: !!box(), next: !!nextEl() });
-  };
+    return { items: items, find: !!box(), next: !!nextEl() };
+  }
+  api.list = function () { return str(list()); };
   function box() {
-    return [].filter.call(all('input'), function (i) { return /^(search|text)$/.test(i.type) && (i.type === 'search' || /^(q|s|search|query|ara|arama|kelime|keyword)$/i.test(i.name || i.id) || /\bara\b|arama|search/i.test(i.placeholder)); })[0] || null;
+    return [].filter.call(all('input', D), function (i) { return /^(search|text)$/.test(i.type) && (i.type === 'search' || /^(q|s|search|query|ara|arama|kelime|keyword)$/i.test(i.name || i.id) || /\bara\b|arama|search/i.test(i.placeholder)); })[0] || null;
   }
   api.find = function (t) {
     var i = box();
@@ -235,12 +239,63 @@ module.exports = function (K, S, cfg) {
     return true;
   };
   function nextEl() {
-    var here = location.href.split('#')[0], links = [].slice.call(all('a[href]')), hit = null, m = /^(.*(?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode|ep)[-_\/=]?)(\d+)(.*)$/i.exec(here) || /^(.*[-_\/])(\d+)([-_.]?(?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode).*)$/i.exec(here);
+    var here = at(), links = [].slice.call(all('a[href]', D)), hit = null, m = /^(.*(?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode|ep)[-_\/=]?)(\d+)(.*)$/i.exec(here) || /^(.*[-_\/])(\d+)([-_.]?(?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode).*)$/i.exec(here);
     if (m) { var n = String(+m[2] + 1); while (n.length < m[2].length) n = '0' + n; var want = (m[1] + n + m[3]).replace(/\/$/, ''); hit = links.filter(function (a) { return a.href.split('#')[0].replace(/\/$/, '') === want; })[0]; }
     return hit || links.filter(function (a) { var t = clean(a.textContent + ' ' + a.title); return a.hostname === location.hostname && t.length < 90 && a.href.split('#')[0] !== here && /sonraki\s*b[öo]l[üu]m|next\s*episode/i.test(t); })[0] || null;
   }
   api.next = function () { var e = nextEl(); if (e) location.href = e.href; return !!e; };
 
+
+  // ---------- Metin olarak okuma: sayfa açılmaz, resmi, reklamı ve betiği hiç yüklenmez ----------
+  function playable() {
+    if (/^https?:\/\/[^\/]+\/?$/.test(HERE)) return false;
+    var box = '[id*="player" i],[class*="player" i],[id*="oynat" i],[class*="oynat" i],[class*="embed" i],[id*="embed" i]';
+    return [].some.call(all('video,iframe', D), function (e) {
+      if (e.tagName === 'VIDEO') return !e.hasAttribute('loop');
+      var u = e.getAttribute('src') || e.getAttribute('data-src') || e.getAttribute('data-lazy-src') || '';
+      return !/youtu|google|facebook|disqus|twitter/i.test(u) && !spam.test(u) && (e.hasAttribute('allowfullscreen') || /player|embed|oynat|video|play/i.test(u) || !!e.closest(box));
+    }) || /b(o|ö|%C3%B6)l(u|ü|%C3%BC)m|episode|film|movie|watch/i.test(HERE.replace(/^https?:\/\/[^\/]+/, '')) && [].some.call(all(box, D), function (e) { return !/^(A|BUTTON|I|SPAN|SVG|LI|LINK|SCRIPT)$/i.test(e.tagName) && !e.querySelector('a[href] img'); });
+  }
+  function form() {
+    var i = box(), f = i && i.form;
+    if (!f || !i.name || (f.getAttribute('method') || 'get').toLowerCase() !== 'get') return null;
+    var a = f.getAttribute('action'), q = [];
+    if (/^\s*(#|javascript:)/i.test(a || '')) return null;
+    each(all('input[type=hidden][name]', f), function (h) { q.push(encodeURIComponent(h.name) + '=' + encodeURIComponent(h.value)); });
+    q.push(encodeURIComponent(i.name) + '=');
+    return new URL(a || HERE, HERE).href.replace(/[?#].*$/, '') + '?' + q.join('&');
+  }
+  api.read = function (u, from) {
+    var stop = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (stop) stop.abort(); }, 15000), end, code;
+    var opt = { credentials: 'include', headers: { Accept: 'text/html,application/xhtml+xml' } };
+    if (stop) opt.signal = stop.signal;
+    if (from) opt.referrer = from;
+    return fetch(u, opt).then(function (r) {
+      end = r.url || u; code = r.status;
+      if (!r.ok || !/html/.test(r.headers.get('content-type') || '')) throw new Error('durum ' + code);
+      var c = /charset=["']?([\w-]+)/i.exec(r.headers.get('content-type')) || [0, 'utf-8'];
+      return r.arrayBuffer().then(function (b) { return new TextDecoder(c[1]).decode(b); });
+    }).then(function (s) {
+      clearTimeout(t);
+      var d = new DOMParser().parseFromString(s, 'text/html');
+      if (!d.querySelector('base[href]')) { var b = d.createElement('base'); b.href = end; d.head.insertBefore(b, d.head.firstChild); }
+      D = d; HERE = end.split('#')[0];
+      try { return str({ u: HERE, title: clean(d.title), play: playable(), form: form(), list: list() }); } finally { D = document; HERE = ''; }
+    }).catch(function (e) { clearTimeout(t); return str({ code: code || 0, err: String(e && e.message).slice(0, 100) }); });
+  };
+  // Bekleme ekranı. Yükleme gövde oluşunca kesilir; daha erken kesilirse tarayıcı sayfayı hiç çizmiyor.
+  if (location.pathname === '/robots.txt' && !raw) {
+    var name = '', still = false, wait = [], read = api.read, eye = new MutationObserver(function () { if (document.body) { eye.disconnect(); window.stop(); still = true; api.card(name); wait.splice(0).forEach(function (f) { f(); }); } });
+    // Durdurma, süren okumayı da keseceği için okuma ondan sonra başlar
+    api.read = function (u, from) { return new Promise(function (ok) { if (still) ok(); else wait.push(ok); }).then(function () { return read(u, from); }); };
+    api.card = function (t) {
+      name = t;
+      if (!still) return;
+      document.body.textContent = ''; document.body.style.cssText = 'margin:0;background:#0b0b0d'; document.body.appendChild(draw(t));
+    };
+    eye.observe(document, { childList: true, subtree: true });
+    return;
+  }
   function ready() { tell({ t: 'ready', title: document.title, w: innerWidth, h: innerHeight }); }
   document.addEventListener('DOMContentLoaded', function () { ready(); setTimeout(ready, 2500); });
   window.addEventListener('load', ready);
@@ -294,11 +349,11 @@ module.exports = function (K, S, cfg) {
     return true;
   }
   function drop() { ['data-tva', 'data-tvs', 'data-tvp'].forEach(function (n) { mark(n, []); }); document.documentElement.removeAttribute('data-tvf'); stage = null; api.bare(); }
-  function draw() {
+  function draw(name) {
     var n = document.createElement('div'), t = document.createElement('div'), s = document.createElement('div');
     n.style.cssText = 'all:initial;position:fixed;left:0;top:0;width:100vw;height:100vh;background:#0b0b0d;z-index:2147482000;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;color:#fff;visibility:visible';
     t.style.cssText = 'font-size:44px;font-weight:700;margin:0 80px 18px;text-align:center'; s.style.cssText = 'font-size:26px;color:#a9a9b2';
-    t.textContent = document.title.slice(0, 80); s.textContent = 'Telefondan seçin. Sayfayı görmek için kumandada bir ok tuşuna basın.';
+    t.textContent = (name === undefined ? document.title : name).slice(0, 80); s.textContent = 'Telefondan seçin. Sayfayı görmek için kumandada bir ok tuşuna basın.';
     n.appendChild(t); n.appendChild(s); return n;
   }
   // Sayfanın kendisini göster
