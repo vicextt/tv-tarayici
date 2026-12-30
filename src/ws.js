@@ -1,7 +1,6 @@
 // Küçük WebSocket katmanı (RFC 6455). TV'deki eski Node sürümü için bağımlılıksız.
 var crypto = require('crypto');
 var http = require('http');
-var https = require('https');
 var url = require('url');
 var GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 var MAX = 32 * 1024 * 1024;
@@ -102,11 +101,9 @@ exports.serve = function (req, sock, head) {
 };
 
 exports.connect = function (address, cb) {
-  var u = url.parse(address), done = false, tls = u.protocol === 'wss:';
+  var u = url.parse(address), done = false;
   function fin(e, c) { if (!done) { done = true; cb(e, c); } }
-  // wss yalnızca TV'nin kendi kumanda kanalı için; sertifikasını TV kendisi imzalar.
-  var req = (tls ? https : http).request({
-    rejectUnauthorized: false,
+  var req = http.request({
     host: u.hostname, port: u.port, path: u.path, agent: false,
     headers: { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': 13, 'Sec-WebSocket-Key': crypto.randomBytes(16).toString('base64') }
   });
