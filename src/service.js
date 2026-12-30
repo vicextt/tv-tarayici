@@ -603,17 +603,25 @@ function move(dx, dy, edge) {
   pos.y = Math.max(0, Math.min(view.h - 2, ny));
   dirty = true; flush();
 }
+// İmleç her harekette, sayfaya fare olayı ise en çok 150 ms'de bir gider: her olay sitede
+// "üzerine gelme" hesabı başlatıyor ve zayıf TV'de imleci geciktiriyor. Durunca son konum mutlaka yollanır.
+var hoverAt = 0, hoverT = null;
+function hover() {
+  clearTimeout(hoverT); hoverT = null; hoverAt = Date.now();
+  cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: Math.round(pos.x), y: Math.round(pos.y) });
+}
 function flush() {
   if (moving || !dirty || !conn) return;
   moving = true; dirty = false;
-  var x = Math.round(pos.x), y = Math.round(pos.y), left = 2;
-  var t = setTimeout(function () { left = 0; done(); }, 400);
-  function done() { if (--left > 0) return; clearTimeout(t); if (left < -1) return; left = -9; moving = false; flush(); }
-  page('window.' + K + '&&' + K + '.cursor(' + x + ',' + y + ')', done);
-  cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x, y: y }, done);
+  var over = false, t = setTimeout(done, 400);
+  function done() { if (over) return; over = true; clearTimeout(t); moving = false; flush(); }
+  page('window.' + K + '&&' + K + '.cursor(' + Math.round(pos.x) + ',' + Math.round(pos.y) + ')', done);
+  if (Date.now() - hoverAt >= 150) hover();
+  else if (!hoverT) hoverT = setTimeout(hover, 150);
 }
 function click() {
   touched();
+  clearTimeout(hoverT); hoverT = null;
   var x = Math.round(pos.x), y = Math.round(pos.y);
   call('cursor', [x, y]);
   if (cfg.altClick) return call('click', [x, y]);

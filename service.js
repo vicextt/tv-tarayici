@@ -2116,7 +2116,7 @@ var require_package = __commonJS({
     module2.exports = {
       name: "tv-tarayici",
       appName: "TV Taray\u0131c\u0131",
-      version: "2.0.8",
+      version: "2.0.9",
       description: "Reklam engelleyicili, telefondan kontrol edilen taray\u0131c\u0131",
       packageType: "app",
       appPath: "index.html",
@@ -2169,13 +2169,12 @@ var require_page = __commonJS({
         if (!root()) return;
         if (!cur) {
           cur = document.createElement("div");
-          cur.style.cssText = 'all:initial;position:fixed!important;z-index:2147483647!important;pointer-events:none!important;width:34px;height:34px;transition:opacity .3s;background:url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><path d="M3 2v25l7-6 4 10 5-2-4-10h9z" fill="#fff" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/></svg>') + '") no-repeat';
+          cur.style.cssText = 'all:initial;position:fixed!important;left:0;top:0;will-change:transform;contain:strict;z-index:2147483647!important;pointer-events:none!important;width:34px;height:34px;transition:opacity .3s;background:url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><path d="M3 2v25l7-6 4 10 5-2-4-10h9z" fill="#fff" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/></svg>') + '") no-repeat';
         }
         var h = host();
         if (cur.parentNode !== h) h.appendChild(cur);
-        cur.style.left = (x - 3) / zoom + "px";
-        cur.style.top = (y - 2) / zoom + "px";
-        cur.style.opacity = 1;
+        cur.style.transform = "translate3d(" + (x - 3) / zoom + "px," + (y - 2) / zoom + "px,0)";
+        if (cur.style.opacity !== "1") cur.style.opacity = 1;
         clearTimeout(hideT);
         hideT = setTimeout(function() {
           cur.style.opacity = 0;
@@ -4384,28 +4383,34 @@ function move(dx, dy, edge) {
   dirty = true;
   flush();
 }
+var hoverAt = 0;
+var hoverT = null;
+function hover() {
+  clearTimeout(hoverT);
+  hoverT = null;
+  hoverAt = Date.now();
+  cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: Math.round(pos.x), y: Math.round(pos.y) });
+}
 function flush() {
   if (moving || !dirty || !conn) return;
   moving = true;
   dirty = false;
-  var x = Math.round(pos.x), y = Math.round(pos.y), left = 2;
-  var t = setTimeout(function() {
-    left = 0;
-    done();
-  }, 400);
+  var over = false, t = setTimeout(done, 400);
   function done() {
-    if (--left > 0) return;
+    if (over) return;
+    over = true;
     clearTimeout(t);
-    if (left < -1) return;
-    left = -9;
     moving = false;
     flush();
   }
-  page("window." + K + "&&" + K + ".cursor(" + x + "," + y + ")", done);
-  cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }, done);
+  page("window." + K + "&&" + K + ".cursor(" + Math.round(pos.x) + "," + Math.round(pos.y) + ")", done);
+  if (Date.now() - hoverAt >= 150) hover();
+  else if (!hoverT) hoverT = setTimeout(hover, 150);
 }
 function click() {
   touched();
+  clearTimeout(hoverT);
+  hoverT = null;
   var x = Math.round(pos.x), y = Math.round(pos.y);
   call("cursor", [x, y]);
   if (cfg.altClick) return call("click", [x, y]);

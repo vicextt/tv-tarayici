@@ -23,14 +23,14 @@ module.exports = function (K, S, cfg) {
     if (!root()) return;
     if (!cur) {
       cur = document.createElement('div');
-      cur.style.cssText = 'all:initial;position:fixed!important;z-index:2147483647!important;pointer-events:none!important;width:34px;height:34px;transition:opacity .3s;' +
+      cur.style.cssText = 'all:initial;position:fixed!important;left:0;top:0;will-change:transform;contain:strict;z-index:2147483647!important;pointer-events:none!important;width:34px;height:34px;transition:opacity .3s;' +
         'background:url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><path d="M3 2v25l7-6 4 10 5-2-4-10h9z" fill="#fff" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/></svg>') + '") no-repeat';
     }
     var h = host();
     if (cur.parentNode !== h) h.appendChild(cur);
-    cur.style.left = (x - 3) / zoom + 'px';
-    cur.style.top = (y - 2) / zoom + 'px';
-    cur.style.opacity = 1;
+    // transform sayfayı yeniden dizdirmez, yalnızca imleç katmanı kayar
+    cur.style.transform = 'translate3d(' + (x - 3) / zoom + 'px,' + (y - 2) / zoom + 'px,0)';
+    if (cur.style.opacity !== '1') cur.style.opacity = 1;
     clearTimeout(hideT);
     hideT = setTimeout(function () { cur.style.opacity = 0; }, 4000);
   };
