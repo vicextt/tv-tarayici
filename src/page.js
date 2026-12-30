@@ -545,6 +545,12 @@ module.exports = function (K, S, cfg) {
     [].slice.call(document.querySelectorAll('iframe'), 0, 6).forEach(function (f) { o.push('iframe ' + box(f) + (f.closest('[data-tvgizli]') ? ' gizli' : '') + ' ' + addr(f.src)); });
     var t = document.body ? document.body.innerText.replace(/\s+/g, ' ').trim() : '';
     if (!top && t) o.push('yazı: ' + t.slice(0, 120));
+    // Oynatıcı yarıda kaldıysa nerede kaldığı: son betik ve belgenin sonu
+    if (!top && !document.querySelector('video')) {
+      var sc = document.querySelectorAll('script'), end = sc[sc.length - 1], html = root() ? root().outerHTML : '';
+      o.push(Math.round(performance.now() / 1000) + ' sn, ' + html.length + ' harf, ' + sc.length + ' betik, son: ' + (end ? end.src ? addr(end.src) : 'gömülü ' + end.textContent.trim().slice(0, 60) : 'yok'));
+      o.push('sonu: ' + html.replace(/\?[^"'\s]*/g, '?').replace(/\s+/g, ' ').slice(-160));
+    }
     return o.join(' | ');
   };
 

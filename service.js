@@ -2116,7 +2116,7 @@ var require_package = __commonJS({
     module2.exports = {
       name: "tv-tarayici",
       appName: "TV Taray\u0131c\u0131",
-      version: "2.0.4",
+      version: "2.0.5",
       description: "Reklam engelleyicili, telefondan kontrol edilen taray\u0131c\u0131",
       packageType: "app",
       appPath: "index.html",
@@ -2940,6 +2940,11 @@ var require_page = __commonJS({
         });
         var t = document.body ? document.body.innerText.replace(/\s+/g, " ").trim() : "";
         if (!top && t) o.push("yaz\u0131: " + t.slice(0, 120));
+        if (!top && !document.querySelector("video")) {
+          var sc = document.querySelectorAll("script"), end = sc[sc.length - 1], html = root() ? root().outerHTML : "";
+          o.push(Math.round(performance.now() / 1e3) + " sn, " + html.length + " harf, " + sc.length + " betik, son: " + (end ? end.src ? addr(end.src) : "g\xF6m\xFCl\xFC " + end.textContent.trim().slice(0, 60) : "yok"));
+          o.push("sonu: " + html.replace(/\?[^"'\s]*/g, "?").replace(/\s+/g, " ").slice(-160));
+        }
         return o.join(" | ");
       };
       function site(h) {
@@ -3510,6 +3515,7 @@ var easyTry = null;
 var errs = [];
 var reqs = {};
 var reqN = 0;
+var pend = {};
 function easyOf(u) {
   var h = hostOf(u);
   return easyTry && easyTry.h === h ? easyTry.v : cfg.easy[h] || 0;
@@ -3699,6 +3705,7 @@ var events = {
     errs = [];
     reqs = {};
     reqN = 0;
+    pend = {};
     st.bad = "";
     st.vinfo = "";
     if (easyTry && easyTry.h !== hostOf(p.frame.url)) easyTry = null;
@@ -3756,9 +3763,14 @@ var events = {
       reqN++;
       reqs[p.requestId] = p.request.url;
     }
+    if (/^(Document|Script|Stylesheet|XHR|Fetch)$/.test(p.type) && p.frameId !== mainFrame) pend[p.requestId] = { u: p.request.url, y: p.type, t: Date.now() };
     if (p.type === "Document" && p.frameId === mainFrame) st.want = p.request.url;
   },
+  "Network.loadingFinished": function(p) {
+    delete pend[p.requestId];
+  },
   "Network.loadingFailed": function(p) {
+    delete pend[p.requestId];
     if (p.blockedReason === "inspector") {
       st.blocked++;
       push();
@@ -3770,7 +3782,7 @@ var events = {
   },
   "Runtime.exceptionThrown": function(p) {
     var d = p.exceptionDetails || {}, t = d.exception && d.exception.description || d.text || "";
-    if (d.url) fail(t.split("\n")[0].slice(0, 90) + " " + shortUrl(d.url));
+    fail(t.split("\n")[0].slice(0, 90) + " " + (d.url ? shortUrl(d.url) : "g\xF6m\xFCl\xFC") + ":" + ((d.lineNumber || 0) + 1));
   },
   "Page.screencastFrame": function(p) {
     if (!cast) {
@@ -3905,6 +3917,10 @@ function why() {
     push();
   }
   if (!left) return fin();
+  Object.keys(pend).slice(0, 8).forEach(function(id) {
+    var q = pend[id], s = Math.round((Date.now() - q.t) / 1e3);
+    if (s >= 3) out.push("BEKLEYEN " + q.y + " " + s + " sn " + shortUrl(q.u));
+  });
   setTimeout(fin, 3e3);
   ids.forEach(function(id) {
     cdp("Runtime.evaluate", { expression: "window." + K + "&&" + K + ".why()", contextId: Number(id), returnByValue: true }, function(e, r) {
@@ -4149,6 +4165,7 @@ function sendCopy(o, next) {
 }
 function copy(c) {
   if (cast !== c) return;
+  var asked = Date.now();
   askCopy(function(o) {
     if (cast !== c) return;
     function again(ms) {
@@ -4163,8 +4180,9 @@ function copy(c) {
     var same = c.last === o.r + ":" + o.x + ":" + o.y;
     c.last = o.r + ":" + o.x + ":" + o.y;
     if (same) return again(c.hurry > Date.now() ? 250 : 600);
+    if (o.html) c.full = Date.now() + (o.ms || 0) * 10;
     sendCopy(o, function() {
-      again(o.html ? Math.max(c.hurry > Date.now() ? 350 : 1e3, (o.ms || 0) * 12) : 120);
+      again(o.html ? Math.min(15e3, Math.max(c.hurry > Date.now() ? 800 : 2e3, (o.ms || 0) * 20, (Date.now() - asked) * 5)) : 120);
     });
   });
 }
@@ -4172,7 +4190,7 @@ function hurry() {
   if (!cast || !cfg.way) return;
   var c = cast;
   c.hurry = Date.now() + 2500;
-  if (!frameDone) {
+  if (!frameDone && Date.now() - (c.full || 0) > 1500) {
     clearTimeout(c.t);
     c.t = setTimeout(function() {
       copy(c);
