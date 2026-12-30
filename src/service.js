@@ -230,6 +230,11 @@ var events = {
     else if (m.t === 'skip') tapAt = Date.now();
     else if (m.t === 'stuck') stuck(m);
     else if (m.t === 'warm') warm();
+    else if (m.t === 'mend') {
+      st.bad = 'TV görüntüyü çözemedi (hata 3)'; push();
+      send({ toast: m.v ? 'TV görüntüyü çözemedi, 720p ile deneniyor' : 'TV bu videoyu çözemiyor' });
+      if (m.v === 'yenile') { net(true); cdp('Page.reload'); }
+    }
     else if (m.t === 'moved') worked();
     else if (m.t === 'vinfo') { st.vinfo = String(m.s).slice(0, 400); push(); }
     else if (m.t === 'popup') { st.blocked++; push(); }
@@ -366,7 +371,7 @@ function why() {
   function fin() {
     if (done) return;
     done = true;
-    st.diag = ['Sürüm ' + VER + (allowed(st.url) ? ', engelleme kapalı' : '') + ', kip ' + easy].concat(out, errs.length ? ['HATALAR ' + errs.join('; ')] : []).join('\n').slice(0, 3000);
+    st.diag = ['Sürüm ' + VER + (!cfg.ad ? ', reklam engelleyici KAPALI' : allowed(st.url) ? ', bu sitede engelleme kapalı' : '') + ', kip ' + easy].concat(out, errs.length ? ['HATALAR ' + errs.join('; ')] : []).join('\n').slice(0, 3000);
     push();
   }
   if (!left) return fin();

@@ -250,7 +250,10 @@ module.exports = function (K, S, cfg) {
   api.calm = function (on) {
     busy = on;
     // Dönüp duran sessiz afiş videoları filmle aynı anda oynamasın.
-    if (on) [].forEach.call(document.querySelectorAll('video'), function (v) { if (v.loop && v.muted && !v.controls && !v.paused) v.pause(); });
+    if (on) [].forEach.call(document.querySelectorAll('video'), function (v) { if (v.loop && v.muted && !v.controls && !v.paused && !(v.duration > 125)) {
+      // Durdurmak yetmez: TV'nin video çözücüsü ancak kaynak bırakılınca boşalır.
+      try { v.pause(); [].forEach.call(v.querySelectorAll('source'), function (s) { s.parentNode.removeChild(s); }); v.removeAttribute('src'); v.load(); } catch (e) {}
+    } });
     if (cfg.easy) return;
     if (on && !calmEl && root()) {
       calmEl = document.createElement('style');
@@ -383,7 +386,8 @@ module.exports = function (K, S, cfg) {
   try { store = window.sessionStorage; low = store.getItem('tv720') === '1'; } catch (e) {}
   // Elle seçilince yalnızca o kalite bırakılır.
   var levels = [], auto = cfg.q === 'auto';
-  if (cfg.q && !cfg.easy && !off()) {
+  // Kalite sınırı reklam engellemeden bağımsızdır: TV 1080p üstünü çözemeyebilir.
+  if (cfg.q && !cfg.easy) {
     var limit = auto ? (low ? 720 : 1080) : Number(cfg.q), exact = !auto && cut1();
     var trim = function (s) {
       if (noAds && isVast(s)) { tell({ t: 'hidden', n: 1 }); return EMPTY; }
@@ -461,6 +465,28 @@ module.exports = function (K, S, cfg) {
     if (steer(0, 720)) { low = true; try { store.setItem('tv720', '1'); } catch (e) {} return 'ok'; }
     return keep(true);
   };
+  // TV videoyu çözemedi (hata 3): önce 720p sınırıyla oynatıcı toparlanır, olmazsa sayfa 720p ile kaldığı yerden açılır.
+  var mends = 0;
+  function mend(v) {
+    if (!v.error || v.error.code !== 3 || !v.isConnected || mends > 1) return;
+    mends++;
+    var g = engine(), at = v.currentTime, first = !low;
+    if (mends === 1 && g && g.hls && g.hls.recoverMediaError) {
+      if (steer(0, 720)) { low = true; try { store.setItem('tv720', '1'); } catch (e) {} }
+      tell({ t: 'mend', v: 'ok' });
+      try { g.hls.recoverMediaError(); } catch (e) {}
+      setTimeout(function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); }, 500);
+      setTimeout(function () { mend(v); }, 8000);
+      return;
+    }
+    last = { v: v, c: at };
+    tell({ t: 'mend', v: (first || mends > 1) && choice && keep(true) || '' });
+  }
+  document.addEventListener('error', function (e) {
+    var v = e.target;
+    // Çoğu oynatıcı kendisi toparlar; ona birkaç saniye tanı.
+    if (v.tagName === 'VIDEO' && v.duration > 125) setTimeout(function () { mend(v); }, 4000);
+  }, true);
   api.quality = function (q) {
     var h = q === 'auto' ? 0 : Number(q);
     low = false; try { store.removeItem('tv720'); } catch (e) {}
