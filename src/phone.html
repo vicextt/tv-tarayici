@@ -82,7 +82,7 @@ function list() {
   if (!s) return;
   const r = el('div', 'r'), add = (t, f) => { const x = el('button', '', t); x.onclick = f; r.append(x); };
   if (!s.home) add(s.fav ? 'Favoriden çıkar' : 'Favoriye ekle', () => { send({ c: 'fav' }); menu(false); });
-  add('Tombala', () => { send({ c: 'game' }); menu(false); }); add('Güncelle', () => { send({ c: 'update' }); menu(false); }); add('Geçmişi sil', () => { send({ c: 'clear' }); menu(false); });
+  add('Tabu', () => { send({ c: 'game' }); menu(false); }); add('Güncelle', () => { send({ c: 'update' }); menu(false); }); add('Geçmişi sil', () => { send({ c: 'clear' }); menu(false); });
   if (s.favs.length) b.append(el('h2', '', 'Favoriler'), ...s.favs.map(row));
   if (s.recent.length) b.append(el('h2', '', 'Son açılanlar'), ...s.recent.map(row));
   b.append(r, el('p', '', 'Sürüm ' + s.ver));

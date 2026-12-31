@@ -14,13 +14,13 @@ var pageScript = require('./page.js');
 var pairScript = require('./pair.js');
 var phoneHtml = require('./phone.html');
 var homeHtml = require('./home.html');
-var tombala = require('./tombala.js');
-var gameTvHtml = require('./tombala-tv.html');
-var gameHtml = require('./tombala.html');
+var tabu = require('./tabu.js');
+var gameTvHtml = require('./tabu-tv.html');
+var gameHtml = require('./tabu.html');
 
 var PORT = 8790;
 var HOME = 'http://127.0.0.1:' + PORT + '/home';
-var GAME = 'http://127.0.0.1:' + PORT + '/tombala';
+var GAME = 'http://127.0.0.1:' + PORT + '/tabu';
 var FILE = '/home/owner/share/tvTarayici.json';
 var K = '_' + crypto.randomBytes(8).toString('hex');
 var SECRET = crypto.randomBytes(16).toString('hex');
@@ -270,7 +270,7 @@ function lanIp() {
   Object.keys(n).forEach(function (k) { n[k].forEach(function (a) { if ((a.family === 'IPv4' || a.family === 4) && !a.internal) out.push(a.address); }); });
   return out.filter(function (a) { return /^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\./.test(a); })[0] || out[0] || '127.0.0.1';
 }
-var game = tombala(function () {
+var game = tabu(function () {
   var base = 'http://' + lanIp() + ':' + PORT + '/t', q = qrcode(0, 'M');
   q.addData(base); q.make();
   return { addr: base.slice(7), svg: q.createSvgTag({ cellSize: 8, margin: 8, scalable: true }) };
@@ -303,7 +303,7 @@ function unpair() {
 }
 function home() {
   var q = qr();
-  var tiles = '<a href="/tombala"><b style="background:#c8302b">90</b><span>Tombala</span></a>' + cfg.favs.slice(0, 11).map(function (f) {
+  var tiles = '<a href="/tabu"><b style="background:#c8302b">T</b><span>Tabu</span></a>' + cfg.favs.slice(0, 11).map(function (f) {
     return '<a href="' + esc(f.u) + '"><b style="background:hsl(' + hue(hostOf(f.u)) + ',42%,38%)">' + esc((f.t || '?').charAt(0).toUpperCase()) + '</b><span>' + esc(f.t) + '</span></a>';
   }).join('');
   var map = { CLS: phones.length ? 'on' : '', QR: q.svg, ADDR: q.addr, CODE: cfg.code, TILES: tiles };
@@ -321,7 +321,7 @@ var server = http.createServer(function (req, res) {
   var p = url.parse(req.url).pathname;
   if (p === '/') return out(200, 'text/html', phoneHtml);
   if (p === '/t') return out(200, 'text/html', gameHtml);
-  if (p === '/tombala' && local(req)) return out(200, 'text/html', gameTvHtml);
+  if (p === '/tabu' && local(req)) return out(200, 'text/html', gameTvHtml);
   if (p === '/home' && local(req)) return out(200, 'text/html', home());
   if (p === '/hello' && local(req) && /^http:\/\/(127\.0\.0\.1|localhost):8081$/.test(req.headers.origin || '')) {
     active = true; attach();
@@ -342,7 +342,7 @@ server.on('upgrade', function (req, sock, head) {
     var m;
     try { m = JSON.parse(s); } catch (e) { return; }
     if (!m || typeof m !== 'object') return;
-    // Tombala oyuncuları TV'yi yönetemez: bu bağlantı artık yalnızca oyuna gider
+    // Oyuncular TV'yi yönetemez: bu bağlantı artık yalnızca oyuna gider
     if (!ok && m.oyun) { if (m.oyun === 'tv') { if (local(req)) game.tv(c); } else game.join(c, m); return; }
     if (!ok && m.hello) { if (Date.now() - pairAt > 20000) pair(); return; }
     if (!ok) {

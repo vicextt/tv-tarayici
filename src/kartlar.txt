@@ -1,0 +1,194 @@
+Kardan adam:kış,havuç,beyaz,yuvarlamak,burun
+Lahmacun:kıyma,hamur,ayran,limon,fırın
+Yılbaşı:aralık,ocak,gece,kutlama,hindi
+Uçak:pilot,gökyüzü,havaalanı,kanat,hostes
+Berber:saç,makas,tıraş,sakal,kesmek
+Düğün:gelin,damat,takı,salon,evlenmek
+Buzdolabı:soğuk,mutfak,yemek,dondurucu,beyaz eşya
+Fil:hortum,büyük,hayvan,Afrika,diş
+Galatasaray:futbol,sarı,kırmızı,aslan,Fenerbahçe
+Nasreddin Hoca:eşek,fıkra,göl,kavuk,Akşehir
+Kına gecesi:gelin,düğün,ağlamak,el,kız evi
+Çay:bardak,demlik,Rize,içmek,şeker
+Asansör:bina,kat,düğme,merdiven,çıkmak
+Diş hekimi:dolgu,çürük,koltuk,ağız,çekmek
+Deprem:sallanmak,fay,yıkılmak,bina,Richter
+Mangal:et,kömür,piknik,ateş,köfte
+Kapalıçarşı:İstanbul,altın,turist,alışveriş,dükkan
+Pasaport:yurt dışı,vize,gümrük,ülke,seyahat
+Güneş gözlüğü:yaz,cam,göz,takmak,ışık
+Penguen:kutup,siyah,beyaz,buz,kuş
+Kahve falı:fincan,Türk kahvesi,gelecek,telve,bakmak
+Bayram harçlığı:para,el öpmek,çocuk,şeker,ziyaret
+Trafik ışığı:kırmızı,yeşil,araba,durmak,sarı
+Denizaltı:su,gemi,periskop,derin,asker
+Halay:düğün,davul,zurna,oynamak,mendil
+Ehliyet:araba,sürücü,sınav,kurs,polis
+Zürafa:boyun,uzun,hayvan,yaprak,Afrika
+Baklava:tatlı,Gaziantep,fıstık,şerbet,yufka
+Kütüphane:kitap,sessiz,okumak,raf,ödünç
+Ambulans:hasta,hastane,siren,acil,112
+Barış Manço:şarkı,uzun saç,yüzük,Dağlar Dağlar,bıyık
+Kemer:pantolon,takmak,bel,deri,uçak
+Tavla:zar,pul,oyun,kapı,mars
+Hamam:kese,sıcak,yıkanmak,göbek taşı,tellak
+Paraşüt:atlamak,uçak,gökyüzü,açılmak,düşmek
+Karadeniz:hamsi,Trabzon,yeşil,kemençe,Temel
+Karınca:küçük,çalışkan,böcek,yuva,ağustos böceği
+Kumanda:televizyon,kanal,düğme,pil,değiştirmek
+Çanakkale:savaş,boğaz,şehit,Truva,köprü
+Sünnet:çocuk,erkek,düğün,kesmek,pelerin
+Emzik:bebek,ağız,ağlamak,biberon,anne
+Bumerang:atmak,geri gelmek,Avustralya,fırlatmak,tahta
+Kaplumbağa:yavaş,kabuk,tavşan,hayvan,Caretta
+Simit:susam,çay,yuvarlak,sokak,peynir
+Terlik:ev,ayak,anne,giymek,ayakkabı
+Kemal Sunal:İnek Şaban,film,komedi,Hababam Sınıfı,oyuncu
+Taksi:sarı,şoför,araba,ücret,durak
+Hastane:doktor,hemşire,hasta,ameliyat,ilaç
+Gökkuşağı:renk,yağmur,yedi,güneş,gökyüzü
+Futbol:top,gol,maç,kale,stadyum
+Kolonya:limon,el,bayram,koku,dökmek
+Dolmuş:minibüs,şoför,para,yolcu,müsait
+Timsah:diş,nehir,yeşil,gözyaşı,sürüngen
+Nazar boncuğu:mavi,göz,takmak,kem,korumak
+Aşure:tatlı,Nuh,nohut,komşu,buğday
+Kapadokya:balon,peribacası,Nevşehir,mağara,Göreme
+Uyku:yatak,gece,gözlerini kapatmak,rüya,yorgun
+Fotoğraf:çekmek,kamera,gülümsemek,albüm,poz
+Pijama:gece,giymek,yatak,uyumak,çizgili
+Kına:el,kırmızı,gelin,yakmak,boya
+Turşu:lahana,sirke,salatalık,kavanoz,ekşi
+Robot:makine,yapay,metal,programlamak,insan
+Fırtına:rüzgar,yağmur,şimşek,deniz,hava
+Pamukkale:beyaz,Denizli,traverten,termal,su
+Örümcek:ağ,sekiz,bacak,böcek,zehir
+Yoğurt:süt,ayran,kase,mayalamak,beyaz
+Sihirbaz:şapka,tavşan,numara,değnek,gösteri
+Anahtar:kapı,kilit,açmak,ev,metal
+Çöp kutusu:atmak,pis,poşet,kağıt,kapak
+İftar:oruç,Ramazan,ezan,yemek,pide
+Kravat:takım elbise,boyun,bağlamak,erkek,gömlek
+Vampir:kan,diş,Drakula,gece,sarımsak
+Balık tutmak:olta,deniz,yem,iğne,Galata
+Sakız:çiğnemek,balon,naneli,ağız,yapışmak
+Şemsiye:yağmur,açmak,ıslanmak,tutmak,su
+Selfie:fotoğraf,telefon,çekmek,ön kamera,çubuk
+Mantı:Kayseri,yoğurt,hamur,kıyma,küçük
+Kamyon:yük,şoför,büyük,taşımak,araç
+Cumhuriyet:Atatürk,29 Ekim,bayram,ilan,yönetim
+Süpürge:temizlik,toz,elektrikli,yer,cadı
+Kaşıkçı Elması:Topkapı,müze,değerli,taş,Osmanlı
+Kangal:köpek,Sivas,çoban,sucuk,koyun
+İskender:Bursa,döner,yoğurt,tereyağı,domates sosu
+Uzay:gezegen,astronot,yıldız,roket,boşluk
+Okey:taş,ıstaka,dört kişi,kahvehane,oyun
+Horoz:sabah,ötmek,tavuk,Denizli,ibik
+Aslan:kral,orman,yele,kedi,kükremek
+Doğum günü:pasta,mum,hediye,yaş,üflemek
+Sarkıt:mağara,damla,tavan,dikit,kireç
+Merdiven:çıkmak,inmek,basamak,kat,asansör
+Çiğ köfte:acı,bulgur,marul,yoğurmak,Adıyaman
+Müze:tarih,eser,gezmek,eski,sergilemek
+Kelebek:kanat,tırtıl,uçmak,böcek,renkli
+Survivor:ada,Acun,yarışma,ünlüler,dokunulmazlık
+Sivrisinek:ısırmak,kan,yaz,kaşınmak,vızıldamak
+Limonata:sarı,içecek,ekşi,yaz,şeker
+Gölge:güneş,karanlık,ışık,takip etmek,ağaç
+Kurbağa:yeşil,zıplamak,prens,öpmek,göl
+Saklambaç:saymak,ebe,sobe,çocuk,bulmak
+Tren:ray,istasyon,vagon,makinist,Haydarpaşa
+Türk bayrağı:ay,yıldız,kırmızı,direk,dalgalanmak
+Yastık:baş,uyumak,yatak,kaz tüyü,yumuşak
+Döner:et,ekmek,şiş,dürüm,kesmek
+Uğur böceği:kırmızı,siyah,benek,şans,uçmak
+Fatih Sultan Mehmet:İstanbul,fethetmek,padişah,1453,Osmanlı
+Ayna:bakmak,yansıma,cam,kendini,banyo
+Dalgıç:deniz,tüp,su,dalmak,palet
+Kanepe:oturmak,salon,koltuk,uzanmak,mobilya
+Termometre:ateş,derece,ölçmek,sıcaklık,cıva
+Noel Baba:geyik,sakal,hediye,kırmızı,baca
+Kestane:kış,soba,sokak,sıcak,kabuk
+Piyango:bilet,ikramiye,çekiliş,kazanmak,yılbaşı
+Hindi:yılbaşı,yemek,kümes,kabarmak,tavuk
+Çam ağacı:yeşil,süs,yılbaşı,iğne,orman
+Havai fişek:gökyüzü,patlamak,kutlama,renkli,gece
+Geri sayım:on,dokuz,yılbaşı,sıfır,roket
+Konfeti:patlatmak,parti,kağıt,renkli,kutlama
+Ejderha:ateş,kanat,masal,uçmak,Çin
+Karpuz:yaz,kırmızı,çekirdek,Diyarbakır,peynir
+Ütü:kırışık,gömlek,sıcak,buhar,elbise
+Harita:yol,ülke,bakmak,kağıt,yön
+Kaktüs:diken,çöl,bitki,su,saksı
+Banka:para,kredi,hesap,kart,soygun
+Yunus:deniz,memeli,akıllı,zıplamak,gösteri
+Tatil:yaz,deniz,otel,dinlenmek,iş
+Pinokyo:burun,yalan,tahta,kukla,uzamak
+Pide:Ramazan,fırın,hamur,kıymalı,Karadeniz
+Postacı:mektup,dağıtmak,PTT,zarf,kapı
+Çadır:kamp,kurmak,uyumak,doğa,kumaş
+Kına çiçeği:bahçe,saksı,pembe,bitki,tohum
+Sauna:sıcak,terlemek,buhar,Finlandiya,ahşap
+Boks:eldiven,ring,yumruk,Muhammed Ali,dövüş
+Tarkan:şarkıcı,Şımarık,megastar,Kuzu Kuzu,dans
+Mısır:patlamak,sinema,piramit,koçan,sarı
+Dedektif:suç,iz,Sherlock Holmes,araştırmak,cinayet
+Bisiklet:pedal,iki teker,zincir,sürmek,kask
+Kibrit:yakmak,ateş,çöp,kutu,çakmak
+Ayı:bal,kış uykusu,orman,kahverengi,hayvan
+Orkestra:şef,müzik,çalmak,keman,konser
+Pusula:yön,kuzey,mıknatıs,ibre,göstermek
+Televizyon:izlemek,ekran,kanal,dizi,kumanda
+Leylek:bebek,göç,baca,uzun bacak,kuş
+Ay:gece,Dünya,gökyüzü,dolunay,Armstrong
+Bulmaca:gazete,çözmek,kelime,kare,yukarıdan aşağıya
+Gelin:düğün,beyaz,damat,duvak,kaynana
+Satranç:şah,mat,vezir,tahta,at
+Kaynana:gelin,anne,damat,evlilik,dil
+İtfaiye:yangın,söndürmek,kırmızı,su,merdiven
+Dondurma:külah,soğuk,Maraş,yalamak,yaz
+Efes:antik,İzmir,Selçuk,kütüphane,harabe
+Tırnak:parmak,oje,kesmek,uzatmak,makas
+Hırsız:çalmak,polis,maske,ev,yakalamak
+Zeybek:oynamak,Ege,efe,diz,Atatürk
+Kulaklık:müzik,dinlemek,ses,takmak,kablosuz
+Saat:zaman,kol,akrep,yelkovan,dakika
+Volkan:lav,dağ,patlamak,yanardağ,kül
+Zeytin:kahvaltı,yağ,siyah,Ege,çekirdek
+Gürültü:ses,komşu,yüksek,rahatsız,sessiz
+Karaoke:şarkı,mikrofon,söylemek,söz,eğlence
+Dürbün:uzak,bakmak,görmek,göz,yaklaştırmak
+Hacivat:Karagöz,gölge,perde,oyun,Bursa
+Pazar:gün,sebze,tezgah,meyve,pazarlık
+Güreş:yağlı,Kırkpınar,minder,pehlivan,kispet
+Damat:gelin,düğün,evlenmek,takım elbise,ayakkabı
+Börek:yufka,peynir,su,ıspanak,anne
+Berjer:koltuk,oturmak,salon,tek kişilik,mobilya
+Deve:hörgüç,çöl,hendek,kum,hayvan
+Mikrofon:ses,şarkıcı,konuşmak,sahne,tutmak
+Çorap:ayak,giymek,delik,tek,ayakkabı
+Kahvaltı:sabah,peynir,çay,yumurta,Van
+Titanik:gemi,batmak,buzdağı,film,Leonardo DiCaprio
+Ameliyat:doktor,narkoz,kesmek,hastane,dikiş
+Heykel:taş,yontmak,sanat,kıpırdamamak,meydan
+Mumya:Mısır,sargı,piramit,firavun,ölü
+Sinema:film,bilet,patlamış mısır,perde,salon
+İstanbul:Boğaz,şehir,köprü,kalabalık,34
+Traktör:tarla,çiftçi,sürmek,köy,tekerlek
+Cimri:para,harcamak,pinti,Molière,varyemez
+Horlamak:uyku,ses,gece,burun,rahatsız
+Pilav:pirinç,tencere,kuru fasulye,tane,beyaz
+Kırmızı Başlıklı Kız:kurt,büyükanne,orman,sepet,masal
+Bavul:tatil,kıyafet,valiz,tekerlek,toplamak
+Uzaktan eğitim:okul,bilgisayar,Zoom,pandemi,öğretmen
+Kaleci:futbol,eldiven,gol,tutmak,top
+Yalan:doğru,söylemek,Pinokyo,kandırmak,burun
+Dedikodu:arkasından,konuşmak,komşu,anlatmak,kısır
+Kısır:bulgur,altın günü,salata,nar ekşisi,maydanoz
+Hız cezası:polis,radar,araba,para,sürat
+Fren:araba,durmak,pedal,basmak,ayak
+Diyet:kilo,zayıflamak,yemek,kalori,spor
+Ankara:başkent,Anıtkabir,Meclis,şehir,06
+Hipnoz:uyumak,sarkaç,göz,telkin,saat
+Palyaço:sirk,burun,güldürmek,makyaj,kırmızı
+Klima:serin,yaz,hava,sıcak,soğutmak

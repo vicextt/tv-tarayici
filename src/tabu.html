@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Tabu</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1d1a2b">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{background:#1d1a2b}
+body{margin:0 auto;max-width:560px;min-height:100dvh;color:#fff;font:17px/1.4 system-ui,-apple-system,sans-serif;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column}
+[hidden]{display:none!important}h1,p{margin:0}h1{font-size:30px;line-height:1.2}
+button,input{font:inherit;border:0;border-radius:12px;min-height:52px;padding:0 14px;margin:0}button{background:#38334d;color:#fff;font-weight:650;touch-action:manipulation;user-select:none;-webkit-user-select:none}button:active{opacity:.6}button:disabled{opacity:.45}button:focus-visible,input:focus-visible{outline:3px solid #ffcf3f}
+input{background:#fff;color:#1d1a2b;font-size:20px;width:100%}.go{background:#ffcf3f;color:#2b2100}[aria-pressed=true]{background:#fff;color:#1d1a2b}
+.b,#play{display:flex;flex-direction:column;gap:12px}#play{flex:1}.r{display:flex;gap:8px}.r button{flex:1;padding:0 6px}.mu{color:#cfcade;font-size:15px}
+#top{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:12px;padding:10px 14px;font-weight:700}.k0{background:#c2352b}.k1{background:#1f63b5}#tm{font-size:28px;font-variant-numeric:tabular-nums}
+#card{background:#fff;color:#1d1a2b;border-radius:14px;overflow:hidden;text-align:center}#card h1{padding:18px 10px;background:#ffcf3f;overflow-wrap:break-word}#card p{font-size:23px;font-weight:650;padding:9px;border-top:1px solid #e6e2ef}
+#big{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:10px;min-height:150px}
+#act{display:flex;gap:10px}#act button{min-height:84px;font-size:22px;flex:1}#ok{background:#1f7a4a;flex:2!important}#ta{background:#c2352b}
+#tl{display:grid;grid-template-columns:1fr 1fr;gap:10px}#tl>div{border-radius:12px;padding:10px 14px;min-height:90px;overflow-wrap:anywhere}#tl b{display:block}
+</style></head><body>
+<form id="in" class="b"><h1>Tabu</h1><p>Adınızı yazıp katılın.</p><input id="nm" maxlength="14" placeholder="Adınız" autocomplete="given-name" enterkeyhint="go"><button class="go">Katıl</button></form>
+<div id="play" hidden><div id="top"><span id="tt"></span><span id="tm"></span></div>
+<div id="card" hidden></div><div id="big"><h1 id="st" role="status"></h1><p id="sb" class="mu"></p></div>
+<div id="act"><button id="pa">Pas</button><button id="ok">Doğru</button><button id="ta">TABU!</button></div>
+<button id="go" class="go" hidden>Başla</button>
+<div id="lob" class="b"><div id="tl"></div><button id="sw">Takım değiştir</button></div>
+<div id="bo" class="b"><div id="se" class="b"><p class="mu">Tur süresi</p><div class="r" id="sc"></div><p class="mu">Takım başına tur</p><div class="r" id="ro"></div></div><button id="tg"></button><button id="sk">Bu oyuncuyu atla</button><button id="nw">Oyunu baştan başlat</button></div></div>
+<script>
+const $ = i => document.getElementById(i), N = ['Kırmızı', 'Mavi'];
+const get = k => { try { return localStorage[k] || ''; } catch (e) { return ''; } }, put = (k, v) => { try { localStorage[k] = v; } catch (e) {} };
+let id = get('oid'), name = get('oad'), w = null, g = null, me = null, end = 0, full = false, seen = -1;
+if (!id) { id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); put('oid', id); }
+const send = o => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
+const mk = (t, x) => { const e = document.createElement(t); e.textContent = x; return e; };
+function open() {
+  if (!name || full || w && w.readyState < 2) return;
+  const c = w = new WebSocket('ws://' + location.host + '/ws');
+  c.onopen = () => c.send(JSON.stringify({ oyun: 'ben', id, name }));
+  c.onmessage = e => { const m = JSON.parse(e.data); if (m.full) { full = true; $('st').textContent = 'Oyun dolu'; return; } if (m.g) { g = m.g; me = m.me; end = Date.now() + g.left; draw(); } };
+  c.onclose = () => { if (!full) { $('sb').textContent = 'TV bağlantısı koptu, yeniden deneniyor'; setTimeout(open, 1500); } };
+  $('in').hidden = true; $('play').hidden = false; if (!g) { ['act', 'lob', 'bo'].forEach(i => $(i).hidden = true); $('st').textContent = 'Bağlanıyor'; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) open(); });
+const clock = () => { if (g) $('tm').textContent = g.phase === 'tur' || g.phase === 'ara' ? Math.ceil((g.phase === 'tur' ? Math.max(0, end - Date.now()) : g.left) / 1000) : g.phase === 'lobi' ? '' : g.score.join(' - '); };
+setInterval(clock, 200);
+function pick(box, l, cur, u, f) { box.replaceChildren(...l.map(v => { const b = mk('button', v + u); b.setAttribute('aria-pressed', v === cur); b.onclick = () => f(v); return b; })); }
+function draw() {
+  const p = g.phase, r = me.role, lob = p === 'lobi', tur = p === 'tur', win = g.score[0] > g.score[1] ? 0 : 1, card = tur && me.card;
+  $('top').className = 'k' + me.team; $('tt').textContent = me.name + ', ' + N[me.team] + ' takım'; clock();
+  $('card').hidden = !card; $('big').hidden = !!card;
+  if (card && seen !== me.no) { $('card').replaceChildren(mk('h1', card.w), ...card.no.map(x => mk('p', x))); if (r === 'anlatan') scrollTo(0, 0); }
+  seen = card ? me.no : -1;
+  $('st').textContent = lob ? (g.ok ? (me.host ? 'Herkes geldiyse başlatın' : 'Başlaması bekleniyor') : 'Oyuncular bekleniyor') : p === 'bitti' ? (win === me.team ? 'Kazandınız!' : N[win] + ' takım kazandı') : p === 'ara' ? 'Duraklatıldı' : p === 'sira' ? (r === 'anlatan' ? 'Sıra sizde!' : 'Sıra: ' + (g.who || 'bekleniyor')) : 'Tahmin edin!';
+  $('sb').textContent = lob ? (g.ok ? '' : 'Her takımda en az 2 kişi olmalı') : p === 'sira' ? (r === 'anlatan' ? 'Kelimeyi takımınıza anlatın, alttaki yasak kelimeleri söylemeyin. Hazır olunca başlayın.' : r === 'rakip' ? 'Rakip anlatacak. Yasak kelimeyi söylerse Tabu\'ya basacaksınız.' : 'Takımınız tahmin edecek') : tur ? g.who + ' anlatıyor, siz bağırarak tahmin edin' : '';
+  $('act').hidden = !card; $('pa').hidden = $('ok').hidden = r !== 'anlatan'; $('ta').hidden = r !== 'rakip'; $('pa').disabled = !g.pass; $('pa').textContent = 'Pas (' + g.pass + ')';
+  $('go').hidden = !(p === 'sira' && r === 'anlatan');
+  $('lob').hidden = !lob && p !== 'bitti';
+  $('tl').replaceChildren(...[0, 1].map(t => { const d = document.createElement('div'); d.className = 'k' + t; d.append(mk('b', N[t]), mk('span', g.players.filter(x => x.t === t).map(x => x.n).join(', ') || 'Kimse yok')); return d; }));
+  $('bo').hidden = !me.host || tur && r === 'anlatan'; $('se').hidden = !lob; $('sk').hidden = p !== 'sira'; $('nw').hidden = lob || p === 'bitti' || tur;
+  $('tg').hidden = p === 'sira'; $('tg').disabled = lob && !g.ok; $('tg').className = tur ? '' : 'go'; $('tg').textContent = { lobi: 'Oyunu başlat', tur: 'Duraklat', ara: 'Sürdür', bitti: 'Yeni oyun' }[p] || '';
+  pick($('sc'), [45, 60, 90], g.secs, ' sn', n => send({ c: 'secs', n })); pick($('ro'), [3, 5, 8], g.rounds, '', n => send({ c: 'rounds', n }));
+}
+$('in').onsubmit = e => { e.preventDefault(); name = $('nm').value.trim(); if (!name) return $('nm').focus(); put('oad', name); $('nm').blur(); open(); scrollTo(0, 0); };
+[['ok', 'dogru'], ['pa', 'pas'], ['ta', 'tabu']].forEach(([b, c]) => $(b).onclick = () => send({ c, no: me.no }));
+$('go').onclick = () => send({ c: 'go' }); $('tg').onclick = () => send({ c: 'toggle' }); $('sk').onclick = () => send({ c: 'skip' }); $('sw').onclick = () => send({ c: 'team', t: 1 - me.team });
+$('nw').onclick = () => { if (confirm('Skor silinip baştan başlasın mı?')) send({ c: 'new' }); };
+$('nm').value = name; open();
+</script></body></html>
