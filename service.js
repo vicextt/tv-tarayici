@@ -1718,7 +1718,7 @@ var require_ws = __commonJS({
       };
       this.onclose = function() {
       };
-      function frame(op, data) {
+      function frame2(op, data) {
         var n = data.length, m = isClient ? 4 : 0, h;
         if (n < 126) {
           h = zeros(2 + m);
@@ -1745,7 +1745,7 @@ var require_ws = __commonJS({
       function write(op, data) {
         if (closed) return;
         try {
-          sock.write(frame(op, data));
+          sock.write(frame2(op, data));
         } catch (e) {
           end();
         }
@@ -1943,8 +1943,8 @@ var require_update = __commonJS({
       });
     }
     exports2.check = function(repo, current, cb) {
-      function look2(base2, fresh) {
-        get(base2 + "/package.json", function(e, s) {
+      function look2(base, fresh) {
+        get(base + "/package.json", function(e, s) {
           if (e) return cb(e);
           var v;
           try {
@@ -1954,7 +1954,7 @@ var require_update = __commonJS({
           }
           if (!/^\d+\.\d+\.\d+$/.test(v)) return cb(new Error("s\xFCr\xFCm okunamad\u0131"));
           if (!newer(v, current)) return cb(null, null);
-          get(base2 + "/service.js", function(e2, src) {
+          get(base + "/service.js", function(e2, src) {
             if (e2) return cb(e2);
             if (src.length < 5e4 || src.indexOf('version: "' + v + '"') < 0) return cb(new Error("dosya hen\xFCz haz\u0131r de\u011Fil"));
             try {
@@ -1992,10 +1992,10 @@ var require_rc = __commonJS({
     var NAME = ws2.buf("TV Tarayici", "utf8").toString("base64");
     module2.exports = function(o) {
       var tried = [], sock = null, ready = false, busy2 = false, queue = [], idle = null, dead = false;
-      function done(state2, why2) {
+      function done(state2, why) {
         busy2 = false;
         if (state2 !== "ok") queue = [];
-        o.status(state2, why2 || "");
+        o.status(state2, why || "");
       }
       function rest() {
         clearTimeout(idle);
@@ -2020,10 +2020,10 @@ var require_rc = __commonJS({
         if (busy2 || dead) return;
         busy2 = true;
         tried = [];
-        var list = [[o.ip(), 8002], ["127.0.0.1", 8002], [o.ip(), 8001], ["127.0.0.1", 8001]], why2 = "", refused = false;
+        var list = [[o.ip(), 8002], ["127.0.0.1", 8002], [o.ip(), 8001], ["127.0.0.1", 8001]], why = "", refused = false;
         (function next() {
           var c = list.shift();
-          if (!c) return done(refused ? "izin" : "yok", tried.join(", ") || why2 || "ba\u011Flan\u0131lamad\u0131");
+          if (!c) return done(refused ? "izin" : "yok", tried.join(", ") || why || "ba\u011Flan\u0131lamad\u0131");
           var t = o.token(), secure = c[1] === 8002;
           ws2.connect((secure ? "wss" : "ws") + "://" + c[0] + ":" + c[1] + "/api/v2/channels/samsung.remote.control?name=" + encodeURIComponent(NAME) + (t && secure ? "&token=" + encodeURIComponent(t) : ""), function(e, w) {
             var where = (c[0] === "127.0.0.1" ? "i\xE7 " : "a\u011F ") + c[1], t0 = Date.now();
@@ -2116,7 +2116,7 @@ var require_package = __commonJS({
     module2.exports = {
       name: "tv-tarayici",
       appName: "TV Taray\u0131c\u0131",
-      version: "3.1.1",
+      version: "3.1.2",
       description: "Reklam engelleyicili, telefondan kontrol edilen taray\u0131c\u0131",
       packageType: "app",
       appPath: "index.html",
@@ -2136,7 +2136,7 @@ var require_page = __commonJS({
   "src/page.js"(exports2, module2) {
     module2.exports = function(K2, S, cfg2) {
       if (window[K2]) return;
-      var log = console.debug.bind(console), str = JSON.stringify, top = false, api = {};
+      var log = console.debug.bind(console), str = JSON.stringify, top = false;
       try {
         top = window.top === window;
       } catch (e) {
@@ -2147,38 +2147,41 @@ var require_page = __commonJS({
         } catch (e) {
         }
       }
-      function each(l, f) {
-        [].forEach.call(l, f);
+      function root() {
+        return document.documentElement;
       }
-      function all(q, r) {
-        return (r || document).querySelectorAll(q);
+      function off() {
+        return !cfg2.ad || top && cfg2.allow.indexOf(location.hostname.replace(/^www\./, "")) >= 0;
       }
+      var api = {}, cur = null, zoom = 1, hideT, toastEl, toastT;
       Object.defineProperty(window, K2, { value: api, enumerable: false });
-      var siteHost = location.hostname, isHome = top && location.host === "127.0.0.1:8790";
-      if (!top) try {
-        var up = location.ancestorOrigins;
-        if (up && up.length) siteHost = up[up.length - 1].replace(/^\w+:\/\/|:\d+$/g, "");
-      } catch (e) {
+      function host() {
+        var f = document.fullscreenElement || document.webkitFullscreenElement;
+        return f && f.tagName !== "VIDEO" && f.tagName !== "IFRAME" ? f : root();
       }
-      var raw = isHome || cfg2.raw.indexOf(siteHost.replace(/^www\./, "")) >= 0;
-      var tube = /(^|\.)(youtube(-nocookie)?\.com|youtu\.be)$/.test(location.hostname);
-      var cur = null, hideT;
       api.cursor = function(x, y) {
+        if (!root()) return;
         if (!cur) {
           cur = document.createElement("div");
-          cur.style.cssText = 'all:initial;position:fixed;left:0;top:0;width:34px;height:34px;z-index:2147483647;pointer-events:none;visibility:visible;will-change:transform;contain:strict;background:url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><path d="M3 2v25l7-6 4 10 5-2-4-10h9z" fill="#fff" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/></svg>') + '") no-repeat';
+          cur.style.cssText = 'all:initial;position:fixed!important;z-index:2147483647!important;pointer-events:none!important;width:34px;height:34px;transition:opacity .3s;background:url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><path d="M3 2v25l7-6 4 10 5-2-4-10h9z" fill="#fff" stroke="#111" stroke-width="2.2" stroke-linejoin="round"/></svg>') + '") no-repeat';
         }
-        if (cur.parentNode !== document.documentElement) document.documentElement.appendChild(cur);
-        cur.style.transform = "translate3d(" + (x - 3) + "px," + (y - 2) + "px,0)";
+        var h = host();
+        if (cur.parentNode !== h) h.appendChild(cur);
+        cur.style.left = (x - 3) / zoom + "px";
+        cur.style.top = (y - 2) / zoom + "px";
         cur.style.opacity = 1;
         clearTimeout(hideT);
         hideT = setTimeout(function() {
           cur.style.opacity = 0;
         }, 4e3);
       };
+      api.zoom = function(z) {
+        zoom = z;
+        if (root()) root().style.zoom = z === 1 ? "" : z;
+      };
       api.scroll = function(x, y, dy) {
         var e = document.elementFromPoint(x, y);
-        while (e && e !== document.body && e !== document.documentElement) {
+        while (e && e !== document.body && e !== root()) {
           if (e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) {
             var b = e.scrollTop;
             e.scrollTop += dy;
@@ -2188,27 +2191,120 @@ var require_page = __commonJS({
         }
         window.scrollBy(0, dy);
       };
-      function typing(e) {
-        return !!e && (e.isContentEditable || e.tagName === "TEXTAREA" || e.tagName === "INPUT" && !/^(button|submit|checkbox|radio|image|reset|file|range|color)$/.test(e.type));
+      api.click = function(x, y) {
+        var e = document.elementFromPoint(x, y);
+        if (!e) return;
+        ["mousedown", "mouseup"].forEach(function(t) {
+          e.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y }));
+        });
+        if (e.focus) e.focus();
+        e.click();
+      };
+      api.toast = function(t) {
+        if (!root()) return;
+        if (!toastEl) {
+          toastEl = document.createElement("div");
+          toastEl.style.cssText = "all:initial;position:fixed;left:50%;bottom:6%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:#10201d;color:#fff;font:600 26px sans-serif;padding:16px 28px;border-radius:14px";
+        }
+        host().appendChild(toastEl);
+        toastEl.textContent = t;
+        toastEl.style.display = "block";
+        clearTimeout(toastT);
+        toastT = setTimeout(function() {
+          toastEl.style.display = "none";
+        }, 2200);
+      };
+      api.note = function(t) {
+        var f = document.fullscreenElement || document.webkitFullscreenElement;
+        if (f && f.tagName === "IFRAME" || !top && !f) return;
+        api.toast(t);
+      };
+      function findNext() {
+        var links = [].slice.call(document.querySelectorAll("a[href]")), here = location.href.split("#")[0], want = "";
+        var m = /^(.*(?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode|ep)[-_\/=]?)(\d+)(.*)$/i.exec(here) || /^(.*\d+[-_.](?:sezon|season)[-_\/])(\d+)([-_.](?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode).*)$/i.exec(here);
+        if (!m) m = /^(.*[-_\/])(\d+)([-_.]?(?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode).*)$/i.exec(here);
+        if (m) {
+          var n = String(+m[2] + 1);
+          while (n.length < m[2].length) n = "0" + n;
+          want = (m[1] + n + m[3]).replace(/\/$/, "");
+          var hit = links.filter(function(a) {
+            return a.href.split("#")[0].replace(/\/$/, "") === want;
+          })[0];
+          if (hit) return hit;
+        }
+        var ok = function(e) {
+          var t = [e.textContent, e.title, e.getAttribute("aria-label")].join(" ").replace(/\s+/g, " ").trim();
+          return t.length < 90 && /sonraki\s*b[öo]l[üu]m|next\s*episode/i.test(t);
+        };
+        var l = links.filter(function(a) {
+          return /^https?:$/.test(a.protocol) && a.hostname === location.hostname && a.href.split("#")[0] !== here && (ok(a) || a.rel === "next" && m);
+        })[0];
+        return l || [].filter.call(document.querySelectorAll("button,[role=button]"), function(b) {
+          return ok(b) && !b.disabled;
+        })[0] || null;
       }
-      window.addEventListener("focusin", function(e) {
-        tell({ t: "focus", v: typing(e.target) });
-      }, true);
-      window.addEventListener("focusout", function() {
-        tell({ t: "focus", v: false });
-      }, true);
-      var arrows = { 37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1] }, keys = { 415: "play", 19: "pause", 10252: "toggle", 413: "pause", 412: "-10", 417: "10" }, run2 = 0;
+      api.hasNext = function() {
+        return !!findNext();
+      };
+      api.next = function() {
+        var e = findNext();
+        if (!e) return false;
+        if (e.tagName === "A") location.href = e.href;
+        else e.click();
+        return true;
+      };
+      api.media = function(a) {
+        var best = null, size = 0;
+        [].forEach.call(document.querySelectorAll("video"), function(v2) {
+          var r = v2.getBoundingClientRect(), s = r.width * r.height * (v2.paused ? 1 : 4);
+          if (s > size) {
+            size = s;
+            best = v2;
+          }
+        });
+        if (!best) return false;
+        var v = best, p;
+        if (a === "toggle") a = v.paused ? "play" : "pause";
+        if (a === "play") {
+          p = v.play();
+          if (p && p.catch) p.catch(function() {
+          });
+        } else if (a === "pause") v.pause();
+        else if (a[0] === "@") v.currentTime = Math.max(0, Math.min((v.duration || 1e9) - 0.5, Number(a.slice(1))));
+        else if (a === "v+" || a === "v-") {
+          v.muted = false;
+          v.volume = Math.max(0, Math.min(1, Math.round((v.volume + (a === "v+" ? 0.1 : -0.1)) * 10) / 10));
+          api.note("Video sesi %" + Math.round(v.volume * 100));
+        } else if (a[0] === "x") v.playbackRate = Number(a.slice(1));
+        else if (a === "mute") v.muted = !v.muted;
+        else if (a === "full") {
+          if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+          else {
+            p = (v.requestFullscreen || v.webkitRequestFullscreen).call(v);
+            if (p && p.catch) p.catch(function() {
+            });
+          }
+        } else v.currentTime = Math.max(0, v.currentTime + Number(a));
+        return true;
+      };
+      function typing(e) {
+        return e && (e.isContentEditable || e.tagName === "TEXTAREA" || e.tagName === "INPUT" && !/^(button|submit|checkbox|radio|image|reset|file|range|color)$/.test(e.type));
+      }
+      var arrows = { 37: [-1, 0], 38: [0, -1], 39: [1, 0], 40: [0, 1] };
+      var keys = { 415: "play", 19: "pause", 10252: "toggle", 413: "pause", 412: "-10", 417: "10", 406: "full" };
+      var run2 = 0;
       window.addEventListener("keydown", function(ev) {
         var k = ev.keyCode, t = typing(document.activeElement), stop = true;
         if (arrows[k] && !(t && (k === 37 || k === 39))) {
           if (t) document.activeElement.blur();
           run2 = ev.repeat ? Math.min(run2 + 1, 14) : 0;
-          tell({ t: "arrow", x: arrows[k][0], y: arrows[k][1], n: 14 + run2 * 5 });
+          tell({ t: "move", x: arrows[k][0] * (14 + run2 * 5), y: arrows[k][1] * (14 + run2 * 5) });
         } else if (k === 13 && !t) {
-          if (!ev.repeat) tell({ t: "ok" });
+          if (!ev.repeat) tell({ t: "click" });
         } else if (k === 10009) tell({ t: "back" });
         else if (k === 404) tell({ t: "home" });
         else if (k === 405) tell({ t: "pair" });
+        else if (k === 403) tell({ t: "ad" });
         else if (keys[k]) tell({ t: "media", a: keys[k] });
         else stop = false;
         if (stop) {
@@ -2216,43 +2312,51 @@ var require_page = __commonJS({
           ev.stopImmediatePropagation();
         }
       }, true);
-      api.exit = function() {
-        try {
-          tizen.application.getCurrentApplication().exit();
-        } catch (e) {
-        }
+      window.addEventListener("focusin", function(e) {
+        tell({ t: "focus", v: !!typing(e.target) });
+      }, true);
+      window.addEventListener("focusout", function() {
+        tell({ t: "focus", v: false });
+      }, true);
+      if (top) {
+        api.exit = function() {
+          try {
+            tizen.application.getCurrentApplication().exit();
+          } catch (e) {
+          }
+        };
+        var poster = function() {
+          var m = document.querySelector('meta[property="og:image"],meta[name="og:image"],meta[name="twitter:image"],link[rel="image_src"],[itemprop="image"]');
+          var u = m && (m.content || m.href || m.src), v = document.querySelector("video[poster]");
+          if (!u && v) u = v.poster;
+          if (!u) return "";
+          var a = document.createElement("a");
+          a.href = u;
+          return /^https?:$/.test(a.protocol) && a.href.length < 1e3 ? a.href : "";
+        };
+        var ready = function() {
+          tell({ t: "ready", w: innerWidth, h: innerHeight, title: document.title, art: poster() });
+        };
+        document.addEventListener("DOMContentLoaded", ready);
+        window.addEventListener("load", ready);
+        window.addEventListener("resize", ready);
+      }
+      window.alert = function(s) {
+        api.toast(String(s));
+        tell({ t: "alert", s: String(s) });
       };
-      function film2() {
+      var main = null, posT = null, subStyle = null, sub = cfg2.sub || { size: 100, bg: "auto" }, delay = 0;
+      function big() {
         var best = null, size = 0;
-        each(all("video"), function(v) {
-          if (v.loop && v.muted) return;
-          var r = v.getBoundingClientRect(), s = r.width * r.height + (v.duration > 125 ? 1e7 : 0);
-          if (r.width >= 200 && s > size) {
+        [].forEach.call(document.querySelectorAll("video"), function(v) {
+          var r = v.getBoundingClientRect(), s = r.width * r.height;
+          if (s > size && r.width >= 300 && !v.hasAttribute("data-tvreklam")) {
             size = s;
             best = v;
           }
         });
         return best;
       }
-      api.media = function(a) {
-        var v = film2(), p;
-        if (!v || !v.readyState && !v.currentSrc && !v.getAttribute("src")) return false;
-        if (a === "toggle") a = v.paused ? "play" : "pause";
-        if (fillT) fillEnd(v, false);
-        if (a === "play") {
-          p = v.play();
-          if (p && p.catch) p.catch(function() {
-          });
-        } else if (a === "pause") v.pause();
-        else if (a === "mute") v.muted = !v.muted;
-        else if (a[0] === "@") v.currentTime = Math.max(0, Math.min((v.duration || 1e9) - 1, Number(a.slice(1))));
-        else if (a[0] === "x") v.playbackRate = Number(a.slice(1));
-        else if (a[0] === "v") {
-          v.muted = false;
-          v.volume = Math.max(0, Math.min(1, v.volume + (a === "v+" ? 0.1 : -0.1)));
-        } else v.currentTime = Math.max(0, v.currentTime + Number(a));
-        return true;
-      };
       function jw() {
         try {
           var p = window.jwplayer && window.jwplayer();
@@ -2262,136 +2366,274 @@ var require_page = __commonJS({
         }
       }
       function tracks(v) {
-        return [].filter.call(v.textTracks, function(t) {
-          return /subtitles|captions/.test(t.kind);
-        });
-      }
-      var sayT = null, beat = null, levels = [], lastF = null;
-      function ahead(v) {
-        for (var i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime + 0.5 && v.buffered.end(i) > v.currentTime) return v.buffered.end(i) - v.currentTime;
-        return 0;
-      }
-      var stalls = [], want = 0, fillT = null, slow = "", goal = 25;
-      function fillEnd(v, play) {
-        clearInterval(fillT);
-        fillT = null;
-        want = 0;
-        if (play) {
-          var p = v.play();
-          if (p && p.catch) p.catch(function() {
-          });
+        var out = [];
+        for (var i = 0; i < v.textTracks.length; i++) {
+          var t = v.textTracks[i];
+          if (/subtitles|captions/.test(t.kind)) out.push(t);
         }
+        return out;
       }
-      function fill(v) {
-        var best = ahead(v), still2 = 0, from = best, n = 0;
-        want = goal;
-        goal = Math.min(60, goal + 15);
-        v.pause();
-        fillT = setInterval(function() {
-          if (!v.isConnected || v.error) return fillEnd(v, false);
-          if (!v.paused) return fillEnd(v, false);
-          var a = ahead(v), left = v.duration - v.currentTime;
-          if (++n >= 10) slow = (a - from) / n < 0.9 ? "yetmez" : "net";
-          if (a > best + 0.3) {
-            best = a;
-            still2 = 0;
-          } else still2++;
-          if (a >= want || a >= left - 1 || a > 4 && still2 >= 12 || still2 >= 45) fillEnd(v, true);
-          say();
-        }, 1e3);
-      }
-      document.addEventListener("waiting", function(e) {
-        var v = e.target, now = Date.now();
-        if (raw || tube || v.tagName !== "VIDEO" || v !== film2() || v.seeking || v.currentTime < 1 || !(v.duration > 125) || fillT) return;
-        if (ahead(v) > 3) {
-          slow = "tv";
-          return;
-        }
-        stalls = stalls.filter(function(t) {
-          return now - t < 12e4;
-        });
-        stalls.push(now);
-        if (stalls.length < 2) return;
-        slow = "net";
-        stalls = [];
-        fill(v);
-      }, true);
-      function say() {
-        clearTimeout(sayT);
-        sayT = null;
-        var v = film2();
-        if (!v || !(v.duration > 125 || v.duration === Infinity || v.error)) return;
-        var p = jw(), on = -1, subs, q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : { totalVideoFrames: v.webkitDecodedFrameCount || 0, droppedVideoFrames: v.webkitDroppedFrameCount || 0 };
+      function pos2() {
+        clearTimeout(posT);
+        var v = main && main.isConnected ? main : big();
+        if (!v || !(v.duration > 125 || v.duration === Infinity)) return;
+        main = v;
+        var p = jw(), list, on = -1;
         if (p) {
-          subs = p.getCaptionsList().slice(1).map(function(c) {
+          list = p.getCaptionsList().slice(1).map(function(c) {
             return c.label || "Altyaz\u0131";
           });
           on = p.getCurrentCaptions() - 1;
-        } else subs = tracks(v).map(function(t, i) {
+        } else list = tracks(v).map(function(t, i) {
           if (t.mode === "showing") on = i;
           return t.label || t.language || "Altyaz\u0131 " + (i + 1);
         });
-        var f = { n: q.totalVideoFrames, d: q.droppedVideoFrames }, drop2 = lastF && f.n > lastF.n ? Math.round(100 * (f.d - lastF.d) / (f.n - lastF.n)) : 0;
-        lastF = f;
-        tell({ t: "v", c: Math.round(v.currentTime * 10) / 10, d: v.duration === Infinity ? 0 : Math.round(v.duration || 0), p: v.paused, w: v.readyState < 3 && !v.paused, r: v.playbackRate, a: Math.round(ahead(v)), fill: want, slow, h: v.videoHeight, drop: drop2, e: v.error ? v.error.code : 0, subs: subs.slice(0, 30), on, lv: levels });
-        clearTimeout(beat);
-        if (!v.paused) beat = setTimeout(say, 5e3);
+        tell({ t: "pos", c: Math.round(v.currentTime * 10) / 10, d: v.duration === Infinity ? 0 : Math.round(v.duration), p: v.paused, r: v.playbackRate, subs: list.slice(0, 30), on });
+        if (!v.paused) posT = setTimeout(pos2, 1e4);
       }
-      ["play", "playing", "pause", "waiting", "seeked", "durationchange", "ratechange", "error"].forEach(function(n) {
+      ["play", "playing", "pause", "seeked", "ratechange", "durationchange"].forEach(function(n) {
         document.addEventListener(n, function(e) {
-          if (e.target.tagName === "VIDEO" && !sayT) sayT = setTimeout(say, 250);
+          if (e.target.tagName === "VIDEO") {
+            clearTimeout(posT);
+            posT = setTimeout(pos2, 150);
+          }
         }, true);
       });
-      var subStyle = null;
-      function dress() {
-        if (cfg2.sub === 100 && !subStyle || !document.documentElement) return;
-        if (!subStyle) subStyle = document.createElement("style");
-        if (!subStyle.parentNode) document.documentElement.appendChild(subStyle);
-        subStyle.textContent = "::cue{font-size:" + cfg2.sub + "%!important}.jw-text-track-cue,.vjs-text-track-cue>div,.plyr__caption,.art-subtitle{zoom:" + cfg2.sub / 100 + "!important}";
+      function shift(v) {
+        tracks(v).forEach(function(t) {
+          if (!t.cues) return;
+          for (var i = 0; i < t.cues.length; i++) {
+            var c = t.cues[i], had = c.tvKay || 0;
+            if (had === delay) continue;
+            c.startTime += delay - had;
+            c.endTime += delay - had;
+            c.tvKay = delay;
+          }
+        });
       }
-      document.addEventListener("playing", dress, true);
-      api.sub = function(o) {
-        if (o.size) {
-          cfg2.sub = o.size;
-          dress();
+      function dress() {
+        if (!root()) return;
+        if (!subStyle) subStyle = document.createElement("style");
+        if (subStyle.parentNode !== root()) root().appendChild(subStyle);
+        var k = sub.size / 100, bg = sub.bg === "yok" ? "transparent" : sub.bg === "koyu" ? "rgba(0,0,0,.8)" : "", css2 = "";
+        var shade = sub.bg === "yok" ? "text-shadow:0 0 6px #000,0 2px 4px #000,0 0 2px #000!important;" : "";
+        var box = ".jw-text-track-cue,.vjs-text-track-cue>div,.plyr__caption,.art-subtitle,.art-subtitle p,.shaka-text-container span,.fp-captions p";
+        if (sub.size !== 100) {
+          css2 += "::cue{font-size:" + sub.size + "%!important}";
+          css2 += ".jw-text-track-cue,.vjs-text-track-cue>div,.plyr__caption,.art-subtitle,.shaka-text-container span,.fp-captions p{zoom:" + k + "!important}";
         }
-        var v = film2(), p = jw();
-        if (v && o.on !== void 0) {
+        if (bg) css2 += "::cue{background:" + bg + "!important;" + shade + "}" + box + "{background:" + bg + "!important;" + shade + "}";
+        subStyle.textContent = css2;
+      }
+      if (sub.size !== 100 || sub.bg !== "auto") document.addEventListener("playing", dress, true);
+      setInterval(function() {
+        if (delay && main) shift(main);
+      }, 3e3);
+      api.sub = function(o) {
+        if (o.size) sub.size = o.size;
+        if (o.bg) sub.bg = o.bg;
+        if (o.size || o.bg) dress();
+        var v = main && main.isConnected ? main : big();
+        if (!v) return false;
+        if (o.delay !== void 0) {
+          delay = o.delay;
+          shift(v);
+        }
+        if (o.on !== void 0) {
+          var p = jw();
           if (p) p.setCurrentCaptions(o.on + 1);
           else tracks(v).forEach(function(t, i) {
             t.mode = i === o.on ? "showing" : "disabled";
           });
-          setTimeout(say, 200);
+          setTimeout(pos2, 200);
+        }
+        return true;
+      };
+      var busy2 = false, calmEl = null, beat = null;
+      api.calm = function(on) {
+        busy2 = on;
+        if (on && !calmEl && root()) {
+          calmEl = document.createElement("style");
+          calmEl.textContent = "*,*::before,*::after{animation-play-state:paused!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}";
+          root().appendChild(calmEl);
+        } else if (!on && calmEl) {
+          calmEl.remove();
+          calmEl = null;
         }
       };
-      var cap = cfg2.free ? 1e5 : Number(cfg2.q) || 720;
-      function trim(s) {
-        if (typeof s !== "string" || s.slice(0, 7) !== "#EXTM3U" || s.indexOf("#EXT-X-STREAM-INF") < 0) return s;
-        var L = s.split("\n"), out = [], hs = [], i;
-        s.replace(/#EXT-X-STREAM-INF[^\n]*RESOLUTION=\d+x(\d+)/g, function(a, h) {
-          if (hs.indexOf(+h) < 0) hs.push(+h);
-          return a;
-        });
-        if (hs.length < 2) return s;
-        hs.sort(function(a, b) {
-          return b - a;
-        });
-        levels = hs;
-        var max = hs.filter(function(h) {
-          return h <= cap;
-        })[0] || hs[hs.length - 1];
-        for (i = 0; i < L.length; i++) {
-          var m = L[i].indexOf("#EXT-X-STREAM-INF") === 0 && /RESOLUTION=\d+x(\d+)/.exec(L[i]);
-          if (m && Number(m[1]) > max) {
-            i++;
-            while (i < L.length && (!L[i].trim() || L[i][0] === "#")) i++;
-            continue;
-          }
-          out.push(L[i]);
-        }
-        return out.join("\n");
+      var last = null, stalls = 0;
+      document.addEventListener("waiting", function(e) {
+        if (e.target.tagName === "VIDEO" && !e.target.seeking && e.target.currentTime > 1) stalls++;
+      }, true);
+      function measure(v) {
+        var q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : { totalVideoFrames: v.webkitDecodedFrameCount || 0, droppedVideoFrames: v.webkitDroppedFrameCount || 0 };
+        var ahead = 0;
+        for (var i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime + 0.5 && v.buffered.end(i) > v.currentTime) ahead = v.buffered.end(i) - v.currentTime;
+        var n = { f: q.totalVideoFrames, d: q.droppedVideoFrames, s: stalls, c: v.currentTime, t: Date.now(), v }, o = last && last.v === v ? last : null;
+        last = n;
+        return { h: v.videoHeight, a: Math.round(ahead), d: o && n.f > o.f ? Math.round(100 * (n.d - o.d) / (n.f - o.f)) : 0, s: o ? n.s - o.s : 0, live: v.duration === Infinity, can: choice && !low, lv: levels.length > 1 ? levels : heightsNow() };
       }
-      if (!isHome && !tube) {
+      var said = false;
+      var check = function() {
+        var cur2 = [].filter.call(document.querySelectorAll("video"), function(v) {
+          return !v.paused && !v.ended && v.getBoundingClientRect().width >= 300 && !(v.duration < 20) && !(v.loop && v.muted);
+        })[0], on = !!cur2;
+        if (on || said) tell({ t: "playing", v: on, m: on ? measure(cur2) : null });
+        said = on;
+        clearInterval(beat);
+        beat = on ? setInterval(check, 5e3) : null;
+      };
+      document.addEventListener("ended", function(e) {
+        if (e.target.tagName === "VIDEO" && e.target.duration > 300) tell({ t: "ended" });
+      }, true);
+      ["playing", "pause", "ended", "emptied"].forEach(function(n) {
+        document.addEventListener(n, function(e) {
+          if (e.target && e.target.tagName === "VIDEO") setTimeout(check, 100);
+        }, true);
+      });
+      var tube = /(^|\.)(youtube(-nocookie)?\.com|youtu\.be)$/.test(location.hostname), noAds = !off() && !tube;
+      var EMPTY = '<VAST version="3.0"></VAST>';
+      function isVast(s) {
+        return typeof s === "string" && s.length < 2e6 && /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)?<(VAST|vmap:VMAP|VMAP)[\s>]/i.test(s.slice(0, 2e3));
+      }
+      if (noAds) {
+        var rx = Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, "responseXML");
+        if (rx && rx.get) Object.defineProperty(XMLHttpRequest.prototype, "responseXML", { configurable: true, enumerable: true, get: function() {
+          var d = rx.get.call(this), n = d && d.documentElement && d.documentElement.nodeName;
+          return n && /^(vmap:)?(VAST|VMAP)$/i.test(n) ? new DOMParser().parseFromString(EMPTY, "text/xml") : d;
+        } });
+        var small = function(e) {
+          var r = e.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 && r.width < 700 && r.height < 200;
+        };
+        var near = function(v) {
+          var b = v, i = 0;
+          while (b.parentElement && b.parentElement !== root() && i++ < 5) b = b.parentElement;
+          return b;
+        };
+        var adSay = /reklam|\badvert|\bad\s*(\d|will|ends)|sponsor/i, skipSay = /reklam[ıi]?\s*(geç|atla|kapat)|skip\s*(this\s*)?ad|^\s*(geç|atla|skip)\s*[»>›]*\s*$/i;
+        var adNow = function(v) {
+          if (!(v.duration > 3 && v.duration <= 125) || v.loop) return null;
+          var b = near(v), hit = /(jw-flag-ads|vjs-ad-(playing|loading)|ima-ad|fluid_.*ad|plyr--ads|ad-(playing|active|showing))/.test(b.className + " " + (v.parentElement ? v.parentElement.className : ""));
+          var skip = null;
+          [].forEach.call(b.querySelectorAll("button,a,div,span,p"), function(e) {
+            if (e.children.length > 3) return;
+            var t = (e.textContent || "").trim();
+            if (!t || t.length > 70 || !small(e)) return;
+            if (skipSay.test(t)) {
+              skip = e;
+              hit = true;
+            } else if (adSay.test(t)) hit = true;
+          });
+          return hit ? { skip } : null;
+        };
+        var adT = null, adSeen = null, jumped = { src: "", n: 0 };
+        var calmBack = function(v) {
+          var loud = v.getAttribute("data-tvreklam") === "sesli", was = !v.paused;
+          v.removeAttribute("data-tvreklam");
+          v.playbackRate = 1;
+          v.muted = !loud;
+          if (loud) setTimeout(function() {
+            if (v.paused && was) {
+              v.muted = true;
+              var p = v.play();
+              if (p && p.catch) p.catch(function() {
+              });
+            }
+          }, 300);
+        };
+        var chase = function(v) {
+          clearInterval(adT);
+          var n = 0;
+          adT = setInterval(function() {
+            if (++n > 120 || !v.isConnected || v.paused && n > 20) return clearInterval(adT);
+            var a = adNow(v);
+            if (!a) {
+              if (n > 12) clearInterval(adT);
+              return;
+            }
+            if (adSeen !== v.currentSrc) {
+              adSeen = v.currentSrc;
+              tell({ t: "hidden", n: 1 });
+            }
+            if (!v.hasAttribute("data-tvreklam")) v.setAttribute("data-tvreklam", v.muted ? "sessiz" : "sesli");
+            v.muted = true;
+            if (jumped.src !== v.currentSrc) jumped = { src: v.currentSrc, n: 0 };
+            try {
+              v.playbackRate = 16;
+              if (!v.seeking && jumped.n < 2 && v.duration - v.currentTime > 1) {
+                jumped.n++;
+                v.currentTime = v.duration - 0.4;
+              }
+            } catch (e) {
+            }
+            if (a.skip && !a.skip.disabled) {
+              tell({ t: "skip" });
+              a.skip.click();
+            }
+          }, 400);
+        };
+        ["loadedmetadata", "playing"].forEach(function(n) {
+          document.addEventListener(n, function(e) {
+            var v = e.target;
+            if (v.tagName !== "VIDEO") return;
+            if (v.duration > 125 && v.hasAttribute("data-tvreklam") || v.hasAttribute("data-tvreklam") && v.currentSrc !== jumped.src && !adNow(v)) calmBack(v);
+            if (v.duration > 3 && v.duration <= 125) chase(v);
+          }, true);
+        });
+      }
+      function cut1() {
+        try {
+          return localStorage.getItem("tvkirp") === "1";
+        } catch (e) {
+          return false;
+        }
+      }
+      var store = null, low = false, choice = false;
+      try {
+        store = window.sessionStorage;
+        low = store.getItem("tv720") === "1";
+      } catch (e) {
+      }
+      var levels = [], auto = cfg2.q === "auto";
+      if (cfg2.q) {
+        var limit = auto ? low ? 720 : 1080 : Number(cfg2.q), exact = !auto && cut1();
+        var trim = function(s) {
+          if (noAds && isVast(s)) {
+            tell({ t: "hidden", n: 1 });
+            return EMPTY;
+          }
+          if (typeof s !== "string" || s.slice(0, 7) !== "#EXTM3U" || s.indexOf("#EXT-X-STREAM-INF") < 0) return s;
+          var L = s.split("\n"), keep2 = [], cut = 0, ok = 0, hi = 0, lo = 0, hs2 = [];
+          s.replace(/#EXT-X-STREAM-INF[^\n]*RESOLUTION=\d+x(\d+)/g, function(a, h) {
+            if (hs2.indexOf(+h) < 0) hs2.push(+h);
+            return a;
+          });
+          hs2.sort(function(a, b) {
+            return b - a;
+          });
+          if (hs2.length > 1) levels = hs2;
+          var best = hs2.filter(function(h) {
+            return h <= limit;
+          })[0] || hs2[hs2.length - 1];
+          for (var i = 0; i < L.length; i++) {
+            var inf = L[i].indexOf("#EXT-X-STREAM-INF") === 0, m = inf && /RESOLUTION=\d+x(\d+)/.exec(L[i]);
+            if (m) {
+              if (Number(m[1]) > 720) hi++;
+              else lo++;
+            }
+            if (m && (exact ? Number(m[1]) !== best : auto && Number(m[1]) > limit)) {
+              cut++;
+              i++;
+              while (i < L.length && (!L[i].trim() || L[i][0] === "#")) i++;
+              continue;
+            }
+            if (inf) ok++;
+            keep2.push(L[i]);
+          }
+          if (hi && lo) choice = true;
+          return cut && ok ? keep2.join("\n") : s;
+        };
         ["response", "responseText"].forEach(function(n) {
           var d = Object.getOwnPropertyDescriptor(XMLHttpRequest.prototype, n);
           if (d && d.get) Object.defineProperty(XMLHttpRequest.prototype, n, { configurable: true, enumerable: true, get: function() {
@@ -2403,447 +2645,386 @@ var require_page = __commonJS({
           return rt.call(this).then(trim);
         };
       }
-      api.why = function() {
-        var o = [(top ? "SAYFA " : "\xC7ER\xC7EVE ") + location.hostname + " " + document.readyState];
-        each(all("video"), function(v) {
-          if (o.length < 6) o.push("video " + Math.round(v.getBoundingClientRect().width) + "px " + v.readyState + "/" + v.networkState + (v.paused ? " duruyor " : " oynuyor ") + Math.round(v.currentTime) + "/" + Math.round(v.duration || 0) + (v.error ? " HATA " + v.error.code : ""));
-        });
-        var seg = performance.getEntriesByType ? performance.getEntriesByType("resource").filter(function(r) {
-          return /xmlhttprequest|fetch/.test(r.initiatorType) && r.duration > 50;
-        }).slice(-6) : [];
-        if (all("video").length && seg.length) o.push("PAR\xC7A " + seg.map(function(r) {
-          return (r.duration / 1e3).toFixed(1) + " sn" + (r.transferSize ? "/" + Math.round(r.transferSize / 1024) + " KB" : "");
-        }).join(", "));
-        if (!top) return o.length > 1 ? o.join(" | ") : "";
-        return new Promise(function(ok) {
-          var a = performance.now(), prev = a, n = 0, worst = 0;
-          (function step2() {
-            var t = performance.now();
-            worst = Math.max(worst, t - prev);
-            prev = t;
-            n++;
-            if (t - a < 1500) return requestAnimationFrame(step2);
-            o.push("HIZ " + Math.round(n / (t - a) * 1e3) + " kare/sn, tak\u0131lma " + Math.round(worst) + " ms, \xF6\u011Fe " + all("*").length + (stage ? ", oynat\u0131c\u0131" : curtain ? ", perde" : ", sayfa"));
-            ok(o.join(" | "));
-          })();
-          setTimeout(function() {
-            ok(o.join(" | ") + " | HIZ \xF6l\xE7\xFClemedi");
-          }, 4e3);
-        });
-      };
-      var stage = null, curtain = null;
-      if (!raw) {
-        window.open = function() {
-          tell({ t: "popup" });
-          return null;
-        };
-        var skipSay = /reklam[ıi]?\s*(geç|atla|kapat)|skip\s*(this\s*)?ad|^\s*(geç|atla|skip)\s*[»>›]*\s*$/i, adSay = /reklam|\badvert|\bad\s*(\d|will|ends)|sponsor/i, adT = null;
-        var adOf = function(v) {
-          if (!(v.duration > 3 && v.duration <= 125) || v.loop) return null;
-          var b = v, i = 0, hit = false, skip = null, r = v.getBoundingClientRect();
-          while (b.parentElement && b.parentElement !== document.body && i++ < 5) {
-            var q = b.parentElement.getBoundingClientRect();
-            if (q.width * q.height > r.width * r.height * 1.6) break;
-            b = b.parentElement;
-          }
-          each(all("button,a,div,span,p", b), function(e) {
-            if (e.children.length > 3) return;
-            var t = e.textContent.trim();
-            if (!t || t.length > 70 || !e.offsetWidth || e.offsetHeight > 200) return;
-            if (skipSay.test(t)) {
-              skip = e;
-              hit = true;
-            } else if (adSay.test(t)) hit = true;
-          });
-          return hit ? { skip } : null;
-        };
-        if (!tube) document.addEventListener("playing", function(e) {
-          var v = e.target, loud, n = 0;
-          if (v.tagName !== "VIDEO" || adT || !adOf(v)) return;
-          loud = !v.muted;
-          v.muted = true;
-          tell({ t: "ad", v: true });
-          adT = setInterval(function() {
-            var a = v.isConnected && !v.ended && adOf(v);
-            if (a && ++n < 260) {
-              if (a.skip && !a.skip.disabled) a.skip.click();
-              return;
-            }
-            clearInterval(adT);
-            adT = null;
-            if (loud) v.muted = false;
-            tell({ t: "ad", v: false });
-          }, 500);
-        }, true);
-      }
-      if (!top || isHome) {
-        if (isHome) document.addEventListener("DOMContentLoaded", function() {
-          tell({ t: "ready", title: "", w: innerWidth, h: innerHeight });
-        });
-        return;
-      }
-      var spam = /bahis|casino|kumar|rulet|(deneme|ho[şs]\s?geldin|yat[ıi]r[ıi]m|kay[ıi]p)\s*bonus|(^|[^a-z])(?!alphabet|tibet)[a-z]{2,}bet([^a-z]|$)/i;
-      function clean(s) {
-        return String(s || "").replace(/\s+/g, " ").trim();
-      }
-      function abs(u) {
+      function engine2() {
         try {
-          var x = new URL(u, document.baseURI);
-          return /^https?:$/.test(x.protocol) ? x.href : "";
+          var p = window.jwplayer && window.jwplayer();
+          if (p && p.getQualityLevels && p.getQualityLevels().length > 1) return { jw: p };
         } catch (e) {
-          return "";
         }
-      }
-      function picOf(i) {
-        if (!i) return "";
-        var u = i.getAttribute("data-src") || i.getAttribute("data-original") || i.getAttribute("data-lazy-src") || i.currentSrc || i.getAttribute("src") || (i.getAttribute("srcset") || i.getAttribute("data-srcset") || "").trim().split(/\s/)[0];
-        return u && u.slice(0, 5) !== "data:" ? abs(u) : "";
-      }
-      function words(a) {
-        var w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT, null, false), out = [], n;
-        while (out.length < 6 && (n = w.nextNode())) {
-          var t = clean(n.nodeValue);
-          if (t && !/^(STYLE|SCRIPT|NOSCRIPT)$/.test(n.parentNode.tagName) && out.indexOf(t) < 0) out.push(t);
-        }
-        return out;
-      }
-      var D = document, HERE = "";
-      function at() {
-        return HERE || location.href.split("#")[0];
-      }
-      function list() {
-        var by = {}, items = [], head = "", here = at(), own = location.hostname;
-        each(all("h1,h2,h3,a[href]", D), function(a) {
-          if (a.tagName !== "A") {
-            if (!a.closest("a") && !a.querySelector("a")) head = clean(a.textContent).slice(0, 60);
-            return;
-          }
-          if (items.length >= 500 || !/^https?:$/.test(a.protocol)) return;
-          var u = a.href.split("#")[0], i = a.querySelector("img"), p = a, n = 0, card = a;
-          if (u === here || u.length > 1500) return;
-          while (n++ < 2 && (p = p.parentElement) && p !== D.body) {
-            if ([].some.call(all("a[href]", p), function(x) {
-              return x.href.split("#")[0] !== u;
-            })) break;
-            card = p;
-            i = i || p.querySelector("img");
-          }
-          var w = words(card), t = clean(a.getAttribute("title")) || clean(i && i.alt) || w[0] || "", sub = w.filter(function(x) {
-            return t.toLowerCase().indexOf(x.toLowerCase()) < 0 && !/^\d{1,2}$|^(detay|izle|hemen izle|devam)$/i.test(x);
-          }).join(" \xB7 ");
-          if (spam.test((a.href + " " + t + " " + sub).replace(own, "").replace(/İ/g, "i")) && a.hostname !== own || /(deneme|ho[şs]\s?geldin)\s*bonus/i.test(t + sub)) return;
-          var pic = picOf(i), o = by[u];
-          if (o) {
-            if (!o.i) o.i = pic;
-            if (!o.t) o.t = t.slice(0, 120);
-            if (!o.s && sub) o.s = sub.slice(0, 100);
-            return;
-          }
-          o = by[u] = { u, t: t.slice(0, 120), s: sub.slice(0, 100), i: pic, h: head };
-          items.push(o);
-        });
-        items = items.filter(function(o) {
-          return o.t;
-        });
-        return { items, find: !!box(), next: !!nextEl() };
-      }
-      api.list = function() {
-        return str(list());
-      };
-      function box() {
-        return [].filter.call(all("input", D), function(i) {
-          return /^(search|text)$/.test(i.type) && (i.type === "search" || /^(q|s|search|query|ara|arama|kelime|keyword)$/i.test(i.name || i.id) || /\bara\b|arama|search/i.test(i.placeholder));
-        })[0] || null;
-      }
-      api.find = function(t) {
-        var i = box();
-        if (!i) return false;
-        var set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
-        i.focus();
-        set.call(i, t);
-        i.dispatchEvent(new Event("input", { bubbles: true }));
-        i.dispatchEvent(new Event("change", { bubbles: true }));
-        ["keydown", "keyup"].forEach(function(n) {
-          var e = new KeyboardEvent(n, { key: "Enter", bubbles: true, cancelable: true });
+        var isHls = function(o2) {
           try {
-            Object.defineProperty(e, "keyCode", { value: 13 });
-          } catch (x) {
+            return o2 && typeof o2 === "object" && Array.isArray(o2.levels) && o2.levels.length > 1 && "currentLevel" in o2 && "autoLevelCapping" in o2;
+          } catch (e) {
+            return false;
           }
-          i.dispatchEvent(e);
-        });
-        var f = i.form, b = f && f.querySelector("button:not([type=button]),input[type=submit]");
-        if (b) b.click();
-        else if (f) f.submit();
-        return true;
-      };
-      function nextEl() {
-        var here = at(), links = [].slice.call(all("a[href]", D)), hit = null, m = /^(.*(?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode|ep)[-_\/=]?)(\d+)(.*)$/i.exec(here) || /^(.*[-_\/])(\d+)([-_.]?(?:b(?:o|ö|%C3%B6)l(?:u|ü|%C3%BC)m|episode).*)$/i.exec(here);
-        if (m) {
-          var n = String(+m[2] + 1);
-          while (n.length < m[2].length) n = "0" + n;
-          var want2 = (m[1] + n + m[3]).replace(/\/$/, "");
-          hit = links.filter(function(a) {
-            return a.href.split("#")[0].replace(/\/$/, "") === want2;
-          })[0];
-        }
-        return hit || links.filter(function(a) {
-          var t = clean(a.textContent + " " + a.title);
-          return a.hostname === location.hostname && t.length < 90 && a.href.split("#")[0] !== here && /sonraki\s*b[öo]l[üu]m|next\s*episode/i.test(t);
-        })[0] || null;
-      }
-      api.next = function() {
-        var e = nextEl();
-        if (e) location.href = e.href;
-        return !!e;
-      };
-      function playable() {
-        if (/^https?:\/\/[^\/]+\/?$/.test(HERE)) return false;
-        var box2 = '[id*="player" i],[class*="player" i],[id*="oynat" i],[class*="oynat" i],[class*="embed" i],[id*="embed" i]';
-        return [].some.call(all("video,iframe", D), function(e) {
-          if (e.tagName === "VIDEO") return !e.hasAttribute("loop");
-          var u = e.getAttribute("src") || e.getAttribute("data-src") || e.getAttribute("data-lazy-src") || "";
-          return !/youtu|google|facebook|disqus|twitter/i.test(u) && !spam.test(u) && (e.hasAttribute("allowfullscreen") || /player|embed|oynat|video|play/i.test(u) || !!e.closest(box2));
-        }) || /b(o|ö|%C3%B6)l(u|ü|%C3%BC)m|episode|film|movie|watch/i.test(HERE.replace(/^https?:\/\/[^\/]+/, "")) && [].some.call(all(box2, D), function(e) {
-          return !/^(A|BUTTON|I|SPAN|SVG|LI|LINK|SCRIPT)$/i.test(e.tagName) && !e.querySelector("a[href] img");
-        });
-      }
-      function form() {
-        var i = box(), f = i && i.form;
-        if (!f || !i.name || (f.getAttribute("method") || "get").toLowerCase() !== "get") return null;
-        var a = f.getAttribute("action"), q = [];
-        if (/^\s*(#|javascript:)/i.test(a || "")) return null;
-        each(all("input[type=hidden][name]", f), function(h) {
-          q.push(encodeURIComponent(h.name) + "=" + encodeURIComponent(h.value));
-        });
-        q.push(encodeURIComponent(i.name) + "=");
-        return new URL(a || HERE, HERE).href.replace(/[?#].*$/, "") + "?" + q.join("&");
-      }
-      api.read = function(u, from) {
-        var stop = window.AbortController ? new AbortController() : null, t = setTimeout(function() {
-          if (stop) stop.abort();
-        }, 15e3), end, code;
-        var opt = { credentials: "include", headers: { Accept: "text/html,application/xhtml+xml" } };
-        if (stop) opt.signal = stop.signal;
-        if (from) opt.referrer = from;
-        return fetch(u, opt).then(function(r) {
-          end = r.url || u;
-          code = r.status;
-          if (!r.ok || !/html/.test(r.headers.get("content-type") || "")) throw new Error("durum " + code);
-          var c = /charset=["']?([\w-]+)/i.exec(r.headers.get("content-type")) || [0, "utf-8"];
-          return r.arrayBuffer().then(function(b) {
-            return new TextDecoder(c[1]).decode(b);
-          });
-        }).then(function(s) {
-          clearTimeout(t);
-          var d = new DOMParser().parseFromString(s, "text/html");
-          if (!d.querySelector("base[href]")) {
-            var b = d.createElement("base");
-            b.href = end;
-            d.head.insertBefore(b, d.head.firstChild);
-          }
-          D = d;
-          HERE = end.split("#")[0];
-          try {
-            return str({ u: HERE, title: clean(d.title), play: playable(), form: form(), list: list() });
-          } finally {
-            D = document;
-            HERE = "";
-          }
-        }).catch(function(e) {
-          clearTimeout(t);
-          return str({ code: code || 0, err: String(e && e.message).slice(0, 100) });
-        });
-      };
-      if (location.pathname === "/robots.txt" && !raw) {
-        var name = "", still = false, wait = [], read = api.read, eye = new MutationObserver(function() {
-          if (document.body) {
-            eye.disconnect();
-            window.stop();
-            still = true;
-            api.card(name);
-            wait.splice(0).forEach(function(f) {
-              f();
-            });
-          }
-        });
-        api.read = function(u, from) {
-          return new Promise(function(ok) {
-            if (still) ok();
-            else wait.push(ok);
-          }).then(function() {
-            return read(u, from);
-          });
         };
-        api.card = function(t) {
-          name = t;
-          if (!still) return;
-          document.body.textContent = "";
-          document.body.style.cssText = "margin:0;background:#0b0b0d";
-          document.body.appendChild(draw(t));
-        };
-        eye.observe(document, { childList: true, subtree: true });
-        return;
-      }
-      function ready() {
-        tell({ t: "ready", title: document.title, w: innerWidth, h: innerHeight });
-      }
-      document.addEventListener("DOMContentLoaded", function() {
-        ready();
-        setTimeout(ready, 2500);
-      });
-      window.addEventListener("load", ready);
-      if (raw) return;
-      var css = document.createElement("style");
-      css.textContent = "[data-tva]>:not([data-tva]):not([data-tvs]){display:none!important}html[data-tvf],[data-tva]{overflow:hidden!important;background:#000!important;transform:none!important;filter:none!important;perspective:none!important;contain:none!important;will-change:auto!important;opacity:1!important;animation:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;visibility:visible!important}[data-tvs]{position:fixed!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;transform:none!important;z-index:2147483000!important;background:#000!important;display:block!important}[data-tvp]{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;transform:none!important}html[data-tvc] body,html[data-tvc] body *{visibility:hidden!important;animation:none!important;transition:none!important}html[data-tvc]{background:#000!important;overflow:hidden!important}";
-      function big(e, w) {
-        var r = e.getBoundingClientRect();
-        return r.width >= (w || 400) && r.height >= 200 && r.width / r.height > 1.1 && r.width / r.height < 2.9 ? r.width * r.height : 0;
-      }
-      function media2(r) {
-        var best = null, size = 0;
-        each(all("video,iframe", r), function(e) {
-          if (e.tagName === "VIDEO" && e.loop && e.muted && !e.controls) return;
-          if (e.tagName === "IFRAME" && spam.test(e.src.replace(location.hostname, ""))) return;
-          var s = big(e, 300);
-          if (s > size) {
-            size = s;
-            best = e;
-          }
-        });
-        return best;
-      }
-      function mark(name2, on) {
-        each(all("[" + name2 + "]"), function(e) {
-          if (on.indexOf(e) < 0) e.removeAttribute(name2);
-        });
-        on.forEach(function(e) {
-          if (!e.hasAttribute(name2)) e.setAttribute(name2, "");
-        });
-      }
-      function quiet(e) {
-        if (e.tagName === "IFRAME" || cfg2.free || !(e.loop || e.muted && e.autoplay)) return;
+        var v = main || last && last.v, pool = [window, v, v && v.parentElement, window.player, window.art, window.dp, window.plyr], i, k;
         try {
-          e.pause();
-          each(all("source", e), function(s) {
-            s.parentNode.removeChild(s);
+          if (window.videojs && window.videojs.getAllPlayers) window.videojs.getAllPlayers().forEach(function(p2) {
+            pool.push(p2);
+            var t = p2.tech && p2.tech(true);
+            if (t) pool.push(t);
+            if (p2.qualityLevels) {
+              var q = p2.qualityLevels();
+              if (q && q.length > 1) pool.vjs = q;
+            }
           });
-          e.removeAttribute("src");
-          e.load();
-        } catch (x) {
+        } catch (e) {
         }
-      }
-      function inner() {
-        var m = media2(stage), path = [];
-        if (!m || m === stage) return;
-        while (m && m !== stage) {
-          path.push(m);
-          m = m.parentElement;
-        }
-        mark("data-tvp", path);
-      }
-      function setStage() {
-        var m = media2(document), box2 = null, size = 0;
-        if (m && !big(m)) m = null;
-        if (!m) each(all('[id*="player" i],[class*="player" i],[id*="oynat" i]'), function(e2) {
-          var s = big(e2);
-          if (s > size && !e2.querySelector("a[href] img")) {
-            size = s;
-            box2 = e2;
+        for (i = 0; i < pool.length; i++) {
+          var o = pool[i];
+          if (!o) continue;
+          if (isHls(o)) return { hls: o };
+          try {
+            k = Object.keys(o);
+          } catch (e) {
+            continue;
           }
-        });
-        var e = m || box2;
-        if (!e) return false;
-        var a = e.getBoundingClientRect(), p, up2 = [];
-        while (e.parentElement && e.parentElement !== document.body) {
-          var r = e.parentElement.getBoundingClientRect();
-          if (r.width * r.height > a.width * a.height * 1.35) break;
-          e = e.parentElement;
-        }
-        for (p = e.parentElement; p && p !== document.documentElement; p = p.parentElement) up2.push(p);
-        if (!up2.length) return false;
-        drop();
-        stage = e;
-        mark("data-tva", up2);
-        mark("data-tvs", [e]);
-        document.documentElement.setAttribute("data-tvf", "");
-        each(all("video,iframe"), function(x) {
-          if (!e.contains(x)) quiet(x);
-        });
-        inner();
-        tell({ t: "stage", v: true });
-        return true;
-      }
-      function drop() {
-        ["data-tva", "data-tvs", "data-tvp"].forEach(function(n) {
-          mark(n, []);
-        });
-        document.documentElement.removeAttribute("data-tvf");
-        stage = null;
-        api.bare();
-      }
-      function draw(name2) {
-        var n = document.createElement("div"), t = document.createElement("div"), s = document.createElement("div");
-        n.style.cssText = "all:initial;position:fixed;left:0;top:0;width:100vw;height:100vh;background:#0b0b0d;z-index:2147482000;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:sans-serif;color:#fff;visibility:visible";
-        t.style.cssText = "font-size:44px;font-weight:700;margin:0 80px 18px;text-align:center";
-        s.style.cssText = "font-size:26px;color:#a9a9b2";
-        t.textContent = (name2 === void 0 ? document.title : name2).slice(0, 80);
-        s.textContent = "Telefondan se\xE7in. Sayfay\u0131 g\xF6rmek i\xE7in kumandada bir ok tu\u015Funa bas\u0131n.";
-        n.appendChild(t);
-        n.appendChild(s);
-        return n;
-      }
-      api.bare = function() {
-        document.documentElement.removeAttribute("data-tvc");
-        if (curtain) {
-          curtain.remove();
-          curtain = null;
-        }
-      };
-      api.show = function() {
-        shown = true;
-        if (stage) drop();
-        api.bare();
-        tell({ t: "stage", v: false });
-      };
-      api.simple = function() {
-        shown = false;
-        tries = 0;
-        look2();
-      };
-      var shown = false, tries = 0, lookT = null, empty = 0;
-      function look2() {
-        clearTimeout(lookT);
-        if (shown) return;
-        if (stage) {
-          if (!stage.isConnected) {
-            drop();
-            tries = 0;
-            tell({ t: "stage", v: false });
-          } else {
-            inner();
-            if (media2(stage)) empty = 0;
-            else if (++empty >= 3 && empty % 3 === 0 && empty < 60 && [].some.call(all("video,iframe"), function(x) {
-              return !stage.contains(x) && !(x.loop && x.muted);
-            })) {
-              var old = stage;
-              drop();
-              if (!setStage()) tell({ t: "stage", v: false });
-              else if (stage !== old) empty = 0;
+          for (var n = 0; n < k.length && n < 2e3; n++) {
+            var x;
+            try {
+              x = o[k[n]];
+            } catch (e) {
+              continue;
+            }
+            if (isHls(x)) return { hls: x };
+            try {
+              if (x && typeof x === "object" && x !== window && (x.plugins && isHls(x.plugins.hls) || isHls(x.hls))) return { hls: isHls(x.hls) ? x.hls : x.plugins.hls };
+            } catch (e) {
             }
           }
-        } else if (!setStage() && !curtain && cfg2.phone && all("a[href] img").length >= 6) {
-          document.documentElement.setAttribute("data-tvc", "");
-          curtain = draw();
-          document.documentElement.appendChild(curtain);
-          each(all("video"), quiet);
         }
-        tries++;
-        if (stage || tries < 25) lookT = setTimeout(look2, tries < 25 || empty && empty < 60 ? 1e3 : 4e3);
+        return pool.vjs ? { vjs: pool.vjs } : null;
       }
-      document.addEventListener("DOMContentLoaded", function() {
-        document.head.appendChild(css);
-        look2();
-      });
+      function heightsNow() {
+        var g = engine2();
+        return g ? heights(g).filter(function(h, i, a) {
+          return h && a.indexOf(h) === i;
+        }).sort(function(a, b) {
+          return b - a;
+        }) : [];
+      }
+      function heights(g) {
+        if (g.hls) return g.hls.levels.map(function(l) {
+          return l.height || 0;
+        });
+        if (g.vjs) return [].map.call(g.vjs, function(l) {
+          return l.height || 0;
+        });
+        return g.jw.getQualityLevels().map(function(l) {
+          return Number((/(\d{3,4})\s*p?/i.exec(l.label || "") || [])[1]) || 0;
+        });
+      }
+      function steer(h, top2) {
+        var g = engine2();
+        if (!g) return false;
+        var hs2 = heights(g), want = h || top2, best = -1, i;
+        for (i = 0; i < hs2.length; i++) if (hs2[i] && hs2[i] <= want && (best < 0 || hs2[i] > hs2[best])) best = i;
+        if (best < 0) return false;
+        if (h && hs2[best] !== h && levels.indexOf(h) >= 0) return false;
+        try {
+          if (g.hls) {
+            g.hls.autoLevelCapping = h ? -1 : best;
+            if (h) g.hls.nextLevel = best;
+            else g.hls.nextLevel = -1;
+          } else if (g.vjs) for (i = 0; i < hs2.length; i++) g.vjs[i].enabled = h ? i === best : hs2[i] <= hs2[best];
+          else g.jw.setCurrentQuality(h || top2 < 1080 ? best : 0);
+        } catch (e) {
+          return false;
+        }
+        return true;
+      }
+      api.lower = function() {
+        if (low || !choice) return false;
+        if (steer(0, 720)) {
+          low = true;
+          try {
+            store.setItem("tv720", "1");
+          } catch (e) {
+          }
+          return "ok";
+        }
+        return keep(true);
+      };
+      api.quality = function(q) {
+        var h = q === "auto" ? 0 : Number(q);
+        low = false;
+        try {
+          store.removeItem("tv720");
+        } catch (e) {
+        }
+        if (steer(h, 1080)) return "ok";
+        return levels.length > 1 && keep(false);
+      };
+      function keep(down) {
+        if (!last || !last.v || !store) return false;
+        try {
+          if (down) store.setItem("tv720", "1");
+          localStorage.setItem("tvkirp", "1");
+          if (last.v.duration !== Infinity) store.setItem("tvyer", JSON.stringify({ c: last.v.currentTime, d: last.v.duration, u: location.origin + location.pathname, t: Date.now() }));
+        } catch (e) {
+          return false;
+        }
+        return "yenile";
+      }
+      document.addEventListener("playing", function(e) {
+        if (e.target.tagName === "VIDEO" && e.target.duration > 125 && (!auto || low)) setTimeout(function() {
+          if (!auto || low) steer(auto ? 0 : Number(cfg2.q), low ? 720 : 1080);
+        }, 800);
+      }, true);
+      var back2 = null;
+      try {
+        back2 = JSON.parse(store.getItem("tvyer"));
+        store.removeItem("tvyer");
+      } catch (e) {
+      }
+      if (back2 && back2.u === location.origin + location.pathname && Date.now() - back2.t < 18e4) {
+        var resume = function(e) {
+          var v = e.target;
+          if (!back2 || v.tagName !== "VIDEO" || Math.abs(v.duration - back2.d) > 5) return;
+          if (v.currentTime < back2.c - 5) v.currentTime = Math.max(0, back2.c - 2);
+          back2 = null;
+          var p = v.play();
+          if (p && p.catch) p.catch(function() {
+            tell({ t: "needplay" });
+          });
+        };
+        ["loadedmetadata", "durationchange", "playing"].forEach(function(n) {
+          document.addEventListener(n, resume, true);
+        });
+        setTimeout(function() {
+          if (back2) tell({ t: "needplay" });
+        }, 9e3);
+      }
+      function site(h) {
+        return h.split(".").slice(/\.(com|net|org|gov|edu|co|gen|bel)\.[a-z]{2}$/.test(h) ? -3 : -2).join(".");
+      }
+      var realOpen = window.open;
+      window.open = function(u) {
+        var a = document.createElement("a");
+        a.href = u || "about:blank";
+        if (/^https?:$/.test(a.protocol) && (off() || site(a.hostname) === site(location.hostname))) {
+          try {
+            window.top.location.href = a.href;
+          } catch (e) {
+            location.href = a.href;
+          }
+          return window;
+        }
+        if (/^https?:$/.test(a.protocol) || !u) tell({ t: "popup" });
+        return null;
+      };
+      try {
+        window.open.toString = function() {
+          return Function.prototype.toString.call(realOpen);
+        };
+      } catch (e) {
+      }
+      document.addEventListener("click", function(e) {
+        var a = e.target;
+        while (a && a.tagName !== "A") a = a.parentNode;
+        if (a && a.target && a.target !== "_self" && a.target !== "_top" && a.target !== "_parent") a.target = "_top";
+      }, true);
+      if (!off()) {
+        var css = 'ins.adsbygoogle,[id^="div-gpt-ad"],[id^="google_ads_iframe"],[id^="taboola-"],.taboola,.OUTBRAIN,[data-ad-slot],iframe[src*="doubleclick.net"],iframe[src*="googlesyndication"],.adsbox,.ad-banner,.ad-container,.ad-wrapper,.ad-slot,.advertisement,#reklam,.reklam,.reklam-alani,.reklamalani,.reklam-alan{display:none!important}';
+        var put = function() {
+          var s = document.createElement("style");
+          s.textContent = css;
+          (document.head || root()).appendChild(s);
+        };
+        if (root()) put();
+        else document.addEventListener("DOMContentLoaded", put);
+        var bad = /bahis|casino|kumar|rulet|deneme.?bonus|(^|[^a-z])(?!alphabet|tibet)[a-z]*bet([^a-z]|$)/i;
+        var jump = /\/(go|out|git|reklam|ads?|banner|click|redirect|yonlendir)(\/|\?|$)|[?&](url|redirect|to)=http/i;
+        var count = 0, timer = null;
+        var kill = function(e) {
+          e.style.setProperty("display", "none", "important");
+          e.setAttribute("data-tvgizli", "");
+          count++;
+        };
+        var stuck = function(e) {
+          for (var i = 0; e && e !== document.body && i < 5; i++, e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return true;
+          return false;
+        };
+        var loose = function() {
+          [].forEach.call(document.querySelectorAll("div,aside,section"), function(d) {
+            if (d.hasAttribute("data-tvgizli")) return;
+            var c = getComputedStyle(d);
+            if (c.position !== "fixed" && c.position !== "sticky") return;
+            var r = d.getBoundingClientRect(), area = r.width * r.height / (innerWidth * innerHeight);
+            if (r.width < 100 || r.height < 60 || area > 0.4 || d.querySelector("video,input,nav,button[aria-label],ul") || d.closest("header,nav")) return;
+            var pic = d.querySelector("img,iframe") || /url\(/.test(c.backgroundImage);
+            if (!pic || d.innerText.replace(/\s+/g, "").length > 40) return;
+            var side = r.height / r.width >= 1.7 && (r.left < innerWidth * 0.05 || r.right > innerWidth * 0.95);
+            if (side || bad.test(d.innerHTML.replace(location.hostname, "").slice(0, 5e3))) kill(d);
+          });
+        };
+        var scan = function() {
+          timer = null;
+          var before = count;
+          [].forEach.call(document.querySelectorAll("a[href]:not([data-tvgizli])"), function(a) {
+            var m = a.querySelector("img,video,picture,iframe"), bg = !m && /url\(/.test(getComputedStyle(a).backgroundImage);
+            if (!m && !bg || !/^https?:$/.test(a.protocol)) return;
+            var r = (m || a).getBoundingClientRect();
+            if (r.width < 160 || r.height < 24) return;
+            var away = site(a.hostname) !== site(location.hostname);
+            var words = a.href + " " + a.title + " " + (m ? (m.currentSrc || m.src || "") + " " + (m.alt || "") : "");
+            var wide = r.width / r.height >= 3, tall = r.height / r.width >= 1.7, spam = bad.test(words.replace(location.hostname, ""));
+            var pinned = stuck(a) && (away || spam || jump.test(a.href) || tall || wide) && !a.closest("header,nav");
+            if ((wide || tall) && (away || spam || jump.test(a.href)) || away && spam || pinned) kill(a);
+          });
+          [].forEach.call(document.querySelectorAll("img:not([data-tvgizli])"), function(i) {
+            var r = i.getBoundingClientRect();
+            if (r.width >= 160 && r.height >= 24 && r.width / r.height >= 3 && bad.test(i.src.replace(location.hostname, "") + " " + i.alt)) kill(i);
+          });
+          loose();
+          if (count > before) tell({ t: "hidden", n: count - before });
+        };
+        var later = function() {
+          if (timer || busy2 && (document.fullscreenElement || document.webkitFullscreenElement)) return;
+          timer = setTimeout(function() {
+            if (window.requestIdleCallback) requestIdleCallback(scan, { timeout: 1500 });
+            else scan();
+          }, busy2 ? 4e3 : 400);
+        };
+        document.addEventListener("DOMContentLoaded", function() {
+          later();
+          new MutationObserver(later).observe(root(), { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "href"] });
+        });
+        document.addEventListener("load", later, true);
+      }
+      var hide = (cfg2.hide || {})[location.hostname] || [];
+      if (cfg2.ad && hide.length) {
+        var hs = function() {
+          hide.forEach(function(q) {
+            var s = document.createElement("style");
+            s.textContent = q + "{display:none!important}";
+            root().appendChild(s);
+          });
+        };
+        if (root()) hs();
+        else document.addEventListener("DOMContentLoaded", hs);
+      }
+      api.pick = function(x, y) {
+        var e = document.elementFromPoint(x, y), a, q;
+        if (!e || e === document.body || e === root()) return "";
+        a = e.closest("a[href],iframe,ins");
+        if (a) e = a;
+        var r = e.getBoundingClientRect();
+        if (r.width * r.height > innerWidth * innerHeight * 0.7 && e.tagName !== "IFRAME" && getComputedStyle(e).position !== "fixed") return "";
+        var one = function(s) {
+          try {
+            return document.querySelectorAll(s).length === 1;
+          } catch (x2) {
+            return false;
+          }
+        };
+        if (e.tagName === "A" && /^https?:$/.test(e.protocol) && e.hostname !== location.hostname) q = 'a[href*="//' + e.hostname + '"]';
+        else if (e.id && one("#" + CSS.escape(e.id))) q = "#" + CSS.escape(e.id);
+        else {
+          var parts = [], n = e;
+          while (n && n !== root()) {
+            if (n.id && one("#" + CSS.escape(n.id))) {
+              parts.unshift("#" + CSS.escape(n.id));
+              break;
+            }
+            var i = 1, p = n;
+            while (p = p.previousElementSibling) if (p.tagName === n.tagName) i++;
+            parts.unshift(n.tagName.toLowerCase() + ":nth-of-type(" + i + ")");
+            n = n.parentElement;
+          }
+          q = parts.join(">");
+        }
+        [].forEach.call(document.querySelectorAll(q), function(n2) {
+          n2.style.setProperty("display", "none", "important");
+        });
+        return str({ h: location.hostname, q });
+      };
+      var rev = 1, watching = false;
+      function ours(n) {
+        return n === cur || n === toastEl;
+      }
+      function bump(l) {
+        for (var i = 0; i < l.length; i++) {
+          var m = l[i];
+          if (ours(m.target)) continue;
+          if (m.type === "childList") {
+            var all = [].slice.call(m.addedNodes).concat([].slice.call(m.removedNodes));
+            if (all.length && all.every(ours)) continue;
+          }
+          rev++;
+          return;
+        }
+      }
+      api.dom = function(have) {
+        if (!root() || !document.body) return null;
+        if (!watching) {
+          watching = true;
+          new MutationObserver(bump).observe(root(), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "src", "hidden", "open", "value"] });
+          document.addEventListener("input", function() {
+            rev++;
+          }, true);
+          document.addEventListener("load", function(e) {
+            if (e.target.tagName === "LINK") rev++;
+          }, true);
+        }
+        var o = { r: rev, w: innerWidth, h: innerHeight, x: Math.round(window.pageXOffset), y: Math.round(window.pageYOffset) };
+        if (have === rev) return str(o);
+        var t = Date.now(), copy2 = root().cloneNode(true), A = root().querySelectorAll("*"), B = copy2.querySelectorAll("*"), drop = [];
+        for (var i = 0; i < A.length; i++) {
+          var a = A[i], b = B[i], n = a.tagName;
+          if (/^(SCRIPT|NOSCRIPT|TEMPLATE|BASE|META)$/.test(n) || ours(a) || a.hasAttribute("data-tvgizli") || n === "LINK" && a.rel !== "stylesheet") {
+            drop.push(b);
+            continue;
+          }
+          if (n === "STYLE") {
+            try {
+              if (a.sheet && !a.textContent.trim() && a.sheet.cssRules.length) b.textContent = [].map.call(a.sheet.cssRules, function(r2) {
+                return r2.cssText;
+              }).join("\n");
+            } catch (e) {
+            }
+          } else if (n === "IMG") {
+            b.removeAttribute("srcset");
+            b.removeAttribute("loading");
+            b.setAttribute("src", a.currentSrc || a.src);
+          } else if (n === "SOURCE") drop.push(b);
+          else if (n === "INPUT" && a.type !== "password" && a.type !== "file") {
+            b.setAttribute("value", a.value);
+            if (a.checked) b.setAttribute("checked", "");
+          } else if (n === "INPUT") b.setAttribute("value", a.type === "password" ? a.value.replace(/./g, "\u2022") : "");
+          else if (n === "TEXTAREA") b.textContent = a.value;
+          else if (/^(IFRAME|VIDEO|CANVAS|OBJECT|EMBED)$/.test(n)) {
+            var r = a.getBoundingClientRect(), d = document.createElement("div"), c = getComputedStyle(a);
+            if (r.width < 2 || r.height < 2) {
+              drop.push(b);
+              continue;
+            }
+            d.style.cssText = "width:" + r.width + "px;height:" + r.height + "px;position:" + c.position + ";left:" + c.left + ";top:" + c.top + ";right:" + c.right + ";bottom:" + c.bottom + ";margin:" + c.margin + ";z-index:" + c.zIndex + ";float:" + c.cssFloat + ";display:" + (c.display === "inline" ? "inline-block" : c.display);
+            d.className = b.className;
+            if (r.width > 250 && r.height > 130 && n !== "CANVAS") {
+              d.setAttribute("data-tvvideo", "");
+              if (a.poster) d.style.backgroundImage = 'url("' + a.poster.replace(/"/g, "%22") + '")';
+            }
+            b.parentNode.replaceChild(d, b);
+          }
+          if (a.scrollTop > 0 && n !== "BODY") b.setAttribute("data-tvkay", Math.round(a.scrollTop));
+        }
+        drop.forEach(function(e) {
+          if (e.parentNode) e.parentNode.removeChild(e);
+        });
+        [].forEach.call(copy2.querySelectorAll("*"), function(e) {
+          for (var i2 = e.attributes.length - 1; i2 >= 0; i2--) if (/^on/i.test(e.attributes[i2].name)) e.removeAttribute(e.attributes[i2].name);
+        });
+        var hd = copy2.querySelector("head") || copy2.insertBefore(document.createElement("head"), copy2.firstChild), bs = document.createElement("base");
+        bs.setAttribute("href", document.baseURI);
+        hd.insertBefore(bs, hd.firstChild);
+        o.html = (document.compatMode === "CSS1Compat" ? "<!DOCTYPE html>" : "") + copy2.outerHTML;
+        o.ms = Date.now() - t;
+        if (o.html.length > 3e6) return null;
+        return str(o);
+      };
+      Object.freeze(api);
     };
   }
 });
@@ -2880,14 +3061,14 @@ var require_pair = __commonJS({
 // src/phone.html
 var require_phone = __commonJS({
   "src/phone.html"(exports2, module2) {
-    module2.exports = "<!DOCTYPE html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\"><title>TV Taray\u0131c\u0131</title>\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover\"><meta name=\"theme-color\" content=\"#0b0b0d\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black\">\n<style>\n:root{--bg:#0b0b0d;--s1:#17171b;--s2:#232329;--mu:#a9a9b2;--ac:#f2b544}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg)}\nbody{color:#fff;font:16px/1.35 system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;height:100dvh}\n[hidden]{display:none!important}h1,h2,p{margin:0}\nbutton,input{font:inherit;color:inherit;border:0;margin:0;padding:0;background:none}\nbutton{min-height:48px;touch-action:manipulation;user-select:none;-webkit-user-select:none}button:active{opacity:.55}button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}\ninput{width:100%;min-width:0;min-height:50px;padding:0 16px;border-radius:12px;background:var(--s2)}input::placeholder{color:var(--mu)}\nheader{display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 6px) 8px 6px;flex:none}\nheader div{flex:1;min-width:0}header b,header span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header span{color:var(--mu);font-size:13px}\n.ic{width:48px;font-size:24px;flex:none}\nmain{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 16px 24px}\nform{display:flex;gap:8px;margin-bottom:16px}form button,.bt{background:var(--s2);border-radius:12px;padding:0 18px;font-weight:600;flex:none}.pr{background:var(--ac)!important;color:#111}\nh2{font-size:17px;margin:22px 0 10px}.nt{color:var(--mu);font-size:14px}\n.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}\n.cards{align-items:start}.cards button{text-align:left;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;min-width:0}.cards img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:10px;background:var(--s2)}\n.cards b,.cards small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.cards b{font-size:14px;margin-top:6px;font-weight:600}.cards small{font-size:12px;color:var(--mu)}\n.rows button{display:block;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--s2);overflow-wrap:anywhere}.rows small{display:block;color:var(--mu);font-size:13px}\n.rw{display:flex}.rw>button:first-child{flex:1;min-width:0}.rw .x{width:48px;flex:none;color:var(--mu);text-align:center}\nnav{display:flex;flex:none;background:var(--s1);padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;min-height:56px;font-size:14px;color:var(--mu);font-weight:600}nav [aria-current=true]{color:var(--ac)}\n#film{display:flex;flex-direction:column;gap:18px;padding-top:12px}#ft{font-size:21px;line-height:1.25;font-weight:700}#fs{min-height:22px;color:var(--mu)}#fs.er{color:#ff9aa5}\ninput[type=range]{padding:0;min-height:40px;background:none;accent-color:var(--ac)}.tm{display:flex;justify-content:space-between;color:var(--mu);font-size:13px;font-variant-numeric:tabular-nums}\n.pl{display:flex;justify-content:center;gap:16px}.pl button{width:76px;height:76px;border-radius:50%;background:var(--s2);font-weight:700}.pl .pr{width:92px;height:92px;font-size:17px;margin-top:-8px}\n.sg{display:flex;gap:8px;flex-wrap:wrap}.sg button{flex:1;min-width:64px;background:var(--s2);border-radius:12px;padding:0 8px}.sg [aria-pressed=true]{background:#fff;color:#111;font-weight:700}\n#pad{flex:1;min-height:220px;background:var(--s1);border-radius:18px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mu);touch-action:none;margin-bottom:12px;user-select:none;-webkit-user-select:none}\n#sayfa{display:flex;flex-direction:column}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:var(--mu);user-select:text;-webkit-user-select:text}\n#toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 72px);background:#fff;color:#111;border-radius:12px;padding:14px 16px;font-weight:600;display:none;z-index:9}\n#gate{position:fixed;inset:0;background:var(--bg);padding:20vh 24px;z-index:8;display:none}#gate p{color:var(--mu);margin:8px 0 20px}\n</style></head><body>\n<header><button class=\"ic\" data-c=\"back\" aria-label=\"Geri\">\u2039</button><div><b id=\"ti\">Ba\u011Flan\u0131yor</b><span id=\"ss\"></span></div><button class=\"ic\" data-c=\"reload\" aria-label=\"Yenile\">\u21BB</button></header>\n\n<main id=\"ana\"><form id=\"af\"><input id=\"u\" placeholder=\"Site adresi veya arama\" enterkeyhint=\"go\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"off\" spellcheck=\"false\"><button class=\"pr\">A\xE7</button></form>\n<h2>Son a\xE7\u0131lanlar</h2><div class=\"rows\" id=\"rc\"></div><h2>Favoriler</h2><div class=\"rows\" id=\"fv\"></div>\n<h2>TV</h2><div class=\"sg\"><button data-k=\"down\">Ses \u2212</button><button data-k=\"up\">Ses +</button><button data-k=\"mute\">Sessiz</button><button id=\"off\">Kapat</button></div>\n<h2>Sorun giderme</h2><div class=\"sg\"><button data-c=\"why\" id=\"wb\">H\u0131z\u0131 \xF6l\xE7</button><button data-c=\"update\">G\xFCncelle</button><button data-c=\"clear\">Ge\xE7mi\u015Fi sil</button></div><pre id=\"wy\"></pre><p class=\"nt\" id=\"vr\"></p></main>\n\n<main id=\"sec\" hidden><form id=\"sf\" hidden><input id=\"q\" placeholder=\"Bu sitede ara\" enterkeyhint=\"search\" autocorrect=\"off\" autocomplete=\"off\"><button>Ara</button></form><div id=\"ls\"></div></main>\n\n<main id=\"film\" hidden><div><p id=\"ft\"></p><p id=\"fs\" role=\"status\"></p></div>\n<div><input type=\"range\" id=\"sk\" min=\"0\" max=\"100\" value=\"0\" aria-label=\"Konum\"><div class=\"tm\"><span id=\"t1\">0:00</span><span id=\"t2\">0:00</span></div></div>\n<div class=\"pl\"><button data-a=\"-10\">\u221210 sn</button><button data-a=\"toggle\" class=\"pr\" id=\"pp\">Oynat</button><button data-a=\"30\">+30 sn</button></div>\n<div id=\"np\" hidden><div class=\"sg\"><button data-c=\"other\" id=\"ot\"></button><button data-c=\"why\">Neden donuyor?</button></div><pre id=\"w2\"></pre></div>\n<button class=\"bt\" data-c=\"next\" id=\"nx\" hidden>Sonraki b\xF6l\xFCm</button>\n<div><h2 style=\"margin-top:0\">En y\xFCksek kalite</h2><div class=\"sg\" id=\"cp\"></div><p class=\"nt\" style=\"margin-top:8px\" id=\"cn\"></p></div>\n<div><h2 style=\"margin-top:0\">Ses</h2><div class=\"sg\"><button data-k=\"down\">Ses \u2212</button><button data-k=\"up\">Ses +</button><button data-k=\"mute\">Sessiz</button></div></div>\n<div id=\"sb\" hidden><h2 style=\"margin-top:0\">Altyaz\u0131</h2><div class=\"sg\" id=\"sl\"></div><div class=\"sg\" style=\"margin-top:8px\"><button data-z=\"-25\">K\xFC\xE7\xFClt</button><button data-z=\"25\">B\xFCy\xFCt</button></div></div></main>\n\n<main id=\"sayfa\" hidden><p class=\"nt\" style=\"margin-bottom:10px\">Giri\u015F yapma, do\u011Frulama ya da listede \xE7\u0131kmayan d\xFC\u011Fmeler i\xE7in sayfan\u0131n kendisi.</p>\n<div id=\"pad\">\u0130mleci kayd\u0131r\u0131n, t\u0131klamak i\xE7in dokunun<br>Sayfay\u0131 iki parmakla kayd\u0131r\u0131n</div>\n<form id=\"kf\"><input id=\"kt\" placeholder=\"TV'ye yaz\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"off\"><button>Yaz</button></form>\n<div class=\"sg\"><button id=\"sh\"></button><button data-c=\"fav\">Favoriye ekle</button></div><div class=\"sg\" style=\"margin-top:8px\"><button id=\"rw\"></button></div></main>\n\n<nav><button data-v=\"ana\">Ana sayfa</button><button data-v=\"sec\">Se\xE7</button><button data-v=\"film\">Oynat\u0131c\u0131</button><button data-v=\"sayfa\">Sayfa</button></nav>\n<div id=\"gate\"><h1>Kodu girin</h1><p>Kod TV ekran\u0131nda yaz\u0131yor.</p><form id=\"gf\"><input id=\"g\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\"><button class=\"pr\">Ba\u011Flan</button></form></div>\n<div id=\"toast\" role=\"status\"></div>\n<script>\nconst $ = i => document.getElementById(i), all = q => document.querySelectorAll(q);\nconst get = k => { try { return localStorage[k] || ''; } catch (e) { return ''; } }, put = (k, v) => { try { localStorage[k] = v; } catch (e) {} };\nlet code = location.hash.slice(1) || get('code'), s = null, w = null, tt, denied = false, now = 'ana', list = null, listU = '', at = 0, drag = false;\nput('code', code); const keep = () => { try { history.replaceState(null, '', code ? '/#' + code : '/'); } catch (e) {} }; keep();\nconst send = o => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };\nfunction el(t, c, x) { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }\nfunction toast(t) { $('toast').textContent = t; $('toast').style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => $('toast').style.display = 'none', 3200); }\nfunction gate(on) { $('gate').style.display = on ? 'block' : 'none'; }\nfunction open() {\n  if (w && w.readyState < 2) return;\n  const c = w = new WebSocket('ws://' + location.host + '/ws'); let first = true;\n  c.onopen = () => c.send(JSON.stringify(code ? { code } : { hello: 1 }));\n  if (!code) gate(true);\n  c.onmessage = e => {\n    const m = JSON.parse(e.data);\n    if (m.denied) { denied = true; code = ''; put('code', ''); toast('Kod yanl\u0131\u015F veya de\u011Fi\u015Fmi\u015F'); w = null; c.onclose = null; return open(); }\n    if (m.toast) toast(m.toast);\n    if (m.nores) noRes(m.nores);\n    if ('list' in m) {\n      // Ayn\u0131 sayfada aramadan sonra gelen yeni ba\u011Flant\u0131lar arama sonucudur, en \xFCste al\u0131n\u0131r\n      if (m.list && find && list && m.u === listU) { const old = new Set(list.items.map(o => o.u)), n = m.list.items.filter(o => !old.has(o.u)); if (n.length) { n.forEach(o => o.f = 1); m.list.items = n.concat(m.list.items.filter(o => old.has(o.u))); $('sec').scrollTop = 0; find = false; } }\n      list = m.list; listU = m.u || ''; drawList(); }\n    if (m.state) {\n      const p = s || {}; s = m.state; at = Date.now();\n      if (p.ver && p.ver !== s.ver) return location.reload();\n      gate(false); if (first) { keep(); first = false; }\n      if (s.stage && !p.stage) view('film'); else if (p.url !== s.url && s.home) view('ana'); else if (p.url !== s.url && now !== 'sayfa') view('sec');\n      if (s.typing && !p.typing && now === 'sayfa') $('kt').focus();\n      draw();\n    }\n  };\n  c.onclose = () => { if (w !== c) return; $('ti').textContent = 'TV ba\u011Flant\u0131s\u0131 yok'; $('ss').textContent = 'Yeniden deneniyor'; if (!denied) setTimeout(open, 1500); };\n}\ndocument.addEventListener('visibilitychange', () => { if (!document.hidden && !denied) open(); });\nfunction view(v) { now = v; ['ana', 'sec', 'film', 'sayfa'].forEach(i => $(i).hidden = i !== v); all('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === v)); }\nconst time = n => { n = Math.max(0, Math.floor(n || 0)); const h = Math.floor(n / 3600), m = Math.floor(n / 60) % 60, x = String(n % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + x : m + ':' + x; };\nconst host = u => { try { return new URL(u).hostname.replace(/^www\\./, ''); } catch (e) { return ''; } };\nfunction rows(box, l, fav) {\n  box.replaceChildren(...(l.length ? l.map(o => { const r = el('div', 'rw'), b = el('button', '', o.t); b.append(el('small', '', host(o.u))); b.onclick = () => go(o.u); r.append(b); if (fav) { const x = el('button', 'x', '\u2715'); x.setAttribute('aria-label', o.t + ' favorisini sil'); x.onclick = () => send({ c: 'unfav', u: o.u }); r.append(x); } return r; }) : [el('p', 'nt', 'Hen\xFCz yok')]));\n}\nlet goT;\nfunction go(u) {\n  clearTimeout(goT); goT = setTimeout(() => { if (s && !s.going && $('ls').textContent === 'A\xE7\u0131l\u0131yor\u2026') { $('ls').firstChild.textContent = 'TV yan\u0131t vermiyor. TV Taray\u0131c\u0131\\'y\u0131 kapat\u0131p a\xE7\u0131n.'; } }, 6000);\n  send({ c: 'go', u }); view('sec'); $('ls').replaceChildren(el('p', 'nt', 'A\xE7\u0131l\u0131yor\u2026')); }\nlet find = false;\n// Sitede sonu\xE7 \xE7\u0131kmad\u0131ysa: bu sayfadakilerden e\u015Fle\u015Fenler ve Google\nfunction noRes(t) {\n  find = false;\n  const n = x => x.toLocaleLowerCase('tr'), k = n(t).split(/\\s+/).filter(x => x.length > 2), hit = list ? list.items.filter(o => k.some(x => n(o.t).includes(x))).slice(0, 12) : [];\n  const b = el('div', 'rows'), g = el('button', '', 'Google\\'da ara: ' + t);\n  g.onclick = () => go('https://www.google.com/search?q=' + encodeURIComponent('site:' + host(s.url) + ' ' + t));\n  hit.forEach(o => { const r = el('button', '', o.t); r.onclick = () => go(o.u); b.append(r); }); b.append(g);\n  $('ls').prepend(el('h2', '', hit.length ? 'Bu sayfada bulunanlar' : 'Sitede sonu\xE7 \xE7\u0131kmad\u0131'), el('p', 'nt', 'Yaln\u0131zca dizinin ad\u0131n\u0131 yazmay\u0131 deneyin.'), b); $('sec').scrollTop = 0;\n}\nlet sig = '';\nfunction draw() {\n  $('ti').textContent = !s.on ? 'TV\\'de TV Taray\u0131c\u0131\\'y\u0131 a\xE7\u0131n' : s.home ? 'Ana sayfa' : s.title || host(s.url);\n  $('ss').textContent = s.home ? '' : host(s.url) + (s.loading ? ', y\xFCkleniyor' : '');\n  const g = JSON.stringify([s.recent, s.favs]); if (g !== sig) { sig = g; rows($('rc'), s.recent, false); rows($('fv'), s.favs, true); }\n  $('wy').textContent = $('w2').textContent = s.why; $('ot').textContent = s.free ? 'Normal yola d\xF6n' : 'Ba\u015Fka yolla dene'; $('vr').textContent = 'S\xFCr\xFCm ' + s.ver + (s.upd ? ', yeni s\xFCr\xFCm ' + s.upd + ' haz\u0131r' : '');\n  $('sh').textContent = s.shown ? 'Sade g\xF6r\xFCn\xFCme d\xF6n' : 'Sayfay\u0131 TV\\'de g\xF6ster'; $('sh').hidden = s.home || s.raw;\n  $('rw').textContent = s.raw ? 'Bu sitede sade g\xF6r\xFCn\xFCm\xFC ve reklam engelini a\xE7' : 'Bu siteye hi\xE7 kar\u0131\u015Fma (reklamlar g\xF6r\xFCn\xFCr)'; $('rw').hidden = s.home;\n  $('cp').replaceChildren(...[1080, 720, 480, 360].map(n => { const b = el('button', '', n + 'p'); b.setAttribute('aria-pressed', s.cap === n); b.onclick = () => send({ c: 'cap', v: n }); return b; }));\n  const v = s.v; $('sb').hidden = !v || !v.subs.length;\n  if (v) $('sl').replaceChildren(...['Kapal\u0131'].concat(v.subs).map((t, i) => { const b = el('button', '', t); b.setAttribute('aria-pressed', v.on === i - 1); b.onclick = () => send({ c: 'sub', on: i - 1 }); return b; }));\n  if (s.going) { if (!$('gg')) { const p = el('p', 'nt'); p.id = 'gg'; $('ls').replaceChildren(p); } $('gg').textContent = 'A\xE7\u0131l\u0131yor\u2026'; } else if (!list || $('gg')) drawList();\n  tick();\n}\nfunction tick() {\n  if (!s) return;\n  const v = s.v, d = (Date.now() - at) / 1000, f = $('fs'); if (s.going && $('gg')) $('gg').textContent = 'A\xE7\u0131l\u0131yor, ' + Math.round(s.going + d) + ' sn'; let t = '', bad = false;\n  $('ft').textContent = s.home ? 'A\xE7\u0131k bir film yok' : s.title || host(s.url);\n  if (s.ad) t = 'Reklam sessiz oynuyor, \"ge\xE7\" \xE7\u0131k\u0131nca ge\xE7ilecek';\n  else if (v && v.e) { bad = true; t = v.e === 3 ? 'TV bu g\xF6r\xFCnt\xFCy\xFC \xE7\xF6zemedi. A\u015Fa\u011F\u0131dan daha d\xFC\u015F\xFCk bir kalite se\xE7in.' : 'Oynat\u0131c\u0131 hata verdi (' + v.e + '). Sa\u011F \xFCstten yenileyin.'; }\n  else if (v && v.fill) t = 'Donmas\u0131n diye biriktiriyor: ' + v.a + ' / ' + v.fill + ' sn. ' + (v.slow === 'yetmez' ? 'Video izleme h\u0131z\u0131ndan yava\u015F iniyor, kaliteyi d\xFC\u015F\xFCr\xFCn' : 'Beklemeden s\xFCrmek i\xE7in Oynat');\n  else if (v && v.w) t = 'Video iniyor, ' + Math.round(v.wait + d) + ' sn oldu' + (v.wait + d > 25 ? '. Kaliteyi d\xFC\u015F\xFCrmek yard\u0131mc\u0131 olur' : '');\n  else if (v) t = (v.p ? 'Duraklat\u0131ld\u0131' : 'Oynuyor') + (v.h ? ', ' + v.h + 'p' : '') + (v.p ? '' : ', ' + v.a + ' sn haz\u0131r') + (v.drop > 10 || v.slow === 'tv' ? ', TV zorlan\u0131yor' : v.slow ? ', site yava\u015F g\xF6nderiyor' : '');\n  else if (s.stage) { const n = Math.round(s.since + d); t = 'Oynat\u0131c\u0131 bekliyor, ' + n + ' sn. ' + (n < 20 ? 'Ba\u015Flamazsa Oynat\\'a dokunun' : 'Oynat\\'a dokunun, olmazsa Ba\u015Fka yolla dene'); }\n  else if (!s.home) t = 'Bu sayfada oynat\u0131c\u0131 yok, Se\xE7 b\xF6l\xFCm\xFCnden b\xF6l\xFCm se\xE7in';\n  $('cn').textContent = v && v.lv.length < 2 && v.c > 5 ? 'Bu videonun kalite se\xE7ene\u011Fi bulunamad\u0131, d\xFC\u011Fmeler etkilemeyebilir.' : 'Donuyorsa d\xFC\u015F\xFCr\xFCn. Film kald\u0131\u011F\u0131 yerden a\xE7\u0131l\u0131r.';\n  $('np').hidden = !s.play || !!(v && v.c > 5 && !v.w && !v.e && !v.slow);\n  f.textContent = t; f.className = bad ? 'er' : '';\n  $('pp').textContent = v && !v.p ? 'Durdur' : 'Oynat';\n  const c = v ? v.c + (v.p || v.w ? 0 : d * v.r) : 0;\n  if (!drag) { $('sk').max = v && v.d || 100; $('sk').value = c; $('sk').disabled = !v || !v.d; $('t1').textContent = time(c); } $('t2').textContent = time(v && v.d);\n}\nsetInterval(() => { if ((now === 'film' || now === 'sec') && !document.hidden) tick(); }, 1000);\n$('sk').oninput = () => { drag = true; $('t1').textContent = time($('sk').value); };\n$('sk').onchange = () => { drag = false; send({ c: 'media', a: '@' + Math.round($('sk').value) }); };\nfunction drawList() {\n  const b = $('ls'); $('sf').hidden = !list || !list.find; $('nx').hidden = !list || !list.next;\n  if (!list) return b.replaceChildren(el('p', 'nt', !s || s.home ? '\xD6nce ana sayfadan bir site a\xE7\u0131n.' : 'Sayfa y\xFCkleniyor\u2026'));\n  const out = [], wb = el('button', 'bt', 'Bu sayfay\u0131 TV\\'de oynat'); wb.style.width = '100%'; wb.onclick = () => { send({ c: 'watch' }); toast('TV\\'de a\xE7\u0131l\u0131yor'); }; if (s && s.text && /^https?:\\/\\/[^\\/]+\\/[^?]/.test(s.url)) out.push(wb);\n  const push = (h, cls, l, f) => { if (h) out.push(el('h2', '', h)); const g = el('div', cls); g.append(...l.map(f)); out.push(g); };\n  const own = list.items.filter(o => o.i && !o.f), rest = list.items.filter(o => !o.i && !o.f), hits = list.items.filter(o => o.f), by = new Map();\n  own.forEach(o => { const k = o.h || ''; if (!by.has(k)) by.set(k, []); by.get(k).push(o); });\n  const row = o => { const r = el('button', '', o.t); if (o.s) r.append(el('small', '', o.s)); r.onclick = () => go(o.u); return r; };\n  if (hits.length) push('Arama sonu\xE7lar\u0131', 'rows', hits, row);\n  by.forEach((l, h) => push(h, 'cards', l, o => {\n    const c = el('button'), i = el('img'); i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.alt = ''; i.onerror = () => i.style.visibility = 'hidden'; if (/^https?:/.test(o.i)) i.src = o.i;\n    c.append(i, el('b', '', o.t)); if (o.s) c.append(el('small', '', o.s)); c.onclick = () => go(o.u); return c;\n  }));\n  if (rest.length) push(own.length ? 'Di\u011Fer ba\u011Flant\u0131lar' : '', 'rows', rest, row);\n  if (!list.items.length) out.push(el('p', 'nt', 'Bu sayfada ba\u011Flant\u0131 bulunamad\u0131. Sayfa b\xF6l\xFCm\xFCnden imle\xE7le devam edin.'));\n  b.replaceChildren(...out); if (drawList.u !== listU) { drawList.u = listU; $('sec').scrollTop = 0; }\n}\nall('nav button').forEach(b => b.onclick = () => { view(b.dataset.v); if (b.dataset.v === 'sec') send({ c: 'list' }); });\nall('[data-c]').forEach(b => b.onclick = () => { send({ c: b.dataset.c }); if (b.dataset.c === 'why') $('wy').textContent = $('w2').textContent = '\xD6l\xE7\xFCl\xFCyor\u2026'; });\nall('[data-a]').forEach(b => b.onclick = () => send({ c: 'media', a: b.dataset.a }));\nall('[data-k]').forEach(b => b.onclick = () => send({ c: 'tv', k: b.dataset.k }));\nall('[data-z]').forEach(b => b.onclick = () => send({ c: 'sub', size: s.sub + Number(b.dataset.z) }));\n$('off').onclick = () => { if (confirm('TV kapat\u0131ls\u0131n m\u0131?')) send({ c: 'tv', k: 'off' }); };\n$('sh').onclick = () => send({ c: 'show', on: !s.shown }); $('rw').onclick = () => send({ c: 'raw' });\n$('af').onsubmit = e => { e.preventDefault(); const u = $('u').value.trim(); if (!u) return; $('u').blur(); $('u').value = ''; go(u); };\n$('sf').onsubmit = e => { e.preventDefault(); const t = $('q').value.trim(); if (!t) return; $('q').blur(); find = true; $('q').value = ''; send({ c: 'find', t }); toast('Aran\u0131yor: ' + t); };\n$('kf').onsubmit = e => { e.preventDefault(); send({ c: 'text', s: $('kt').value, enter: 1 }); $('kt').value = ''; };\n$('gf').onsubmit = e => { e.preventDefault(); code = $('g').value.trim().toLowerCase(); put('code', code); denied = false; const o = w; w = null; if (o) o.close(); open(); };\n// Dokunmatik alan: hareketler birle\u015Ftirilip saniyede en \xE7ok 30 kez yollan\u0131r\nlet px = 0, py = 0, mx = 0, my = 0, sy = 0, moved = 0, two = false, mt = null;\nconst mid = t => [...t].reduce((a, x) => [a[0] + x.clientX / t.length, a[1] + x.clientY / t.length], [0, 0]);\nconst out = () => { mt = null; if (mx || my) send({ c: 'move', x: mx, y: my }); if (sy) send({ c: 'scroll', y: sy }); mx = my = sy = 0; };\n$('pad').addEventListener('touchstart', e => { e.preventDefault(); [px, py] = mid(e.touches); if (e.touches.length === 1) { moved = 0; two = false; } else two = true; }, { passive: false });\n$('pad').addEventListener('touchmove', e => { e.preventDefault(); const [x, y] = mid(e.touches), dx = x - px, dy = y - py; px = x; py = y; moved += Math.abs(dx) + Math.abs(dy); if (two) sy -= dy * 4; else { const k = 2 + Math.min(3, Math.hypot(dx, dy) / 8); mx += dx * k; my += dy * k; } if (!mt) mt = setTimeout(out, 33); }, { passive: false });\n$('pad').addEventListener('touchend', e => { e.preventDefault(); if (e.touches.length) { [px, py] = mid(e.touches); return; } if (moved < 8 && !two) send({ c: 'tap' }); }, { passive: false });\nview('ana'); open();\n</script></body></html>\n";
+    module2.exports = "<!DOCTYPE html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\"><title>TV Taray\u0131c\u0131</title>\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover\"><meta name=\"theme-color\" content=\"#000000\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black\">\n<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap\" media=\"print\" onload=\"this.media='all'\">\n<style>\n:root{--s1:#131315;--s2:#1a1a1d;--s3:#2b2b30;--mu:#b0b0b8;--ac:#ff2d46}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml,body{height:100%;margin:0;overscroll-behavior:none;overflow:hidden;background:#000}\nbody{color:#fff;font:16px/1.35 'Hanken Grotesk',system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;height:100dvh}\nbutton,input{font:inherit;color:inherit;border:0;margin:0;background:none;padding:0}\nbutton{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:opacity .1s,transform .1s}\nbutton:active{opacity:.55}button:focus-visible{outline:2px solid #fff;outline-offset:2px}\ninput{width:100%;min-width:0;min-height:52px;padding:0 16px;border-radius:8px;background:var(--s2);outline:0}input:focus{box-shadow:inset 0 0 0 2px #fff}input::placeholder{color:var(--mu)}\nsvg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}\n[hidden]{display:none!important}h1,h2,p{margin:0}\n.ac{background:#fff;color:#000;font-weight:700;border-radius:8px;padding:0 18px}\n.ik{width:48px;height:48px;flex:none}\n.vw{flex:1;min-height:0;position:relative}\n/* Ana sayfa */\n#home{overflow-y:auto;padding-bottom:20px;scrollbar-width:none}#home::-webkit-scrollbar{display:none}\n.art{position:absolute;left:0;right:0;top:0;overflow:hidden;background:#000}.art img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;display:block}.art::after{content:\"\";position:absolute;inset:0;background:linear-gradient(to bottom,#0006,#0000 22%,#0000 38%,#000c 78%,#000)}\n#hero{position:relative;min-height:360px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 24px;gap:14px}#hero.az{min-height:148px}#hero .art{height:100%}\n#hero h1,#pt{font-size:34px;line-height:1.14;font-weight:800;letter-spacing:-.5px;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-top:6px}\n#hero>*:not(.art){position:relative}#hs{color:#dcdce0;margin-top:3px}#hb{display:flex;gap:10px}#hb button{flex:1;min-height:50px;border-radius:8px;font-size:17px;font-weight:700;background:var(--s3)}#hb .ac{background:#fff}\n#pw{position:absolute!important;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:2}\n#ub{margin:20px 24px 0;width:calc(100% - 48px);min-height:54px;border-radius:8px;background:var(--s2);color:var(--mu);justify-content:flex-start;padding:0 16px;font-size:17px;gap:12px}#ub svg{color:#fff;width:23px}\n.hd{display:flex;align-items:center;justify-content:space-between}.sec{padding:0 24px;margin-top:22px;min-height:44px}.sec h2{font-size:20px;font-weight:700}.sm{font-size:15px;font-weight:600;color:var(--mu);padding:0 0 0 14px}\n.rw{display:flex;gap:10px;overflow-x:auto;padding:4px 24px 0;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:24px}.rw::-webkit-scrollbar{display:none}\n.rw button{flex:none;width:150px;height:88px;border-radius:8px;position:relative;scroll-snap-align:start;font-weight:700;line-height:1.22;overflow:hidden;padding:0 12px}\n#favs button{font-size:19px}#favs span,#rec span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;position:relative}\n#favs.ed button::after{content:\"Sil\";position:absolute;inset:0;background:#000b;display:grid;place-items:center;font-size:17px;color:#fff}\n#rec button{background:var(--s3);font-size:15px;align-items:flex-end;justify-content:flex-start;text-align:left;padding:0 12px 10px;height:100px;width:168px}#rec img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}#rec .g::before{content:\"\";position:absolute;inset:0;background:linear-gradient(to bottom,#0000 20%,#000d);z-index:1}#rec span{z-index:2}\n/* TV ekran\u0131 */\n#tv{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}\n#top{display:flex;align-items:center;padding:8px 12px}#hx{flex:1;min-width:0;flex-direction:column;gap:0;min-height:50px}#ut{font-size:18px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#info{font-size:13px;color:var(--mu);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ti:not(:empty)+#bl:not(:empty)::before{content:\", \"}\n#scr{width:100%;aspect-ratio:16/9;background:#0a0a0b;overflow:hidden;touch-action:none;position:relative;flex:none;user-select:none;-webkit-user-select:none}\n#scr iframe{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;border:0;background:#fff}\n#scr img{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;opacity:0}#scr.has img{opacity:1}#scr.has #hint{display:none}\n#hint{position:absolute;inset:0;display:grid;place-items:center;color:var(--mu)}\n#scr.pick::after{content:\"\";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--ac);pointer-events:none}\n#dot{position:absolute;width:42px;height:42px;margin:-21px;border-radius:50%;border:3px solid var(--ac);opacity:0;pointer-events:none}\n#sn{position:absolute;right:10px;bottom:10px;background:#fff;color:#000;font-size:15px;font-weight:700;border-radius:8px;padding:0 14px}\n#tls{display:flex;padding:4px 12px;gap:4px}#tls button{flex:1 1 auto;white-space:nowrap;font-size:15px;font-weight:600;color:var(--mu);gap:8px;border-radius:8px}#tls svg{width:21px;height:21px}#tls [aria-pressed=true]{color:#fff;background:var(--s3)}\n#touch,#keys{flex:1;min-height:96px;margin:0 12px 10px}\n#touch{display:flex;background:var(--s1);border-radius:20px;overflow:hidden}\n#pad,#bar{touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mu)}#pad{flex:1;line-height:1.5;padding-left:44px}#bar{width:60px}#pad.d{background:#1b1b1f}\n#keys{display:flex;flex-direction:column;gap:10px;padding-top:4px}#type{display:flex;gap:8px;margin:0}#keys>div{display:flex;gap:8px}#keys>div button{flex:1;min-height:54px;border-radius:8px;background:var(--s2);font-weight:600}\n#mini{margin:0 12px;height:70px;border-radius:14px;background:var(--s2);display:flex;align-items:center;position:relative;overflow:hidden;flex:none}#mini>[data-t]{flex:1;min-width:0;justify-content:flex-start;height:70px;gap:12px;padding-left:9px;text-align:left}#mini i{width:52px;height:52px;border-radius:8px;flex:none;overflow:hidden;background:var(--s3)}#mini i img{width:100%;height:100%;object-fit:cover}#mini b,#mini small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#mini span{min-width:0}#mini small{font-size:14px;color:var(--mu)}#mb{position:absolute;left:0;bottom:0;height:3px;background:var(--ac)}\n/* Alt s\u0131ra */\n#nav{display:grid;grid-template-columns:repeat(3,1fr);flex:none;padding:4px 0 calc(6px + env(safe-area-inset-bottom))}#nav button{flex-direction:column;gap:4px;min-height:58px;font-size:13px;font-weight:600;color:var(--mu)}#nav [aria-selected=true]{color:#fff}#nav [aria-selected=true] .f{fill:currentColor}\n/* Oynat\u0131c\u0131 */\n#play{position:absolute;inset:0;background:#000;z-index:3;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none;padding-bottom:calc(14px + env(safe-area-inset-bottom))}#play::-webkit-scrollbar{display:none}\n#pa{flex:1 0 210px;position:relative;display:flex;flex-direction:column;justify-content:space-between;touch-action:manipulation}#pa .art{height:calc(100% + 24px)}\n#pa>div:not(.art){position:relative;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 12px 0}#pa>section{position:relative;padding:0 24px}#ps2{font-size:17px;color:#c6c6cc;margin-top:3px}\n#wr{margin:8px 24px 0;font-size:14px;color:#ffb3bd;position:relative}\n#sk{padding:12px 24px 0;position:relative}#sk div{display:flex;justify-content:space-between;font-size:14px;color:var(--mu);font-variant-numeric:tabular-nums}#sk.dr #tc{color:#fff;font-weight:700}\n#rg{-webkit-appearance:none;appearance:none;width:100%;min-height:34px;padding:0;background:none;box-shadow:none!important;border-radius:0;touch-action:none;display:block}\n#rg::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--ac) var(--p,0%),#47474e var(--p,0%))}#rg::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:var(--ac)}\n#rg::-moz-range-track{height:4px;border-radius:2px;background:#47474e}#rg::-moz-range-progress{height:4px;border-radius:2px;background:var(--ac)}#rg::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--ac)}\n.tr{display:flex;align-items:center;justify-content:space-between;padding:10px 36px}.tr button{width:76px;height:76px}.tr svg{width:52px;height:52px}.tr text{font:700 14px 'Hanken Grotesk',system-ui,sans-serif;fill:currentColor;stroke:none}.tr .big{width:92px;height:92px;border-radius:50%;background:#fff;color:#000}.tr .big svg{width:42px;height:42px;fill:currentColor;stroke:none}\n.vol{margin:8px 24px 0;height:56px;border-radius:28px;background:var(--s2);display:flex;flex:none}.vol button{flex:1;height:56px}.vol [data-v=mute]{color:var(--mu)}\n.bt{display:flex;justify-content:space-between;padding:10px 24px 0;font-weight:600}.bt button{min-height:54px;text-align:left}.bt small{display:block;font-size:13px;font-weight:500;color:var(--mu)}#nx svg{fill:currentColor;stroke:none;width:24px}\n/* A\xE7\u0131l\u0131r sayfalar */\ndialog{border:0;padding:0;color:#fff;background:#0c0c0e;width:100%;max-width:100%;margin:auto 0 0;border-radius:20px 20px 0 0;max-height:90dvh;overflow:auto;overscroll-behavior:contain}dialog::backdrop{background:#000c}\n.in{padding:18px 24px calc(24px + env(safe-area-inset-bottom))}.in h1{font-size:24px;font-weight:800}.in h2{font-size:18px;font-weight:700;margin:28px 0 8px}#he b{display:block;color:#fff}.nt,#qt{font-size:14px;color:var(--mu);margin-top:8px}\n#addr,#bf{display:flex;gap:8px;margin:14px 0 0}#sheet{height:90dvh}\n.li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--s2)}.li button:first-child{flex:1;min-width:0;justify-content:flex-start;min-height:54px;text-align:left}.li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.sw,.op{width:100%;justify-content:space-between;min-height:58px;border-bottom:1px solid var(--s2);text-align:left}.sw small,.op small,.zo small{display:block;color:var(--mu);font-size:14px;font-weight:400}\n.sw i{flex:none;width:50px;height:30px;border-radius:15px;background:var(--s3);position:relative;transition:background .15s}.sw i::after{content:\"\";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}.sw[aria-checked=true] i{background:var(--ac)}.sw[aria-checked=true] i::after{transform:translateX(20px)}.sw .sm{color:#fff;flex:none}\n.op[aria-checked=true] span{font-weight:700}.op[aria-checked=true]::after{content:\"\";width:8px;height:15px;margin-right:6px;border:solid var(--ac);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-3px,-2px)}\n.zo{display:flex;align-items:center;justify-content:space-between;min-height:62px;gap:12px}.zo div{display:flex;align-items:center;background:var(--s2);border-radius:8px;flex:none}.zo b{min-width:58px;text-align:center}.zo button{font-size:22px;width:48px}\n.seg{display:flex;background:var(--s2);border-radius:8px;padding:4px}.seg button{flex:1;border-radius:6px;color:var(--mu);font-size:15px;line-height:1.2}.seg button[aria-pressed=true]{background:#fff;color:#000;font-weight:700}\n.two,#ask .in>div{display:flex;gap:10px;margin-top:20px}.two button,#ask button{flex:1;min-height:52px;border-radius:8px;background:var(--s3);font-weight:700}.two .ac,#ask .ac{background:#fff}\n#toast{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));background:#fff;color:#000;padding:14px 16px;border-radius:10px;font-weight:600;display:none;z-index:9;text-align:center}\n#gate{position:fixed;inset:0;background:#000;padding:22vh 24px 0;display:none;z-index:5}#gate h1{font-size:34px;font-weight:800;letter-spacing:-.5px}#gate p{color:var(--mu);margin:8px 0 22px}#gate form{display:flex;gap:8px}\nbody.nocast #scr,body.nocast #pk,body.nocast #bg{display:none}\n@media (max-height:700px) and (orientation:portrait){#pa{flex-basis:170px}.tr{padding:4px 36px}.tr .big{width:80px;height:80px}#hero{min-height:290px}#hero h1,#pt{font-size:29px}}\n@media (orientation:landscape) and (max-height:540px){body:not(.nocast) #tv :is(#top,#tls,#touch,#keys,#mini),body.tvv:not(.nocast) #nav{display:none!important}body:not(.nocast) #scr{flex:1;aspect-ratio:auto}#pa{flex-basis:120px}dialog{max-width:620px;margin:auto auto 0}}\n@media (prefers-reduced-motion:reduce){*{transition:none!important}}\n</style></head><body>\n<main class=\"vw\" id=\"home\">\n<section id=\"hero\"><div class=\"art\" id=\"ha\"></div><button class=\"ik\" id=\"pw\" aria-label=\"TV'yi kapat\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 3.500v8M7 6.500a8 8 0 1 0 10 0\"/></svg></button><div><h1 id=\"ht\">Ne izleyelim?</h1><p id=\"hs\"></p></div><div id=\"hb\"><button class=\"ac\" id=\"h1b\" data-t=\"play\">Kumanday\u0131 a\xE7</button><button id=\"h2b\" data-m=\"toggle\">Duraklat</button></div></section>\n<button id=\"ub\" data-o><svg viewBox=\"0 0 24 24\"><circle cx=\"11\" cy=\"11\" r=\"6.500\"/><path d=\"M16 16l4.500 4.500\"/></svg>Site veya arama yaz\u0131n</button>\n<div class=\"hd sec\"><h2>Favorilerim</h2><span style=\"display:flex\"><button class=\"sm\" data-c=\"fav\" id=\"fa\">A\xE7\u0131k sayfay\u0131 ekle</button><button class=\"sm\" id=\"ed\">D\xFCzenle</button></span></div><div id=\"favs\" class=\"rw\"></div>\n<div class=\"hd sec\" id=\"rh\"><h2>Son a\xE7\u0131lanlar</h2><button class=\"sm\" data-c=\"clear\">Temizle</button></div><div id=\"rec\" class=\"rw\"></div>\n</main>\n<main class=\"vw\" id=\"tv\" hidden>\n<div id=\"top\"><button class=\"ik\" data-c=\"back\" aria-label=\"Geri\"><svg viewBox=\"0 0 24 24\"><path d=\"M15 5l-7 7 7 7\"/></svg></button><button id=\"hx\" data-o aria-label=\"Adres yaz\u0131n\"><span id=\"ut\"></span><span id=\"info\"><span id=\"ti\"></span><span id=\"bl\"></span></span></button><button class=\"ik\" data-c=\"reload\" aria-label=\"Sayfay\u0131 yenile\"><svg viewBox=\"0 0 24 24\"><path d=\"M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5\"/></svg></button></div>\n<div id=\"scr\"><img id=\"im\" alt=\"TV ekran\u0131\"><iframe id=\"dm\" sandbox=\"allow-same-origin\" referrerpolicy=\"no-referrer\" tabindex=\"-1\" title=\"TV'deki sayfa\" hidden></iframe><div id=\"hint\">TV ekran\u0131 bekleniyor</div><div id=\"dot\"></div><button id=\"sn\" hidden>G\xF6r\xFCnt\xFCy\xFC yenile</button></div>\n<div id=\"tls\"><button id=\"pk\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 4l16 16M9.500 5.600A10 10 0 0 1 12 5.300c5.500 0 9 6.700 9 6.700a16 16 0 0 1-2.800 3.600M6.200 7.700A16 16 0 0 0 3 12s3.500 6.700 9 6.700a9.500 9.500 0 0 0 4.200-1\"/></svg>Reklam gizle</button><button id=\"kb\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\"><rect x=\"2.500\" y=\"6\" width=\"19\" height=\"12\" rx=\"2\"/><path d=\"M6.500 10h.01M10 10h.01M13.500 10h.01M17 10h.01M8 14h8\"/></svg>Klavye</button><button id=\"bg\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5\"/></svg>B\xFCy\xFCt</button></div>\n<div id=\"touch\"><div id=\"pad\">\u0130mleci oynatmak i\xE7in kayd\u0131r\u0131n<br>T\u0131klamak i\xE7in dokunun</div><div id=\"bar\" aria-label=\"Sayfay\u0131 kayd\u0131r\"><svg viewBox=\"0 0 24 24\"><path d=\"M8 7l4-4 4 4M8 17l4 4 4-4M12 3v18\"/></svg></div></div>\n<div id=\"keys\" hidden><form id=\"type\"><input id=\"t\" placeholder=\"TV'deki kutuya yaz\u0131n\" enterkeyhint=\"send\" autocomplete=\"off\"><button class=\"ac\">Yaz</button></form><div><button data-k=\"Backspace\">Sil</button><button data-k=\"Tab\">Sonraki kutu</button><button data-k=\"Enter\">Enter</button></div></div>\n<div id=\"mini\" hidden><button data-t=\"play\" aria-label=\"Oynat\u0131c\u0131y\u0131 a\xE7\"><i id=\"ma\"></i><span><b id=\"mt\"></b><small id=\"ms\"></small></span></button><button data-m=\"toggle\" style=\"width:66px;height:70px\" aria-label=\"Oynat veya duraklat\"><svg viewBox=\"0 0 24 24\" class=\"pi\" style=\"fill:currentColor;stroke:none;width:30px;height:30px\"></svg></button><div id=\"mb\"></div></div>\n</main>\n<nav id=\"nav\"><button data-t=\"home\"><svg viewBox=\"0 0 24 24\"><path class=\"f\" d=\"M4 11l8-7 8 7v9h-5v-6H9v6H4z\"/></svg>Ana sayfa</button><button data-t=\"touch\"><svg viewBox=\"0 0 24 24\"><rect class=\"f\" x=\"3\" y=\"5\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 20.500h8\"/></svg>TV ekran\u0131</button><button id=\"more\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 7h16M4 12h16M4 17h16\"/></svg>Di\u011Fer</button></nav>\n<div id=\"play\" hidden>\n<div id=\"pa\"><div class=\"art\" id=\"pi2\"></div><div><button class=\"ik\" id=\"dn\" aria-label=\"Oynat\u0131c\u0131y\u0131 kapat\"><svg viewBox=\"0 0 24 24\"><path d=\"M5 9l7 7 7-7\"/></svg></button><button class=\"ik\" data-m=\"full\" aria-label=\"TV'de tam ekran\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5\"/></svg></button></div><section><h1 id=\"pt\"></h1><p id=\"ps2\"></p></section></div>\n<p id=\"wr\" hidden></p>\n<div id=\"sk\" hidden><input type=\"range\" id=\"rg\" min=\"0\" max=\"100\" step=\"1\" value=\"0\" aria-label=\"Filmde ilerle\"><div><span id=\"tc\">0:00</span><span id=\"td\">0:00</span></div></div>\n<div class=\"tr\"><button data-m=\"-10\" aria-label=\"10 saniye geri\"><svg viewBox=\"0 0 48 48\" style=\"stroke-width:2.800\"><path d=\"M24 9a16 16 0 1 1-14.500 9.200M25 3l-7 6 7 6\"/><text x=\"24\" y=\"30.500\" text-anchor=\"middle\">10</text></svg></button><button class=\"big\" data-m=\"toggle\" aria-label=\"Oynat veya duraklat\"><svg viewBox=\"0 0 24 24\" class=\"pi\"></svg></button><button data-m=\"10\" aria-label=\"10 saniye ileri\"><svg viewBox=\"0 0 48 48\" style=\"stroke-width:2.800\"><path d=\"M24 9a16 16 0 1 0 14.500 9.200M23 3l7 6-7 6\"/><text x=\"24\" y=\"30.500\" text-anchor=\"middle\">10</text></svg></button></div>\n<div class=\"vol\" role=\"group\" aria-label=\"TV sesi\"><button data-v=\"down\" aria-label=\"Sesi k\u0131s\"><svg viewBox=\"0 0 24 24\"><path d=\"M5 12h14\"/></svg></button><button data-v=\"mute\" aria-label=\"Sesi kapat veya a\xE7\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 9v6h4l5 4V5L8 9zM16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12\"/></svg></button><button data-v=\"up\" aria-label=\"Sesi a\xE7\"><svg viewBox=\"0 0 24 24\"><path d=\"M5 12h14M12 5v14\"/></svg></button></div>\n<div class=\"bt\"><button id=\"ge\"><svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2.500\"/><path d=\"M7 14.500h5M15 14.500h2M7 10.500h2M12 10.500h5\"/></svg><span>Altyaz\u0131 ve kalite<small id=\"gl\"></small></span></button><button id=\"nx\" data-c=\"next\" hidden>Sonraki b\xF6l\xFCm<svg viewBox=\"0 0 24 24\"><path d=\"M5 5.500v13a.7.7 0 0 0 1.100.6l9-6.500a.7.7 0 0 0 0-1.200l-9-6.500A.7.7 0 0 0 5 5.500ZM17 5h2.500v14H17z\"/></svg></button></div>\n</div>\n\n<dialog id=\"sheet\"><div class=\"in\"><div class=\"hd\"><h1>Nereye gidelim?</h1><button class=\"sm\" data-x>Kapat</button></div>\n<form id=\"addr\"><input id=\"u\" placeholder=\"Site veya arama yaz\u0131n\" enterkeyhint=\"go\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"off\" spellcheck=\"false\"><button class=\"ac\">Git</button></form><p class=\"nt\">Kopyalad\u0131\u011F\u0131n\u0131z ba\u011Flant\u0131y\u0131 yap\u0131\u015Ft\u0131r\u0131nca hemen TV'de a\xE7\u0131l\u0131r.</p><div id=\"rl\" style=\"margin-top:14px\"></div></div></dialog>\n\n<dialog id=\"d\"><div class=\"in\"><div class=\"hd\"><h1>Di\u011Fer</h1><button class=\"sm\" data-x>Kapat</button></div>\n<h2>TV'de</h2><button class=\"sw\" data-c=\"home\"><span>TV'de ana sayfay\u0131 a\xE7</span></button><button class=\"sw\" data-c=\"fwd\"><span>Bir sonraki sayfaya git</span></button><button class=\"sw\" data-t=\"play\"><span>Oynat\u0131c\u0131y\u0131 a\xE7</span></button><button class=\"sw\" data-ps><span>Uyku zamanlay\u0131c\u0131s\u0131<small id=\"us2\"></small></span></button><button class=\"sw\" data-off><span>TV'yi kapat</span></button>\n<h2>Reklam engelleme</h2>\n<button class=\"sw\" role=\"switch\" data-c=\"ad\" id=\"s1\"><span>Reklam engelleyici</span><i></i></button>\n<button class=\"sw\" role=\"switch\" data-c=\"site\" id=\"s2\"><span>Bu sitede a\xE7\u0131k<small id=\"sd\"></small></span><i></i></button>\n<button class=\"sw\" data-c=\"unhide\" id=\"uh\"><span>Elle gizlenenleri geri getir</span><b id=\"s4\"></b></button>\n<form id=\"bf\"><input id=\"b\" placeholder=\"Engellenecek alan ad\u0131\" autocapitalize=\"off\" autocomplete=\"off\"><button class=\"ac\">Ekle</button></form><div id=\"blk\"></div>\n<h2>G\xF6r\xFCn\xFCm</h2><div class=\"zo\"><span>TV'de sayfa boyutu</span><div><button id=\"zm\" aria-label=\"K\xFC\xE7\xFClt\">\u2212</button><b id=\"zv\"></b><button id=\"zp\" aria-label=\"B\xFCy\xFCt\">+</button></div></div>\n<button class=\"sw\" role=\"switch\" id=\"cs\"><span>TV ekran\u0131n\u0131 telefonda g\xF6ster<small>TV yava\u015Flarsa kapat\u0131n</small></span><i></i></button>\n<h2>Sorun giderme</h2><button class=\"sw\" data-c=\"rcpair\"><span>Ses ve kapatma<small id=\"rs\"></small></span><b class=\"sm\" id=\"rb\"></b></button><button class=\"sw\" role=\"switch\" data-c=\"alt\" id=\"s3\"><span>Di\u011Fer t\u0131klama y\xF6ntemi<small>Dokunmak i\u015Fe yaram\u0131yorsa a\xE7\u0131n</small></span><i></i></button><button class=\"sw\" data-c=\"update\"><span>G\xFCncelleme<small id=\"us\"></small></span><b class=\"sm\" id=\"ub2\"></b></button><p id=\"dg\" style=\"font-size:13px;color:var(--mu);margin:14px 0 0\"></p></div></dialog>\n\n<dialog id=\"ps\"><div class=\"in\"><div class=\"hd\"><h1>Altyaz\u0131 ve kalite</h1><button class=\"sm\" data-x>Kapat</button></div>\n<p id=\"he\" class=\"nt\" hidden></p><h2>Kalite</h2><div id=\"ql\" role=\"radiogroup\" aria-label=\"Kalite\"></div><p id=\"qt\"></p>\n<h2>Altyaz\u0131</h2><div id=\"sbl\" role=\"radiogroup\" aria-label=\"Altyaz\u0131\"></div>\n<div class=\"zo\"><span>Boyut</span><div><button data-z=\"-10\" aria-label=\"Altyaz\u0131y\u0131 k\xFC\xE7\xFClt\">\u2212</button><b id=\"sz\"></b><button data-z=\"10\" aria-label=\"Altyaz\u0131y\u0131 b\xFCy\xFCt\">+</button></div></div>\n<div class=\"zo\"><span>Gecikme<small id=\"sdt\"></small></span><div><button data-g=\"-0.5\" aria-label=\"Altyaz\u0131y\u0131 \xF6ne al\">\u2212</button><b id=\"sg\"></b><button data-g=\"0.5\" aria-label=\"Altyaz\u0131y\u0131 geciktir\">+</button></div></div>\n<div class=\"seg\"><button data-b=\"auto\">Sitenin arka plan\u0131</button><button data-b=\"yok\">G\xF6lgeli</button><button data-b=\"koyu\">Koyu</button></div><p class=\"nt\" id=\"sn2\"></p>\n<h2>Uyku zamanlay\u0131c\u0131s\u0131</h2><div class=\"seg\" id=\"sl\"><button data-s=\"0\">Kapal\u0131</button><button data-s=\"30\">30 dk</button><button data-s=\"60\">60 dk</button><button data-s=\"90\">90 dk</button><button data-s=\"end\">Bitince</button></div><p class=\"nt\" id=\"st\"></p><button class=\"sw\" role=\"switch\" data-c=\"sleepoff\" id=\"so\"><span>S\xFCre dolunca TV'yi de kapat<small>A\xE7\u0131nca TV bir kez izin sorar</small></span><i></i></button>\n<h2>Oynatma h\u0131z\u0131</h2><div class=\"seg\"><button data-r=\"0.75\">0,75\xD7</button><button data-r=\"1\">1\xD7</button><button data-r=\"1.25\">1,25\xD7</button><button data-r=\"1.5\">1,5\xD7</button><button data-r=\"2\">2\xD7</button></div></div></dialog>\n\n<dialog id=\"off\"><div class=\"in\"><h1>TV kapat\u0131ls\u0131n m\u0131?</h1><div class=\"two\"><button data-x>Vazge\xE7</button><button class=\"ac\" id=\"ok\">Kapat</button></div></div></dialog>\n\n<dialog id=\"ask\"><div class=\"in\"><h1 id=\"as\"></h1><p id=\"aq\"></p><div><button id=\"no\">Hay\u0131r</button><button id=\"yes\" class=\"ac\">Evet</button></div></div></dialog>\n<div id=\"gate\"><h1>Kodu girin</h1><p>Kod \u015Fimdi TV ekran\u0131n\u0131n k\xF6\u015Fesinde g\xF6r\xFCn\xFCyor. Film a\xE7\u0131ksa kapatman\u0131z gerekmez.</p><form id=\"gf\"><input id=\"g\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\"><button class=\"ac\">Ba\u011Flan</button></form></div>\n<div id=\"toast\" role=\"status\"></div>\n<script>\nconst $ = i => document.getElementById(i), all = q => document.querySelectorAll(q);\nconst get = k => { try { return localStorage[k] || ''; } catch (e) { return ''; } }, put = (k, v) => { try { localStorage[k] = v; } catch (e) {} };\nlet auto = '', ver = '', frames = 0, code = location.hash.slice(1) || get('code'), s = null, w = null, tt, denied = false, tapped = 0, picking = false, show = get('cast') !== '0', edit = false;\nput('code', code); const keep = () => { try { history.replaceState(null, '', code ? '/#' + code : '/'); } catch (e) {} }; keep();\nconst send = o => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };\nfunction toast(t) { $('toast').textContent = t; $('toast').style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => $('toast').style.display = 'none', 3200); }\nfunction gate(on) { if (($('gate').style.display === 'block') === on) return; $('gate').style.display = on ? 'block' : 'none'; if (on) $('g').focus(); }\nconst cast = () => send({ c: 'cast', on: show && !document.hidden });\nfunction open() {\n  if (!code) { gate(true); if (!w || w.readyState > 1) { const h = w = new WebSocket('ws://' + location.host + '/ws'); h.onopen = () => h.send('{\"hello\":1}'); } return; }\n  if (w && !w.onmessage) { const h = w; w = null; h.close(); }\n  if (w && w.readyState < 2) return;\n  const c = w = new WebSocket('ws://' + location.host + '/ws'); let first = true;\n  c.onopen = () => c.send(JSON.stringify({ code }));\n  c.onmessage = e => {\n    if (e.data.startsWith('{\"img\"')) { dw = 0; $('dm').hidden = true; $('im').hidden = false; $('im').src = 'data:image/jpeg;base64,' + e.data.slice(8, -2); $('scr').classList.add('has'); frames++; return send({ c: 'got' }); }\n    const m = JSON.parse(e.data);\n    if (m.dom) { try { page(m.dom); } catch (x) { console.log(x); } frames++; return send({ c: 'got' }); }\n    if (m.denied) { denied = true; code = ''; put('code', ''); toast('Kod yanl\u0131\u015F veya de\u011Fi\u015Fmi\u015F'); w = null; c.onclose = null; open(); }\n    if ('ask' in m) { if (m.ask) { $('as').textContent = m.site + ' soruyor'; $('aq').textContent = m.ask; if (!$('ask').open) $('ask').showModal(); } else if ($('ask').open) $('ask').close(); }\n    if (m.nocast) { setShow(false, true); toast('Bu TV ekran g\xF6r\xFCnt\xFCs\xFC vermiyor, dokunmatik alan\u0131 kullan\u0131n'); }\n    if (m.toast) toast(m.toast);\n    if (m.state) {\n      const p = s || {}; s = m.state; if (ver && ver !== s.ver) { try { sessionStorage.yeni = s.ver; } catch (e) {} return location.reload(); } ver = s.ver; gate(false); draw();\n      if (first) { keep(); first = false; if (!p.ver) tab(s.playing ? 'play' : s.home || !s.on ? 'home' : 'touch'); cast(); }\n      else if (s.playing && !p.playing && auto !== s.url) tab('play');\n      if (s.playing) auto = s.url;\n      if (s.typing && !p.typing && $('play').hidden) { tab('keys'); if (Date.now() - tapped < 2500) $('t').focus(); }\n      if (!s.typing && p.typing && !$('t').value && document.activeElement !== $('t') && now === 'keys') tab('touch');\n    }\n  };\n  c.onclose = () => { if (w !== c) return; $('ti').textContent = $('hs').textContent = 'TV ba\u011Flant\u0131s\u0131 yok, yeniden deneniyor'; $('bl').textContent = ''; $('scr').classList.remove('has'); if (!denied) setTimeout(open, 1500); };\n}\ndocument.addEventListener('visibilitychange', () => { if (!document.hidden && !denied) open(); cast(); });\n// G\xF6r\xFCn\xFCmler: home, touch (TV ekran\u0131), keys (TV ekran\u0131 + klavye), play (oynat\u0131c\u0131, \xFCstte a\xE7\u0131l\u0131r)\nlet now = 'home';\nfunction tab(n) {\n  if (n !== 'play') now = n;\n  $('play').hidden = n !== 'play';\n  const tv = now !== 'home'; $('home').hidden = tv; $('tv').hidden = !tv; document.body.classList.toggle('tvv', tv);\n  $('touch').hidden = now === 'keys'; $('keys').hidden = now !== 'keys'; $('kb').setAttribute('aria-pressed', now === 'keys');\n  all('#nav [data-t]').forEach(b => b.setAttribute('aria-selected', b.dataset.t === (tv ? 'touch' : 'home')));\n  if ($('d').open) $('d').close();\n  if (tv) { fit(); if (dw) place(); }\n}\nall('[data-t]').forEach(b => b.onclick = () => tab(b.dataset.t));\n$('kb').onclick = () => { tab(now === 'keys' ? 'touch' : 'keys'); if (now === 'keys') $('t').focus(); };\n$('dn').onclick = () => tab(now);\nfunction setShow(v, soft) { show = v; if (!soft) put('cast', v ? '1' : '0'); document.body.classList.toggle('nocast', !v); $('cs').setAttribute('aria-checked', v); if (!v) setPick(false); else fit(); cast(); }\nfunction setPick(v) { picking = v; $('pk').setAttribute('aria-pressed', v); $('scr').classList.toggle('pick', v); }\n$('pk').onclick = () => { setPick(!picking); if (picking) toast('Gizlemek istedi\u011Finiz reklama dokunun'); };\n$('cs').onclick = () => setShow(!show);\nconst host = u => { try { return new URL(u).hostname.replace(/^www\\./, ''); } catch (e) { return ''; } };\nconst hue = t => [...t].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);\nconst el = (n, c, t) => { const e = document.createElement(n); if (c) e.className = c; if (t !== undefined) e.textContent = t; return e; };\nconst go = u => { send({ c: 'go', u }); $('sheet').close(); tab('touch'); };\nfunction row(t, act, x, xt, lab) { const r = el('div', 'li'), a = el('button'), b = el('button', '', xt); a.append(el('span', '', t)); a.onclick = act; b.onclick = x; b.setAttribute('aria-label', lab); r.append(a); if (x) r.append(b); return r; }\n// Sayfa ba\u015Fl\u0131\u011F\u0131ndan yal\u0131n ad ve b\xF6l\xFCm bilgisi: \"\xD6rnek Dizi 1. Sezon 2. B\xF6l\xFCm izle | Site\" -> ad + \"1. sezon 2. b\xF6l\xFCm\"\nfunction names(t, u) {\n  const h = host(u).split('.')[0].toLowerCase(), ep = /(?:(\\d+)\\s*\\.?\\s*sezon)?[\\s,:-]*(\\d+)\\s*\\.?\\s*b[\xF6o]l[\xFCu]m/i.exec(t || '');\n  let a = (t || '').split(/\\s+[|\u2013\u2014\u2022\xB7\xBB-]\\s+/).filter((x, i) => !i || !(h && x.toLowerCase().replace(/[^a-z\xE7\u011F\u0131\xF6\u015F\xFC0-9]/g, '').includes(h)))[0] || '';\n  if (ep) a = t.slice(0, ep.index);\n  a = a.replace(/\\b(full\\s*)?(hd\\s*)?(1080p|720p|4k)?\\s*(film(i|ini)?\\s*)?(t\xFCrk\xE7e\\s*)?(dublaj|altyaz\u0131l\u0131)?\\s*(tek\\s*par\xE7a\\s*)?izle\\b.*$/i, '').replace(/[\\s|\u2013\u2014:,-]+$/, '').trim();\n  return { a: a || t || host(u), b: ep ? (ep[1] ? ep[1] + '. sezon ' : '') + ep[2] + '. b\xF6l\xFCm' : '' };\n}\n// Afi\u015F: sayfan\u0131n kendi payla\u015Ft\u0131\u011F\u0131 g\xF6rsel. Yoksa ad\u0131ndan t\xFCreyen koyu bir zemin.\nfunction art(box, src, seed) {\n  if (box.dataset.k === (src || '') + seed) return; box.dataset.k = (src || '') + seed; box.replaceChildren();\n  const H = hue(seed || 'tv'); box.style.background = 'radial-gradient(120% 90% at 72% 12%,hsl(' + H + ' 48% 34%),hsl(' + (H + 40) % 360 + ' 40% 16%) 48%,#000 88%)';\n  if (!src) return;\n  const m = new Image(); m.referrerPolicy = 'no-referrer'; m.alt = ''; m.onload = () => { if (m.naturalWidth > 120) box.replaceChildren(m); }; m.src = src;\n}\nconst left = () => { const v = s.vid; if (!v || !v.d) return ''; const m = Math.max(1, Math.round((v.d - v.c) / 60)); return m >= 60 ? Math.floor(m / 60) + ' sa' + (m % 60 ? ' ' + m % 60 + ' dk' : '') + ' kald\u0131' : m + ' dk kald\u0131'; };\nfunction draw() {\n  const site = host(s.url), on = s.ad && !s.siteOff;\n  const film = !!(s.vid || s.playing) && !s.home, nm = names(s.title, s.url);\n  $('ut').textContent = !s.on ? 'TV kapal\u0131' : s.home || !site ? 'TV ana sayfas\u0131' : site;\n  $('ti').textContent = !s.on ? 'TV Taray\u0131c\u0131 a\xE7\u0131k de\u011Fil' : s.loading ? 'Y\xFCkleniyor' : '';\n  $('bl').textContent = s.home || !s.on ? '' : on ? (s.blocked ? s.blocked + ' reklam engellendi' : s.loading ? '' : 'Reklam engelleme a\xE7\u0131k') : 'Reklam engelleme kapal\u0131';\n  $('hero').className = film ? '' : 'az'; $('ha').hidden = !film; $('hb').hidden = s.home || !s.on;\n  $('ht').textContent = film ? nm.a : s.on ? 'Ne izleyelim?' : 'TV Taray\u0131c\u0131 kapal\u0131';\n  $('hs').textContent = film ? [nm.b, s.playing ? left() || \"TV'de oynuyor\" : 'Duraklat\u0131ld\u0131'].filter(Boolean).join(', ') : !s.on ? \"TV'de TizenBrew'dan TV Taray\u0131c\u0131'y\u0131 a\xE7\u0131n\" : s.home ? '' : \"TV'de a\xE7\u0131k: \" + (nm.a.length < 40 ? nm.a : site);\n  $('h1b').textContent = film ? 'Kumanday\u0131 a\xE7' : 'TV ekran\u0131n\u0131 a\xE7'; $('h1b').onclick = () => tab(film ? 'play' : 'touch');\n  $('h2b').hidden = !film; $('h2b').textContent = s.playing ? 'Duraklat' : 'Oynat';\n  if (film) art($('ha'), s.art, nm.a);\n  $('pt').textContent = film ? nm.a : 'Film a\xE7\u0131k de\u011Fil'; $('ps2').textContent = film ? nm.b || site : 'Bir film a\xE7\u0131nca buradan y\xF6netirsiniz'; art($('pi2'), film ? s.art : '', film ? nm.a : 'tv');\n  $('mini').hidden = !film; if (film) { $('mt').textContent = nm.a; $('ms').textContent = [nm.b, s.playing ? left() || 'Oynuyor' : 'Duraklat\u0131ld\u0131'].filter(Boolean).join(', '); art($('ma'), s.art, nm.a); $('mb').style.width = (s.vid && s.vid.d ? s.vid.c / s.vid.d * 100 : 0) + '%'; }\n  const bad = s.health && s.health.why !== 'ok'; $('wr').hidden = !bad; if (bad) $('wr').textContent = s.health.why === 'net' ? 'Tak\u0131lma internetten veya siteden geliyor' : 'TV bu kaliteye yeti\u015Femiyor, 720p deneyin';\n  $('us2').textContent = !s.sleep ? 'Kapal\u0131' : s.sleep.m ? s.sleep.m + ' dakika kald\u0131' : 'Video bitince';\n  $('sn').hidden = !s.playing;\n  const h = s.health; $('he').hidden = !h;\n  if (h) $('he').replaceChildren(el('b', '', { net: 'Tak\u0131lma internetten veya siteden geliyor', tv: 'TV bu videoya yeti\u015Femiyor', ok: 'Video ak\u0131c\u0131 oynuyor' }[h.why]), h.h + 'p, ' + (h.live ? '' : h.a + ' sn haz\u0131r, ') + '%' + h.d + ' kare atland\u0131' + (h.s ? ', ' + h.s + ' bekleme' : '') + (h.why !== 'ok' && h.h > 720 && !h.can ? '. Bu sitede kaliteyi oynat\u0131c\u0131n\u0131n di\u015Flisinden d\xFC\u015F\xFCr\xFCn' : ''));\n  const lv = s.levels.length > 1 ? s.levels : [1080, 720, 480];\n  const pickd = s.q === 'auto' ? 0 : lv.find(h => h <= +s.q) || lv[lv.length - 1];\n  $('ql').replaceChildren(...[0, ...lv].map(h => { const b = el('button', 'op'), t = el('span', '', h ? h + 'p' : 'Otomatik'); if (!h) t.append(el('small', '', '1080p ile ba\u015Flar, donma s\xFCrerse 720p\\'ye ge\xE7er')); b.append(t); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', h === pickd); b.onclick = () => { send({ c: 'q', v: h ? String(h) : 'auto' }); $('ps').close(); }; return b; }));\n  $('qt').textContent = s.levels.length > 1 ? 'Bu videonun sundu\u011Fu kaliteler.' : 'Video ba\u015Flay\u0131nca sitenin sundu\u011Fu kaliteler burada g\xF6r\xFCn\xFCr. Baz\u0131 siteler buradan de\u011Fi\u015Ftirmeye izin vermez.';\n  $('gl').textContent = (s.q === 'auto' ? 'Otomatik' : pickd + 'p') + (s.sleep ? s.sleep.m ? ', uyku ' + s.sleep.m + ' dk' : ', bitince uyku' : '');\n  all('[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === String(s.sleep ? s.sleep.v : 0)));\n  $('st').textContent = !s.sleep ? 'S\xFCre dolunca video durur.' : s.sleep.m ? s.sleep.m + ' dakika sonra ' + (s.sleepOff ? 'TV kapanacak.' : 'video duracak.') : s.sleepOff ? 'Bu video bitince TV kapan\u0131r.' : 'Bu video bitince durur, sonraki b\xF6l\xFCm ba\u015Flamaz.';\n  $('nx').hidden = !s.next;\n  vidIn();\n  const sb = s.vid ? s.vid.subs : [];\n  $('sbl').replaceChildren(...(sb.length ? ['Kapal\u0131', ...sb] : []).map((n, i) => { const b = el('button', 'op'); b.append(el('span', '', n)); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', i - 1 === s.vid.on); b.onclick = () => send({ c: 'sub', on: i - 1 }); return b; }));\n  $('sz').textContent = '%' + s.sub.size; $('sg').textContent = (s.sub.delay > 0 ? '+' : '') + String(s.sub.delay).replace('.', ',') + ' sn';\n  $('sdt').textContent = s.sub.delay > 0 ? 'Altyaz\u0131 daha ge\xE7 \xE7\u0131kar' : s.sub.delay < 0 ? 'Altyaz\u0131 daha erken \xE7\u0131kar' : 'Konu\u015Fmayla uyu\u015Fmuyorsa ayarlay\u0131n';\n  all('[data-b]').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === s.sub.bg));\n  $('sn2').textContent = sb.length ? '' : 'Bu videoda a\xE7\u0131l\u0131p kapat\u0131labilen altyaz\u0131 bulunamad\u0131. G\xF6r\xFCnt\xFCye g\xF6m\xFCl\xFC altyaz\u0131 de\u011Fi\u015Ftirilemez.';\n  $('so').setAttribute('aria-checked', s.sleepOff);\n  $('rs').textContent = { ok: 'Haz\u0131r', bekle: 'TV ekran\u0131ndaki soruya \u0130zin ver deyin', izin: \"TV izin vermedi. TV'de Ayarlar > Genel > Harici Cihaz Y\xF6neticisi > Cihaz Ba\u011Flant\u0131 Y\xF6neticisi'nde Eri\u015Fim Bildirimi'ni \u0130lk Seferde yap\u0131n, Cihaz Listesi'nde TV Tarayici engelliyse izin verin, sonra yeniden deneyin. (\" + s.rcWhy + ')', yok: 'TV kabul etmedi (' + s.rcWhy + ')', '': '\u0130lk kullan\u0131mda TV izin sorar' }[s.rc];\n  $('rb').textContent = s.rc === 'ok' ? '' : s.rc === 'bekle' ? '\u2026' : s.rc ? 'Yeniden dene' : 'Haz\u0131rla';\n  $('us').textContent = s.upd ? s.upd + ' haz\u0131r, ana sayfaya d\xF6n\xFCnce kendili\u011Finden kurulur' : 'S\xFCr\xFCm ' + s.ver + ', kendili\u011Finden g\xFCncellenir'; $('ub2').textContent = s.upd ? '\u015Eimdi kur' : 'Denetle';\n  $('dg').textContent = 'S\xFCr\xFCm ' + s.ver + ' \xB7 ' + s.engine + ' \xB7 ekran: ' + (show ? s.way + ', ' + frames + ' kare, ' + (dw || $('im').naturalWidth || 0) + '\xD7' + (dh || $('im').naturalHeight || 0) : 'kapal\u0131');\n  all('.pi').forEach(e => { e.innerHTML = s.playing ? '<rect x=\"6\" y=\"4.500\" width=\"4\" height=\"15\" rx=\"1\"/><rect x=\"14\" y=\"4.500\" width=\"4\" height=\"15\" rx=\"1\"/>' : '<path d=\"M8 4.800v14.400a.8.8 0 0 0 1.200.7l11-7.200a.8.8 0 0 0 0-1.400l-11-7.200a.8.8 0 0 0-1.200.7Z\"/>'; });\n  $('s1').setAttribute('aria-checked', s.ad); $('s2').setAttribute('aria-checked', on); $('s2').hidden = s.home || !s.ad; $('sd').textContent = site; $('s3').setAttribute('aria-checked', s.alt);\n  $('s4').textContent = s.hidden || 0; $('uh').hidden = !s.hidden; $('zv').textContent = '%' + Math.round(s.zoom * 100); $('fa').hidden = s.home || !site;\n  $('favs').className = 'rw' + (edit ? ' ed' : ''); $('ed').textContent = edit ? 'Bitti' : 'D\xFCzenle'; $('ed').hidden = !s.favs.length;\n  const key = JSON.stringify([s.favs, edit]), key2 = JSON.stringify(s.recent);\n  if ($('favs').dataset.k !== key) { $('favs').dataset.k = key; $('favs').replaceChildren(...s.favs.map(f => { const b = el('button'); b.style.background = 'hsl(' + hue(host(f.u)) + ' 52% 32%)'; b.append(el('span', '', names(f.t, f.u).a)); b.onclick = () => edit ? send({ c: 'unfav', u: f.u }) : go(f.u); if (edit) b.setAttribute('aria-label', f.t + ' favorisini sil'); return b; })); }\n  $('rh').hidden = !s.recent.length;\n  if ($('rec').dataset.k !== key2) {\n    $('rec').dataset.k = key2;\n    $('rec').replaceChildren(...s.recent.map(f => { const n = names(f.t, f.u), b = el('button'); if (f.i) { const m = new Image(); m.referrerPolicy = 'no-referrer'; m.alt = ''; m.onerror = () => { m.remove(); b.className = ''; }; m.src = f.i; b.className = 'g'; b.append(m); } b.append(el('span', '', n.a + (n.b ? ', ' + n.b : ''))); b.onclick = () => go(f.u); return b; }));\n    $('rl').replaceChildren(...s.recent.map(f => row(f.t || host(f.u), () => go(f.u))));\n  }\n  $('blk').replaceChildren(...s.block.map(h => row(h, () => {}, () => send({ c: 'block', h }), 'Kald\u0131r', h + ' engelini kald\u0131r')));\n}\nall('[data-c]').forEach(b => b.onclick = () => { send({ c: b.dataset.c }); if (b.dataset.c === 'home' || b.dataset.c === 'fwd') { $('d').close(); } if (b.dataset.c === 'fav') toast('Favorilere eklendi'); });\nall('[data-m]').forEach(b => b.onclick = () => send({ c: 'media', a: b.dataset.m }));\nall('[data-k]').forEach(b => b.onclick = () => send({ c: 'key', k: b.dataset.k }));\n$('ge').onclick = () => $('ps').showModal();\nall('[data-s]').forEach(b => b.onclick = () => send({ c: 'sleep', v: b.dataset.s === 'end' ? 'end' : +b.dataset.s }));\nconst rate = v => all('[data-r]').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === v));\nall('[data-r]').forEach(b => b.onclick = () => { rate(b.dataset.r); send({ c: 'media', a: 'x' + b.dataset.r }); });\nrate('1');\nall('[data-x]').forEach(b => b.onclick = () => b.closest('dialog').close());\nall('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d && d.id !== 'ask') d.close(); }));\nall('[data-o]').forEach(b => b.onclick = () => { edit = false; if (s) draw(); $('u').value = s ? s.url : ''; $('sheet').showModal(); $('u').focus(); $('u').select(); });\n$('ed').onclick = () => { edit = !edit; draw(); };\n$('more').onclick = () => $('d').showModal();\nall('[data-ps]').forEach(b => b.onclick = () => { $('d').close(); $('ps').showModal(); $('sl').previousElementSibling.scrollIntoView(); });\nall('[data-off]').forEach(b => b.onclick = () => { $('d').close(); $('off').showModal(); });\n// Afi\u015Fe \xE7ift dokunma: solda 10 sn geri, sa\u011Fda 10 sn ileri\nlet lt = 0, lx = 0;\n$('pa').onclick = e => { if (e.target.closest('button')) return; const t = Date.now(), side = e.clientX < innerWidth / 2 ? '-10' : '10'; if (t - lt < 350 && lx === side) { send({ c: 'media', a: side }); toast(side === '10' ? '10 saniye ileri' : '10 saniye geri'); lt = 0; } else lt = t; lx = side; };\n// Oynatma \xE7ubu\u011Fu: s\xFCr\xFCklerken yaln\u0131zca s\xFCre g\xF6sterilir, b\u0131rak\u0131nca TV sarar\nlet vat = 0, drag = false, held = 0;\nconst tm = x => { x = Math.max(0, Math.round(x)); const h = Math.floor(x / 3600), m = Math.floor(x % 3600 / 60), z = String(x % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + z : m + ':' + z; };\nfunction show2(c) { $('tc').textContent = tm(c); $('rg').style.setProperty('--p', (s.vid.d ? c / s.vid.d * 100 : 0) + '%'); }\nfunction vidIn() { vat = Date.now(); const v = s.vid; $('sk').hidden = !v || !v.d; if (v && v.d) { $('rg').max = v.d; $('td').textContent = tm(v.d); tick(); } }\nfunction tick() { if (!s || !s.vid || !s.vid.d || drag || Date.now() < held) return; const c = Math.min(s.vid.d, s.vid.c + (s.vid.p ? 0 : (Date.now() - vat) / 1000 * s.vid.r)); $('rg').value = c; show2(c); }\nsetInterval(tick, 500);\n$('rg').oninput = () => { drag = true; $('sk').classList.add('dr'); show2(+$('rg').value); };\n$('rg').onchange = () => { drag = false; held = Date.now() + 1200; $('sk').classList.remove('dr'); send({ c: 'media', a: '@' + Math.round($('rg').value) }); };\nall('[data-z]').forEach(b => b.onclick = () => send({ c: 'sub', size: s.sub.size + +b.dataset.z }));\nall('[data-g]').forEach(b => b.onclick = () => send({ c: 'sub', delay: s.sub.delay + +b.dataset.g }));\nall('[data-b]').forEach(b => b.onclick = () => send({ c: 'sub', bg: b.dataset.b }));\n// TV sesi: bas\u0131l\u0131 tutunca s\xFCrer\nall('[data-v]').forEach(b => {\n  let t = null; const stop = () => { clearTimeout(t); t = null; }, k = b.dataset.v, hit = () => send({ c: 'tv', k });\n  b.onpointerdown = e => { e.preventDefault(); stop(); hit(); if (k !== 'mute' && s && s.rc === 'ok') { const again = () => { hit(); t = setTimeout(again, 170); }; t = setTimeout(again, 450); } };\n  b.onpointerup = b.onpointercancel = b.onpointerleave = stop; b.oncontextmenu = e => e.preventDefault();\n  b.onclick = e => { if (!e.detail) hit(); };\n});\n$('pw').onclick = () => $('off').showModal(); $('ok').onclick = () => { send({ c: 'tv', k: 'off' }); $('off').close(); };\n// Yap\u0131\u015Ft\u0131r\u0131lan ba\u011Flant\u0131 beklemeden TV'de a\xE7\u0131l\u0131r (payla\u015F\u0131lan metnin i\xE7indeki ba\u011Flant\u0131 da bulunur)\n$('u').onpaste = e => { const m = /https?:\\/\\/[^\\s\"'<>]+/.exec(e.clipboardData.getData('text')); if (m) { e.preventDefault(); $('u').value = m[0]; toast('TV\\'de a\xE7\u0131l\u0131yor'); go(m[0]); } };\n$('addr').onsubmit = e => { e.preventDefault(); if ($('u').value.trim()) go($('u').value); };\n$('type').onsubmit = e => { e.preventDefault(); send({ c: 'text', s: $('t').value }); $('t').value = ''; };\n$('bf').onsubmit = e => { e.preventDefault(); send({ c: 'block', h: $('b').value }); $('b').value = ''; };\n$('gf').onsubmit = e => { e.preventDefault(); code = $('g').value.trim().toLowerCase(); denied = false; put('code', code); open(); };\n$('yes').onclick = () => { send({ c: 'answer', yes: true }); $('ask').close(); }; $('no').onclick = $('ask').oncancel = () => { send({ c: 'answer', yes: false }); $('ask').close(); };\n$('zm').onclick = () => send({ c: 'zoom', d: -.25 }); $('zp').onclick = () => send({ c: 'zoom', d: .25 });\n// TV ekran\u0131\nlet dw = 0, dh = 0, dy0 = 0, dx0 = 0;\n// TV'den gelen sayfa kopyas\u0131. Betik \xE7al\u0131\u015Fmaz; yaln\u0131zca de\u011Fi\u015Fen yerler yenilenir ki titremesin.\nfunction same(a, b) {\n  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return a.replaceWith(a.ownerDocument.importNode(b, true));\n  if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return; }\n  if (a.isEqualNode(b)) return;\n  for (const t of [...a.attributes]) if (!b.hasAttribute(t.name)) a.removeAttribute(t.name);\n  for (const t of b.attributes) if (a.getAttribute(t.name) !== t.value) { try { a.setAttribute(t.name, t.value); } catch (e) {} }\n  const x = [...a.childNodes], y = [...b.childNodes];\n  y.forEach((n, i) => x[i] ? same(x[i], n) : a.append(a.ownerDocument.importNode(n, true)));\n  x.slice(y.length).forEach(n => n.remove());\n}\nconst DSS = '<style>html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;scroll-behavior:auto!important}*{animation-duration:0s!important;transition:none!important}::-webkit-scrollbar{display:none}[data-tvvideo]{background:#000 center/cover no-repeat!important;box-shadow:inset 0 0 0 2px #444!important}[data-tvvideo]::after{content:\"\\\\25B6\";display:flex;height:100%;align-items:center;justify-content:center;color:#fff;font:90px sans-serif}</style>';\nlet durl = '';\nfunction place() { const w = $('dm').contentWindow; if (!w || !w.document.body) return; w.scrollTo(dx0, dy0); w.document.querySelectorAll('[data-tvkay]').forEach(e => { e.scrollTop = +e.dataset.tvkay; }); }\nfunction page(o) {\n  const f = $('dm');\n  if (dw !== o.w || dh !== o.h) { dw = o.w; dh = o.h; f.style.width = dw + 'px'; f.style.height = dh + 'px'; }\n  dx0 = o.x; dy0 = o.y; f.hidden = false; $('im').hidden = true; $('scr').classList.add('has'); fit();\n  if (o.html) {\n    const h = /<\\/head>/i.test(o.html) ? o.html.replace(/<\\/head>/i, m => DSS + m) : DSS + o.html, d = f.contentDocument, u = s ? s.url : '';\n    if (durl === u && d && d.body && d.body.childNodes.length) same(d.documentElement, new DOMParser().parseFromString(h, 'text/html').documentElement);\n    else { durl = u; f.onload = place; f.srcdoc = h; setTimeout(place, 400); setTimeout(place, 1500); }\n  }\n  place();\n}\nlet vx = 0, vy = 0, vz = 1, bw = 1, bh = 1;\nfunction fit() {\n  const W = $('scr').clientWidth, H = $('scr').clientHeight, iw = dw || $('im').naturalWidth || 1280, ih = dh || $('im').naturalHeight || 720, k = Math.min(W / iw, H / ih);\n  bw = iw * k; bh = ih * k; const a = bw * vz, h = bh * vz;\n  vx = a <= W ? (W - a) / 2 : Math.min(0, Math.max(W - a, vx)); vy = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, vy));\n  $(dw ? 'dm' : 'im').style.transform = 'translate(' + vx + 'px,' + vy + 'px) scale(' + k * vz + ')';\n}\n// Siyah gelen g\xF6r\xFCnt\xFCy\xFC fark edip TV'den ba\u015Fka y\xF6ntem ister\nconst cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true }); cv.width = 32; cv.height = 18;\nlet darkN = 0, bright = 0, seen = 0;\nfunction look() {\n  if (Date.now() - seen < 900) return; seen = Date.now();\n  cx.drawImage($('im'), 0, 0, 32, 18);\n  const d = cx.getImageData(0, 0, 32, 18).data; let m = 0; for (let i = 0; i < d.length; i += 4) m = Math.max(m, d[i], d[i + 1], d[i + 2]);\n  bright = m;\n  if (m < 10 && s && s.on && !s.playing && !s.loading) { if (++darkN === 4) { darkN = 0; send({ c: 'dark' }); } } else darkN = 0;\n}\n$('im').onload = () => { fit(); look(); };\n$('bg').onclick = async () => {\n  if (document.fullscreenElement) return document.exitFullscreen();\n  try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (e) { if (!matchMedia('(orientation:landscape)').matches) toast('B\xFCy\xFCtmek i\xE7in telefonu yan \xE7evirin'); }\n}; addEventListener('resize', fit);\n$('sn').onpointerdown = e => e.stopPropagation(); $('sn').onclick = () => send({ c: 'snap' });\nconst sp = new Map(); let s0 = 0, sd = 0, two = false, acc = 0, sa = null;\nconst rel = e => { const r = $('scr').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };\nconst frac = p => ({ x: (p[0] - vx) / (bw * vz), y: (p[1] - vy) / (bh * vz) });\n$('scr').onpointerdown = e => { $('scr').setPointerCapture(e.pointerId); sp.set(e.pointerId, rel(e)); if (sp.size === 1) { s0 = Date.now(); sd = 0; two = false; } else two = true; };\n$('scr').onpointermove = e => {\n  const o = sp.get(e.pointerId); if (!o) return;\n  const p = rel(e), dy = p[1] - o[1]; sd += Math.hypot(p[0] - o[0], dy);\n  if (sp.size === 2) {\n    const q = [...sp].find(k => k[0] !== e.pointerId)[1], d0 = Math.hypot(o[0] - q[0], o[1] - q[1]) || 1, d1 = Math.hypot(p[0] - q[0], p[1] - q[1]);\n    const m0 = [(o[0] + q[0]) / 2, (o[1] + q[1]) / 2], m1 = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], z = Math.max(1, Math.min(5, vz * d1 / d0)), k = z / vz;\n    vx = m1[0] - (m0[0] - vx) * k; vy = m1[1] - (m0[1] - vy) * k; vz = z; fit();\n  } else if (!two && sd > 8) { acc -= dy * 1080 / (bh * vz) * 1.4; sa = frac(p); }\n  sp.set(e.pointerId, p);\n};\n$('scr').onpointerup = e => {\n  const p = sp.get(e.pointerId); sp.delete(e.pointerId);\n  if (!p || sp.size || two || sd > 8 || Date.now() - s0 > 600) return;\n  const f = frac(p); if (f.x < 0 || f.x > 1 || f.y < 0 || f.y > 1) return;\n  tapped = Date.now(); send({ c: picking ? 'pick' : 'tapat', x: f.x, y: f.y });\n  $('dot').style.left = p[0] + 'px'; $('dot').style.top = p[1] + 'px'; $('dot').animate([{ opacity: 1, transform: 'scale(.5)' }, { opacity: 0, transform: 'scale(1.3)' }], 400);\n};\n$('scr').onpointercancel = e => sp.delete(e.pointerId);\n// Dokunmatik alan\nlet ax = 0, ay = 0, sy = 0;\nsetInterval(() => {\n  if (ax || ay) { send({ c: 'move', x: Math.round(ax), y: Math.round(ay) }); ax = ay = 0; }\n  if (sy) { send({ c: 'scroll', y: Math.round(sy) }); sy = 0; }\n  if (acc && sa) { send({ c: 'scrollat', x: sa.x, y: sa.y, d: Math.round(acc) }); acc = 0; }\n}, 33);\nconst pts = new Map(); let t0 = 0, dist = 0, multi = false;\n$('pad').onpointerdown = e => { $('pad').setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size === 1) { t0 = Date.now(); dist = 0; multi = false; } else multi = true; $('pad').className = 'd'; };\n$('pad').onpointermove = e => {\n  const p = pts.get(e.pointerId); if (!p) return;\n  const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; dist += Math.hypot(dx, dy);\n  if (multi) sy -= dy * 3; else if (dist > 5) { const k = 2 + Math.min(4, Math.hypot(dx, dy) / 5); ax += dx * k; ay += dy * k; }\n};\n$('pad').onpointerup = e => { pts.delete(e.pointerId); if (!pts.size) { $('pad').className = ''; if (!multi && dist < 8 && Date.now() - t0 < 350) { tapped = Date.now(); send({ c: 'tap' }); if (navigator.vibrate) navigator.vibrate(12); } } };\n$('pad').onpointercancel = e => { pts.delete(e.pointerId); $('pad').className = ''; };\nlet by = null;\n$('bar').onpointerdown = e => { $('bar').setPointerCapture(e.pointerId); by = e.clientY; };\n$('bar').onpointermove = e => { if (by !== null) { sy += (e.clientY - by) * 5; by = e.clientY; } };\n$('bar').onpointerup = $('bar').onpointercancel = () => by = null;\ntab('home'); setShow(show); open();\ntry { if (sessionStorage.yeni) { toast('G\xFCncellendi: ' + sessionStorage.yeni); delete sessionStorage.yeni; } } catch (e) {}\n</script></body></html>\n";
   }
 });
 
 // src/home.html
 var require_home = __commonJS({
   "src/home.html"(exports2, module2) {
-    module2.exports = "<!DOCTYPE html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\"><title>Ana sayfa</title>\n<style>\n*{box-sizing:border-box}body{margin:0;height:100vh;background:#0d1615;color:#eef5f1;font-family:sans-serif;display:flex;overflow:hidden}\nmain{flex:1;padding:8vh 5vw 5vh;display:flex;flex-direction:column}\n#c{font-size:11vh;line-height:1;font-weight:300;letter-spacing:-.02em}#dt{font-size:2.8vh;color:#9db3ab;margin:1.4vh 0 5vh}\ninput{width:100%;font:inherit;font-size:3vh;padding:2.5vh 2vw;border:0;border-radius:5vh;background:#172422;color:#fff;outline:0}input:focus{background:#22332f;box-shadow:0 0 0 .4vh #f2b544}input::placeholder{color:#9db3ab}\n.g{display:flex;flex-wrap:wrap;margin:5vh -1vw 0 -2.2vw;max-height:42vh;overflow:hidden}\n.g a{width:9.400vw;margin:0 .6vw 3vh;padding:1.4vh 0;border-radius:2.4vh;color:#eef5f1;text-decoration:none;text-align:center}.g a:hover{background:#eef5f1;color:#0d1615}\n.g b{display:block;width:11vh;height:11vh;line-height:11vh;margin:0 auto;border-radius:3vh;font-size:5vh;color:#fff}.g span{display:block;margin-top:1.4vh;padding:0 .6vw;font-size:2.1vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\nfooter{margin-top:auto;font-size:2vh;color:#9db3ab}\naside{width:27vw;margin:5vh 3vw 5vh 0;border-radius:4vh;background:#eef5f1;color:#0d1615;padding:4vh 2.4vw;display:flex;flex-direction:column;justify-content:center}\naside h1{font-size:3.2vh;line-height:1.25;margin:0 0 2vh}aside svg{width:100%;max-height:42vh;display:block}aside p{font-size:2.2vh;line-height:1.55;margin:2.4vh 0 0}aside strong{font-size:2.8vh}\n#ok{display:none;margin:5vh 4vw 0 0;font-size:2.2vh;color:#9db3ab;white-space:nowrap}#ok i{display:inline-block;width:1.4vh;height:1.4vh;border-radius:50%;background:#f2b544;margin-right:.6vw}\n#ok button{font:inherit;color:#eef5f1;background:#172422;border:0;border-radius:3vh;padding:1.2vh 1.2vw;margin-left:1vw}#ok button:hover{background:#eef5f1;color:#0d1615}\n.on aside{display:none}.on #ok{display:block}\n</style></head><body class=\"%%CLS%%\">\n<main><div id=\"c\">&nbsp;</div><div id=\"dt\">&nbsp;</div><form id=\"f\"><input id=\"q\" placeholder=\"Adres yaz\u0131n veya aray\u0131n\" autocomplete=\"off\"></form>\n<div class=\"g\">%%TILES%%</div><footer>Kumandada ye\u015Fil: ana sayfa, sar\u0131: telefon kodu</footer></main>\n<div id=\"ok\"><i></i>Telefon ba\u011Fl\u0131<button onclick=\"document.body.className=''\">QR kodu g\xF6ster</button></div>\n<aside><h1>Telefonla kontrol etmek i\xE7in okutun</h1>%%QR%%<p>veya telefonda a\xE7\u0131n:<br><strong>%%ADDR%%</strong><br>Kod: <strong>%%CODE%%</strong></p></aside>\n<script>\nvar D = ['Pazar', 'Pazartesi', 'Sal\u0131', '\xC7ar\u015Famba', 'Per\u015Fembe', 'Cuma', 'Cumartesi'], M = ['Ocak', '\u015Eubat', 'Mart', 'Nisan', 'May\u0131s', 'Haziran', 'Temmuz', 'A\u011Fustos', 'Eyl\xFCl', 'Ekim', 'Kas\u0131m', 'Aral\u0131k'];\nfunction p(n) { return (n < 10 ? '0' : '') + n; }\n(function tick() {\n  var d = new Date();\n  document.getElementById('c').textContent = p(d.getHours()) + ':' + p(d.getMinutes());\n  document.getElementById('dt').textContent = d.getDate() + ' ' + M[d.getMonth()] + ' ' + D[d.getDay()];\n  setTimeout(tick, 60000 - d % 60000 + 50);\n})();\ndocument.getElementById('f').onsubmit = function (e) {\n  e.preventDefault();\n  var s = document.getElementById('q').value.trim();\n  if (!s) return;\n  location.href = /^https?:\\/\\//i.test(s) ? s : /^[^\\s\\/]+\\.[^\\s\\/.]{2,}(\\/\\S*)?$/.test(s) ? 'https://' + s : 'https://www.google.com/search?q=' + encodeURIComponent(s);\n};\n</script></body></html>\n";
+    module2.exports = "<!DOCTYPE html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\"><title>Ana sayfa</title>\n<style>\n*{box-sizing:border-box}body{margin:0;height:100vh;background:#0d1615;color:#eef5f1;font-family:sans-serif;display:flex;overflow:hidden}\nmain{flex:1;padding:8vh 5vw 5vh;display:flex;flex-direction:column}\n#c{font-size:11vh;line-height:1;font-weight:300;letter-spacing:-.02em}#dt{font-size:2.8vh;color:#9db3ab;margin:1.4vh 0 5vh}\ninput{width:100%;font:inherit;font-size:3vh;padding:2.5vh 2vw;border:0;border-radius:5vh;background:#172422;color:#fff;outline:0}input:focus{background:#22332f;box-shadow:0 0 0 .4vh #f2b544}input::placeholder{color:#9db3ab}\n.g{display:flex;flex-wrap:wrap;margin:5vh -1vw 0 -2.2vw;max-height:42vh;overflow:hidden}\n.g a{width:9.400vw;margin:0 .6vw 3vh;padding:1.4vh 0;border-radius:2.4vh;color:#eef5f1;text-decoration:none;text-align:center}.g a:hover{background:#eef5f1;color:#0d1615}\n.g b{display:block;width:11vh;height:11vh;line-height:11vh;margin:0 auto;border-radius:3vh;font-size:5vh;color:#fff}.g span{display:block;margin-top:1.4vh;padding:0 .6vw;font-size:2.1vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\nfooter{margin-top:auto;font-size:2vh;color:#9db3ab}\naside{width:27vw;margin:5vh 3vw 5vh 0;border-radius:4vh;background:#eef5f1;color:#0d1615;padding:4vh 2.4vw;display:flex;flex-direction:column;justify-content:center}\naside h1{font-size:3.2vh;line-height:1.25;margin:0 0 2vh}aside svg{width:100%;max-height:42vh;display:block}aside p{font-size:2.2vh;line-height:1.55;margin:2.4vh 0 0}aside strong{font-size:2.8vh}\n#ok{display:none;margin:5vh 4vw 0 0;font-size:2.2vh;color:#9db3ab;white-space:nowrap}#ok i{display:inline-block;width:1.4vh;height:1.4vh;border-radius:50%;background:#f2b544;margin-right:.6vw}\n#ok button{font:inherit;color:#eef5f1;background:#172422;border:0;border-radius:3vh;padding:1.2vh 1.2vw;margin-left:1vw}#ok button:hover{background:#eef5f1;color:#0d1615}\n.on aside{display:none}.on #ok{display:block}\n</style></head><body class=\"%%CLS%%\">\n<main><div id=\"c\">&nbsp;</div><div id=\"dt\">&nbsp;</div><form id=\"f\"><input id=\"q\" placeholder=\"Adres yaz\u0131n veya aray\u0131n\" autocomplete=\"off\"></form>\n<div class=\"g\">%%TILES%%</div><footer>%%AD%%. Kumandada k\u0131rm\u0131z\u0131: reklam engeli, ye\u015Fil: ana sayfa, sar\u0131: telefon kodu, mavi: tam ekran video</footer></main>\n<div id=\"ok\"><i></i>Telefon ba\u011Fl\u0131<button onclick=\"document.body.className=''\">QR kodu g\xF6ster</button></div>\n<aside><h1>Telefonla kontrol etmek i\xE7in okutun</h1>%%QR%%<p>veya telefonda a\xE7\u0131n:<br><strong>%%ADDR%%</strong><br>Kod: <strong>%%CODE%%</strong></p></aside>\n<script>\nvar D = ['Pazar', 'Pazartesi', 'Sal\u0131', '\xC7ar\u015Famba', 'Per\u015Fembe', 'Cuma', 'Cumartesi'], M = ['Ocak', '\u015Eubat', 'Mart', 'Nisan', 'May\u0131s', 'Haziran', 'Temmuz', 'A\u011Fustos', 'Eyl\xFCl', 'Ekim', 'Kas\u0131m', 'Aral\u0131k'];\nfunction p(n) { return (n < 10 ? '0' : '') + n; }\n(function tick() {\n  var d = new Date();\n  document.getElementById('c').textContent = p(d.getHours()) + ':' + p(d.getMinutes());\n  document.getElementById('dt').textContent = d.getDate() + ' ' + M[d.getMonth()] + ' ' + D[d.getDay()];\n  setTimeout(tick, 60000 - d % 60000 + 50);\n})();\ndocument.getElementById('f').onsubmit = function (e) {\n  e.preventDefault();\n  var s = document.getElementById('q').value.trim();\n  if (!s) return;\n  location.href = /^https?:\\/\\//i.test(s) ? s : /^[^\\s\\/]+\\.[^\\s\\/.]{2,}(\\/\\S*)?$/.test(s) ? 'https://' + s : 'https://www.google.com/search?q=' + encodeURIComponent(s);\n};\n</script></body></html>\n";
   }
 });
 
@@ -2927,13 +3108,17 @@ function newCode() {
 }
 var cfg = {
   code: newCode(),
+  ad: true,
+  hide: {},
+  allow: [],
   block: [],
   recent: [],
-  raw: [],
-  free: [],
-  cap: 720,
-  subSize: 100,
+  altClick: false,
+  q: "auto",
   tvKey: "",
+  sleepOff: false,
+  way: 0,
+  sub: { size: 100, bg: "auto" },
   favs: [{ t: "Google", u: "https://www.google.com/" }, { t: "Vikipedi", u: "https://tr.wikipedia.org/" }]
 };
 try {
@@ -2963,10 +3148,7 @@ var scriptId = null;
 var mainFrame = null;
 var view = { w: 1920, h: 1080 };
 var pos = { x: 960, y: 540 };
-var ua = "";
-var netOn = false;
-var netT = null;
-var st = { url: "", title: "", loading: false, typing: false, stage: false, ad: false, v: null, ctx: 0, list: null };
+var st = { url: "", title: "", blocked: 0, zoom: 1, loading: false, typing: false };
 function cdp(method, params, cb) {
   if (!conn) {
     if (cb) cb(new Error("ba\u011Fl\u0131 de\u011Fil"));
@@ -3066,21 +3248,14 @@ function attach() {
   })();
 }
 function start(w) {
-  trail = [];
-  base = "";
-  finding = "";
-  st.text = false;
   conn = w;
   lastError = "";
   contexts = {};
   waits = {};
   scriptId = null;
-  putting = false;
-  putAgain = null;
   mainFrame = null;
-  netOn = false;
   w.onmessage = function(s) {
-    if (s.lastIndexOf('{"method":"Network.', 0) === 0 && (!film() || s.length > 6e4 || !/^{"method":"Network\.(requestWillBeSent|responseReceived|loadingFinished|loadingFailed)"/.test(s))) return;
+    if (s.lastIndexOf('{"method":"Network.dataReceived"', 0) === 0) return;
     var m;
     try {
       m = JSON.parse(s);
@@ -3100,116 +3275,65 @@ function start(w) {
     conn = null;
     active = false;
     moving = dirty = false;
+    stopCast();
     push();
   };
   cdp("Page.enable");
   cdp("Runtime.enable");
+  cdp("Network.enable", { maxTotalBufferSize: 1, maxResourceBufferSize: 1 });
+  netOn = true;
   page("navigator.userAgent", function(e, r) {
-    var v = /Chrome\/([\d.]+)/.exec(r && r.result ? String(r.result.value) : "");
+    engine = r && r.result ? String(r.result.value) : "";
+    var v = r && r.result && /Chrome\/([\d.]+)/.exec(r.result.value || "");
     ua = v ? "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" + v[1] + " Safari/537.36" : "";
-    net(true);
-    install(function() {
+    setUa();
+    applyBlock("");
+    guardOn();
+    installScript(function() {
       cdp("Page.navigate", { url: HOME });
     });
-    setTimeout(function() {
-      look(false);
-    }, 1500);
+    checkCast();
   });
 }
-var putting = false;
-var putAgain = null;
-function install(cb) {
-  if (putting) {
-    putAgain = putAgain || [];
-    if (cb) putAgain.push(cb);
-    return;
-  }
-  putting = true;
+function installScript(cb) {
   if (scriptId) cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: scriptId });
-  var w = conn, opt = { raw: cfg.raw, q: cfg.cap, sub: cfg.subSize, free: !!free, phone: phones.length > 0 };
-  cdp("Page.addScriptToEvaluateOnNewDocument", { source: "(" + pageScript.toString() + ")(" + [K, SECRET, opt].map(function(x) {
-    return JSON.stringify(x);
-  }).join(",") + ")" }, function(e, r) {
-    if (conn !== w) return;
+  var src = "(" + pageScript.toString() + ")(" + JSON.stringify(K) + "," + JSON.stringify(SECRET) + "," + JSON.stringify({ ad: cfg.ad, allow: cfg.allow, hide: cfg.hide, q: cfg.q, sub: cfg.sub }) + ")";
+  cdp("Page.addScriptToEvaluateOnNewDocument", { source: src }, function(e, r) {
     if (e) lastError = "Betik eklenemedi: " + e.message;
     scriptId = r && r.identifier;
-    putting = false;
     if (cb) cb();
-    var again = putAgain;
-    putAgain = null;
-    if (again) install(function() {
-      again.forEach(function(f) {
-        f();
-      });
-    });
   });
 }
 function hostOf(u) {
   return (url.parse(u || "").hostname || "").replace(/^www\./, "");
 }
-function root(h) {
-  return h.split(".").slice(/\.(com|net|org|gov|edu|co|gen|bel|web|info|tv)\.[a-z]{2}$/.test(h) ? -3 : -2).join(".");
-}
-function isRaw(u) {
-  return cfg.raw.indexOf(hostOf(u)) >= 0;
-}
-function net(on) {
-  clearTimeout(netT);
-  if (!conn || netOn === on) {
-    return;
-  }
-  netOn = on;
-  if (!on) return cdp("Network.disable");
-  cdp("Network.enable", { maxTotalBufferSize: 1, maxResourceBufferSize: 1 });
-  if (ua) cdp("Network.setUserAgentOverride", { userAgent: ua });
-  blockFor(st.url);
-}
-function blockFor(u) {
-  var l = [];
-  if (!isRaw(u) && !(free && root(hostOf(u)) === free)) HOSTS.concat(cfg.block).forEach(function(d) {
-    l.push("*://" + d + "/*", "*://*." + d + "/*");
-  });
-  cdp("Network.setBlockedURLs", { urls: l });
+function allowed(u) {
+  return cfg.allow.indexOf(hostOf(u)) >= 0;
 }
 function inList(u) {
-  var h = hostOf(u);
-  return HOSTS.concat(cfg.block).some(function(d) {
+  var h = hostOf(u), all = HOSTS.concat(cfg.block);
+  return all.some(function(d) {
     return h === d || h.slice(-d.length - 1) === "." + d;
   });
+}
+var applied = null;
+function applyBlock(u, force) {
+  var on = cfg.ad && !allowed(u);
+  if (!conn || !force && applied === on + seqStart()) return;
+  applied = on + seqStart();
+  var list = [];
+  if (on) HOSTS.concat(cfg.block).forEach(function(d) {
+    list.push("*://" + d + "/*", "*://*." + d + "/*");
+  });
+  cdp("Network.setBlockedURLs", { urls: list });
+}
+function seqStart() {
+  return conn ? conn.uid = conn.uid || Math.random() : 0;
 }
 var events = {
   "Runtime.executionContextCreated": function(p) {
     var a = p.context.auxData || {};
-    if (a.isDefault === false || !a.frameId) return;
-    contexts[p.context.id] = a.frameId;
-    if (playPage()) cdp("Runtime.evaluate", { expression: "1", contextId: p.context.id, userGesture: true });
-  },
-  "Network.requestWillBeSent": function(p) {
-    var q = nets[p.requestId] = { u: p.request.url, t: Date.now() };
-    order.push(p.requestId);
-    if (order.length > 400) delete nets[order.shift()];
-    if (/^(data|blob):/.test(q.u)) q.ok = true;
-  },
-  "Network.responseReceived": function(p) {
-    var q = nets[p.requestId];
-    if (q) {
-      q.s = p.response.status;
-      q.at = Date.now();
-    }
-  },
-  "Network.loadingFinished": function(p) {
-    var q = nets[p.requestId];
-    if (q) q.ok = true;
-  },
-  "Network.loadingFailed": function(p) {
-    var q = nets[p.requestId];
-    if (q && !p.canceled || q && p.blockedReason) q.bad = p.blockedReason ? "engellendi" : String(p.errorText || "hata").replace("net::ERR_", "");
-    else if (q) q.ok = true;
-  },
-  "Runtime.exceptionThrown": function(p) {
-    if (!film() || errs.length > 5) return;
-    var d = p.exceptionDetails || {}, x = d.exception && d.exception.description || d.text || "";
-    errs.push(String(x).split("\n")[0].slice(0, 140) + " (" + brief(d.url || "") + ":" + d.lineNumber + ")");
+    if (a.isDefault !== false && a.frameId) contexts[p.context.id] = a.frameId;
   },
   "Runtime.executionContextDestroyed": function(p) {
     delete contexts[p.executionContextId];
@@ -3225,63 +3349,96 @@ var events = {
     } catch (e) {
       return;
     }
-    if (said[m.t]) said[m.t](m, p.executionContextId);
+    if (/^(move|click|back|home|media)$/.test(m.t)) keepOn();
+    if (m.t === "move") move(m.x, m.y, true);
+    else if (m.t === "click") click();
+    else if (m.t === "back") back(true);
+    else if (m.t === "home") run({ c: "home" });
+    else if (m.t === "ad") run({ c: "ad" });
+    else if (m.t === "media") media(m.a);
+    else if (m.t === "alert") send({ toast: "Site uyar\u0131s\u0131: " + String(m.s).slice(0, 200) });
+    else if (m.t === "playing") {
+      if (m.v && quiet > Date.now()) {
+        everywhere('media("pause")');
+        return;
+      }
+      if (m.v && !playing) lookNext();
+      setPlaying(!!m.v);
+      if (m.v && m.m) measured(m.m, p.executionContextId);
+    } else if (m.t === "needplay") send({ toast: "720p haz\u0131r, kald\u0131\u011F\u0131 yerden s\xFCrmesi i\xE7in videoyu ba\u015Flat\u0131n" });
+    else if (m.t === "ended") {
+      if (sleep && sleep.v === "end") doSleep();
+    } else if (m.t === "pair") pair();
+    else if (m.t === "hidden") {
+      st.blocked += Number(m.n) || 0;
+      push();
+    } else if (m.t === "pos") {
+      st.vid = { c: Number(m.c) || 0, d: Number(m.d) || 0, p: !!m.p, r: Number(m.r) || 1, subs: (m.subs || []).map(String), on: m.on };
+      st.vidCtx = p.executionContextId;
+      st.vidAt = Date.now();
+      push();
+    } else if (m.t === "skip") tapAt = Date.now();
+    else if (m.t === "popup") {
+      st.blocked++;
+      push();
+    } else if (m.t === "focus") {
+      if (st.typing !== m.v) {
+        st.typing = m.v;
+        push();
+      }
+    } else if (m.t === "ready") {
+      view.w = m.w || view.w;
+      view.h = m.h || view.h;
+      pos.x = Math.min(pos.x, view.w - 1);
+      pos.y = Math.min(pos.y, view.h - 1);
+      st.title = String(m.title || "").slice(0, 200);
+      st.art = /^https?:\/\//.test(m.art) ? String(m.art).slice(0, 1e3) : "";
+      if (st.zoom !== 1) call("zoom", [st.zoom]);
+      remember();
+      lookNext();
+      push();
+    }
   },
   "Page.frameNavigated": function(p) {
     if (p.frame.parentId) return;
-    if (/^https?:\/\/[^\/]+\/robots\.txt$/.test(p.frame.url) && !isRaw(p.frame.url)) return landed(p.frame);
-    if (going && going.read && p.frame.url !== HOME) {
-      var want = going.u;
-      heavy[hostOf(want)] = 1;
-      return full(want);
-    }
-    var top = trail[trail.length - 1];
-    if (going && top && top.u === going.u && !p.frame.unreachableUrl && /^https?:/.test(p.frame.url)) top.u = p.frame.url;
-    st.text = false;
-    base = "";
-    if (going && going.next && p.frame.url === HOME) {
-      st.url = HOME;
-      st.stage = false;
-      st.v = null;
-      st.list = null;
-      setTimeout(going.next, 300);
+    mainFrame = p.frame.id;
+    var bad = p.frame.unreachableUrl;
+    if (bad || /^chrome-error:/.test(p.frame.url)) {
+      if (cfg.ad && inList(bad || st.want)) {
+        st.blocked++;
+        back(false);
+      }
       return;
     }
-    going = null;
-    var bad = p.frame.unreachableUrl || (/^chrome-error:/.test(p.frame.url) ? "x" : ""), was = st.url, film2 = st.stage || st.v;
-    mainFrame = p.frame.id;
-    if (bad) {
-      if (inList(bad)) return back();
-      st.loading = false;
-      send({ toast: "Sayfa a\xE7\u0131lamad\u0131" });
-      return push();
-    }
-    if (film2 && !isRaw(was) && Date.now() - meant > 15e3 && root(hostOf(p.frame.url)) !== root(hostOf(was)) && p.frame.url !== HOME) {
-      meant = Date.now();
-      send({ toast: hostOf(p.frame.url) + " reklam\u0131 kapat\u0131ld\u0131" });
-      return cdp("Page.navigate", { url: was });
-    }
-    st.at = Date.now();
+    setPlaying(false);
+    copyRev = 0;
+    st.vid = null;
+    st.art = "";
+    st.delay = 0;
+    st.film = false;
+    st.levels = [];
+    st.next = false;
     st.url = p.frame.url;
     st.title = "";
-    st.stage = false;
-    st.ad = false;
-    st.v = null;
-    st.list = null;
-    st.why = "";
+    st.blocked = 0;
     st.typing = false;
-    st.auto = false;
-    send({ list: null });
-    net(true);
-    blockFor(st.url);
+    applyBlock(st.url);
     push();
+  },
+  "Network.requestIntercepted": function(p) {
+    var o = { interceptionId: p.interceptionId };
+    if (p.isNavigationRequest !== false && hijack(p)) {
+      o.errorReason = "Aborted";
+      st.blocked++;
+      push();
+    }
+    cdp("Network.continueInterceptedRequest", o);
   },
   "Page.navigatedWithinDocument": function(p) {
     if (p.frameId === mainFrame) {
-      going = null;
       st.url = p.url;
       push();
-      setTimeout(pull, 1200);
+      lookNext();
     }
   },
   "Page.frameStartedLoading": function(p) {
@@ -3296,311 +3453,65 @@ var events = {
       push();
     }
   },
-  "Page.javascriptDialogOpening": function(p) {
-    cdp("Page.handleJavaScriptDialog", { accept: p.type !== "confirm" && p.type !== "prompt" });
-    if (p.type === "alert") send({ toast: "Site: " + String(p.message).slice(0, 200) });
-  }
-};
-var nets = {};
-var order = [];
-var errs = [];
-var free = "";
-function playPage() {
-  var t = trail[trail.length - 1];
-  return !!(t && t.play && !st.text && st.url !== HOME);
-}
-function film() {
-  return playPage() && !(st.v && st.v.c > 1);
-}
-function forget() {
-  nets = {};
-  order = [];
-  errs = [];
-}
-function brief(u) {
-  var x = url.parse(String(u));
-  return (x.hostname || "") + "/" + String(x.pathname || "").split("/").pop().slice(-28);
-}
-function trace() {
-  var now = Date.now(), wait = [], bad = [], l = order.map(function(i) {
-    return nets[i];
-  }).filter(Boolean);
-  l.forEach(function(q) {
-    if (q.bad || q.s >= 400) bad.push(brief(q.u) + " " + (q.bad || q.s));
-    else if (!q.ok && now - q.t > 2500) wait.push(brief(q.u) + " " + Math.round((now - q.t) / 1e3) + " sn" + (q.s ? ", iniyor" : ", yan\u0131t yok"));
-  });
-  return ["\u0130STEK " + l.length + (free ? ", engelsiz deneme" : "")].concat(wait.length ? "BEKLEYEN " + wait.slice(-6).join(" | ") : "BEKLEYEN yok", bad.length ? "OLMAYAN " + bad.slice(-8).join(" | ") : [], errs.length ? "BET\u0130K HATASI " + errs.slice(0, 3).join(" | ") : [], "SON " + l.slice(-5).map(function(q) {
-    return brief(q.u);
-  }).join(" | "));
-}
-var said = {
-  ready: function(m) {
-    view.w = m.w || view.w;
-    view.h = m.h || view.h;
-    if (st.text) return;
-    if (st.shown && st.url !== HOME) call("show", []);
-    if (finding && st.url !== HOME) {
-      var t = finding;
-      finding = "";
-      setTimeout(function() {
-        find(t);
-      }, 1500);
-    }
-    st.title = String(m.title || "").slice(0, 200);
-    if (st.url !== HOME) {
-      remember();
-      pull();
-      clearTimeout(cutT);
-      cutT = setTimeout(function() {
-        if (st.loading && !st.stage && !st.shown && !going && st.list && phones.length && !isRaw(st.url) && !playPage()) cdp("Page.stopLoading");
-      }, 12e3);
-    }
-    push();
+  "Network.requestWillBeSent": function(p) {
+    if (p.type === "Document" && p.frameId === mainFrame) st.want = p.request.url;
   },
-  stage: function(m) {
-    st.stage = !!m.v;
-    push();
-  },
-  ad: function(m) {
-    st.ad = !!m.v;
-    push();
-  },
-  popup: function() {
-  },
-  focus: function(m) {
-    if (st.typing !== m.v) {
-      st.typing = m.v;
+  "Network.loadingFailed": function(p) {
+    if (p.blockedReason === "inspector") {
+      st.blocked++;
       push();
     }
   },
-  arrow: function(m) {
-    if (st.stage && !st.shown) {
-      if (m.x) media(m.x > 0 ? "10" : "-10");
+  "Page.screencastFrame": function(p) {
+    if (!cast) {
+      cdp("Page.screencastFrameAck", { sessionId: p.sessionId });
       return;
     }
-    if (!isRaw(st.url) && st.url !== HOME && !st.shown) return showPage(true);
-    move(m.x * m.n, m.y * m.n, true);
-  },
-  ok: function() {
-    if (st.text) return;
-    if (st.stage && !st.shown) media("toggle");
-    else click();
-  },
-  back: function() {
-    if (st.url === HOME) return call("exit", []);
-    back();
-  },
-  home: function() {
-    go(HOME);
-  },
-  pair: function() {
-    pair();
-  },
-  media: function(m) {
-    media(m.a);
-  },
-  v: function(m, ctx) {
-    var fresh = !st.v || !st.v.d;
-    st.ctx = ctx;
-    st.vAt = Date.now();
-    if (!m.w || !st.v || !st.v.w) st.waitAt = Date.now();
-    st.v = { c: Number(m.c) || 0, d: Number(m.d) || 0, p: !!m.p, w: !!m.w, r: Number(m.r) || 1, a: Number(m.a) || 0, h: Number(m.h) || 0, drop: Number(m.drop) || 0, e: Number(m.e) || 0, subs: (m.subs || []).map(String), on: m.on, lv: (m.lv || []).slice(0, 10), fill: Number(m.fill) || 0, slow: String(m.slow || "") };
-    if (resume && resume.u === st.url && Math.abs(resume.d - st.v.d) < 5) {
-      if (Date.now() - resume.t < 18e4 && st.v.c < resume.c - 5) inFilm('media("@' + resume.c + '")');
-      resume = null;
-    }
-    if (fresh && st.v.p && st.v.c < 1 && !st.auto) {
-      st.auto = true;
+    cast.got = true;
+    var c = cast, wait = Math.max(0, 120 - (Date.now() - (c.last || 0)));
+    frame(p.data, function() {
       setTimeout(function() {
-        if (st.v && st.v.p) inFilm('media("play")');
-      }, 800);
+        c.last = Date.now();
+        cdp("Page.screencastFrameAck", { sessionId: p.sessionId });
+      }, wait);
+    });
+  },
+  "Page.javascriptDialogOpening": function(p) {
+    if (p.type === "confirm" && phones.length) {
+      send({ ask: String(p.message || "Onayl\u0131yor musunuz?").slice(0, 500), site: hostOf(st.url) });
+      askT = setTimeout(function() {
+        answer(false);
+      }, 3e4);
+    } else {
+      askT = 1;
+      setTimeout(function() {
+        answer(p.type === "beforeunload" || p.type === "alert");
+      }, 30);
     }
-    if (free && st.v.c > 5 && cfg.free.indexOf(free) < 0) {
-      cfg.free.push(free);
-      save();
-    }
-    clearTimeout(netT);
-    if (!st.v.p && !st.v.w && st.v.c > 1) netT = setTimeout(function() {
-      net(false);
-    }, 5e3);
-    push();
+  },
+  "Page.javascriptDialogClosed": function() {
+    clearTimeout(askT);
+    askT = null;
+    send({ ask: "" });
   }
 };
-var base = "";
-var trail = [];
-var heavy = {};
-var finding = "";
-var formUrl = "";
-function direct(u) {
-  var h = hostOf(u);
-  return u === HOME || !phones.length || isRaw(u) || heavy[h] || /(^|\.)(google\.[a-z.]+|youtube\.com|youtu\.be)$/.test(h);
-}
-function origin(u) {
-  return (/^https?:\/\/[^\/?#]+/i.exec(u) || [""])[0].toLowerCase();
-}
-function step(o) {
-  var t = trail[trail.length - 1];
-  if (t && t.u === o.u) trail.pop();
-  trail.push(o);
-  if (trail.length > 30) trail.shift();
-}
-function browse(u, o) {
-  o = o || {};
-  if (direct(u)) {
-    step({ u });
-    return full(u);
-  }
-  var id = { u, t: Date.now(), read: true, from: st.text && origin(st.url) === origin(u) ? st.url : "", term: o.term, cache: o.cache };
-  if (base && base === origin(u)) {
-    going = id;
-    meant = Date.now();
-    push();
-    return o.cache ? shelve(o.cache) : fetchList(id);
-  }
-  full(origin(u) + "/robots.txt", id);
-}
-function landed(f) {
-  mainFrame = f.id;
-  base = origin(f.url);
-  clearTimeout(goT);
-  clearTimeout(cutT);
-  st.text = true;
-  st.stage = false;
-  st.ad = false;
-  st.v = null;
-  st.typing = false;
-  st.shown = false;
-  st.why = "";
-  var id = going;
-  if (!id || !id.read) {
-    var t = trail[trail.length - 1];
-    if (t && t.list) return shelve(t);
-    return go(HOME);
-  }
-  if (base !== origin(id.u)) id.u = base + id.u.slice(origin(id.u).length);
-  if (id.cache) return shelve(id.cache);
-  fetchList(id);
-}
-function fetchList(id) {
-  clearTimeout(goT);
-  goT = setTimeout(function() {
-    fail();
-  }, 18e3);
-  function fail(play) {
-    if (going !== id) return;
-    clearTimeout(goT);
-    step({ u: id.u, play: !!play });
-    full(id.u);
-  }
-  cdp("Runtime.evaluate", { expression: "window." + K + ".read(" + JSON.stringify(id.u) + "," + JSON.stringify(id.from || "") + ")", returnByValue: true, awaitPromise: true }, function(e, r) {
-    if (going !== id) return;
-    var o = null;
-    try {
-      o = JSON.parse(r.result.value);
-    } catch (x) {
-    }
-    if (!o || !o.list) {
-      if (o && (o.code === 403 || o.code === 503)) heavy[hostOf(id.u)] = 1;
-      if (id.term) return deepFind(id.term);
-      return fail();
-    }
-    id.u = o.u;
-    if (id.term) {
-      var w = low(id.term).split(/\s+/).filter(function(x) {
-        return x.length > 1;
-      });
-      if (!o.list.items.some(function(i) {
-        return w.some(function(x) {
-          return low(i.t).indexOf(x) >= 0;
-        });
-      })) return deepFind(id.term);
-    }
-    if (o.play) return fail(true);
-    if (o.list.items.length < 6 && !id.term) return fail();
-    var t = { u: o.u, title: o.title, form: o.form, list: JSON.stringify(o.list) };
-    step(t);
-    shelve(t);
-  });
-}
-function low(s) {
-  return String(s).replace(/İ/g, "i").replace(/I/g, "\u0131").toLowerCase().replace(/ı/g, "i");
-}
-function shelve(t) {
-  clearTimeout(goT);
-  going = null;
-  st.text = true;
-  st.loading = false;
-  st.url = t.u;
-  st.title = String(t.title || "").slice(0, 200);
-  st.list = t.list;
-  formUrl = t.form || "";
-  remember();
-  call("card", [st.title || hostOf(st.url)]);
-  send({ list: JSON.parse(t.list), u: t.u });
-  push();
-}
-function setFree(u, on) {
-  var h = u === HOME ? "" : root(hostOf(u)), f = h && (on || cfg.free.indexOf(h) >= 0) ? h : "";
-  if (f === free) return false;
-  free = f;
-  return true;
-}
-function deepFind(t) {
-  var u = st.text ? st.url : base + "/";
-  finding = t;
-  trail.push({ u, play: true });
-  full(u);
-}
-function find(t) {
-  meant = Date.now();
-  st.shown = false;
-  if (st.text) {
-    if (formUrl) browse(formUrl + encodeURIComponent(t), { term: t });
-    else deepFind(t);
-    return;
-  }
-  var before = st.list, at = st.url;
-  setTimeout(function() {
-    if (st.url === at && st.list === before && !going) send({ nores: t });
-  }, 6500);
-  page("window." + K + "&&" + K + ".find(" + JSON.stringify(t) + ")", function() {
-    [1500, 4e3].forEach(function(n) {
-      setTimeout(pull, n);
-    });
-  });
-}
-var cutT = null;
-var meant = 0;
-var resume = null;
-var listT = null;
-function pull() {
-  if (st.text) return;
-  clearTimeout(listT);
-  listT = setTimeout(function() {
-    var u = st.url;
-    page("window." + K + "&&" + K + ".list&&" + K + ".list()", function(e, r) {
-      var s = !e && r.result && r.result.value;
-      if (!s || going || u !== st.url || s === st.list) return;
-      st.list = s;
-      send({ list: JSON.parse(s), u });
-    });
-  }, 300);
-}
+var saveT = null;
 function remember() {
-  if (!/^https?:/.test(st.url) || !st.title) return;
+  if (!/^https?:/.test(st.url) || st.url === HOME || !st.title) return;
+  var h = hostOf(st.url);
   cfg.recent = cfg.recent.filter(function(r) {
-    return r.u !== st.url && r.t !== st.title;
+    return r.u !== st.url && !(hostOf(r.u) === h && r.t === st.title);
   });
-  cfg.recent.unshift({ t: st.title.slice(0, 120), u: st.url });
-  cfg.recent = cfg.recent.slice(0, 12);
+  cfg.recent.unshift({ t: st.title.slice(0, 120), u: st.url, i: st.art || "" });
+  cfg.recent = cfg.recent.slice(0, 10);
   clearTimeout(saveT);
   saveT = setTimeout(save, 3e3);
 }
-var saveT = null;
 function paired() {
   if (st.url === HOME) page("document.body.className='" + (phones.length ? "on" : "") + "'");
 }
 var rcState = "";
+var rcWhy = "";
 var rc = remote({
   ip: lanIp,
   token: function() {
@@ -3610,185 +3521,367 @@ var rc = remote({
     cfg.tvKey = t;
     save();
   },
-  status: function(s) {
+  status: function(s, why) {
+    var was = rcState;
     rcState = s;
+    rcWhy = why;
     push();
-    if (s === "bekle") send({ toast: "TV izin soruyor, kumandayla \u0130zin ver deyin" });
-    else if (s === "izin" || s === "yok") send({ toast: "TV izin vermedi, ses d\xFC\u011Fmeleri videonun sesini de\u011Fi\u015Ftirir" });
+    if (s === "bekle") {
+      send({ toast: "TV izin soruyor, kumandayla \u0130zin ver deyin" });
+    } else if (s === "ok" && was === "bekle") send({ toast: "TV izin verdi, ses ve kapatma haz\u0131r" });
+    else if (s === "izin" || s === "yok") send({ toast: "TV kumanda izni vermedi, d\xFC\u011Fmeler art\u0131k videonun sesini de\u011Fi\u015Ftirir" });
   }
 });
-function inFilm(x, cb) {
-  if (contexts[st.ctx]) cdp("Runtime.evaluate", { expression: "window." + K + "&&" + K + "." + x, contextId: st.ctx, userGesture: true, returnByValue: true }, cb);
-  else if (cb) cb(new Error("yok"));
+var offT = null;
+function powerIn(ms) {
+  clearTimeout(offT);
+  offT = setTimeout(function() {
+    offT = null;
+    rc.key("off");
+  }, ms);
 }
-function media(a) {
-  a = String(a);
-  var ids = Object.keys(contexts).map(Number);
-  if (contexts[st.ctx]) ids = [st.ctx].concat(ids.filter(function(i) {
-    return i !== st.ctx;
-  }));
-  (function next() {
-    var id = ids.shift();
-    if (!id) {
-      if (/^(play|toggle)$/.test(a) && st.stage) {
-        pos.x = view.w / 2;
-        pos.y = view.h / 2;
-        press();
-      } else send({ toast: "Video bulunamad\u0131" });
-      return;
-    }
-    cdp("Runtime.evaluate", { expression: "!!window." + K + "&&" + K + ".media(" + JSON.stringify(a) + ")", contextId: id, userGesture: true, returnByValue: true }, function(e, r) {
-      if (e || !r.result || r.result.value !== true) next();
-    });
-  })();
-}
-function showPage(on) {
-  if (st.text) {
-    if (on) {
-      full(st.url);
-      st.shown = true;
-    }
-    return;
+function keepOn() {
+  if (offT) {
+    clearTimeout(offT);
+    offT = null;
+    send({ toast: "TV kapatma iptal edildi" });
   }
-  st.shown = on;
-  call(on ? "show" : "simple", []);
+}
+var sleep = null;
+var sleepT = null;
+var quiet = 0;
+function everywhere(expr) {
+  Object.keys(contexts).forEach(function(id) {
+    cdp("Runtime.evaluate", { expression: "window." + K + "&&" + K + "." + expr, contextId: Number(id) });
+  });
+}
+function setSleep(v) {
+  clearInterval(sleepT);
+  quiet = 0;
+  sleep = v === "end" ? { v } : v ? { v, at: Date.now() + v * 6e4, warned: false } : null;
+  if (sleep && sleep.at) sleepT = setInterval(tickSleep, 5e3);
   push();
 }
-function norm(s) {
-  s = String(s || "").trim().slice(0, 4e3);
-  if (!s) return "";
-  if (!/^https?:\/\//i.test(s)) s = /^[^\s\/]+\.[^\s\/.]{2,}(:\d+)?(\/\S*)?$/.test(s) ? "https://" + s : "https://www.google.com/search?q=" + encodeURIComponent(s);
-  return s;
-}
-function go(s) {
-  s = norm(s);
-  if (!s) return;
-  finding = "";
-  if (s === HOME) {
-    trail = [];
-    return full(HOME);
+function tickSleep() {
+  var left = sleep.at - Date.now();
+  if (left <= 0) return doSleep();
+  if (left <= 6e4 && !sleep.warned) {
+    sleep.warned = true;
+    everywhere('note("Uyku zamanlay\u0131c\u0131s\u0131: 1 dakika sonra ' + (cfg.sleepOff ? "TV kapanacak" : "duracak") + '")');
+    send({ toast: cfg.sleepOff ? "TV 1 dakika sonra kapanacak" : "Video 1 dakika sonra duracak" });
+    push();
   }
-  browse(s);
 }
-function full(s, want) {
-  forget();
-  var turned = setFree(s, force);
-  force = false;
-  meant = Date.now();
-  st.shown = false;
-  net(true);
-  blockFor(s);
-  var from = st.url !== HOME && hostOf(s) === hostOf(st.url) ? st.url : void 0, id = going = want || { u: s, t: Date.now() };
-  function open() {
-    if (going !== id) return;
-    clearTimeout(goT);
-    cdp("Page.stopLoading");
-    cdp("Page.navigate", { url: s, referrer: from }, function(e, r) {
-      if (going !== id) return;
-      if (want && r && r.errorText) {
-        going = null;
-        heavy[hostOf(want.u)] = 1;
-        step({ u: want.u });
-        return full(want.u);
-      }
-      if (e || r && r.errorText && r.errorText !== "net::ERR_ABORTED") {
-        going = null;
-        send({ toast: "Sayfa a\xE7\u0131lamad\u0131" });
+function doSleep() {
+  var end = sleep && sleep.v === "end";
+  setSleep(null);
+  quiet = Date.now() + 6e4;
+  everywhere('media("pause")');
+  if (cfg.sleepOff) {
+    var s = end ? "Video bitti, TV 30 saniye sonra kapanacak. Vazge\xE7mek i\xE7in bir tu\u015Fa bas\u0131n" : "TV kapan\u0131yor";
+    everywhere("note(" + JSON.stringify(s) + ")");
+    send({ toast: s });
+    return powerIn(end ? 3e4 : 3e3);
+  }
+  everywhere('note("Uyku zamanlay\u0131c\u0131s\u0131 videoyu durdurdu")');
+  send({ toast: "Uyku zamanlay\u0131c\u0131s\u0131 videoyu durdurdu" });
+}
+var nextT = null;
+function lookNext() {
+  clearTimeout(nextT);
+  nextT = setTimeout(function() {
+    page("!!(window." + K + "&&" + K + ".hasNext())", function(e, r) {
+      var v = !e && !!r.result && r.result.value === true && st.url !== HOME;
+      if (v !== st.next) {
+        st.next = v;
         push();
       }
     });
-    goT = setTimeout(function() {
-      if (going !== id) return;
-      if (want) {
-        going = null;
-        step({ u: want.u });
-        return full(want.u);
-      }
-      going = null;
-      send({ toast: "TV sayfay\u0131 a\xE7amad\u0131, yeniden deneyin" });
-      st.list = null;
-      pull();
-      push();
-    }, 25e3);
-  }
-  cdp("Runtime.terminateExecution");
-  var asked = true;
-  page("1", function() {
-    if (asked) {
-      asked = false;
-      if (turned) install(open);
-      else open();
-    }
+  }, 600);
+}
+var cast = null;
+var frameDone = null;
+var frameT = null;
+function viewers() {
+  return phones.filter(function(p) {
+    return p.wants;
   });
-  clearTimeout(goT);
-  goT = setTimeout(function() {
-    if (!asked || going !== id) return;
-    asked = false;
-    send({ toast: "Site TV'yi kilitledi, temiz pencerede a\xE7\u0131l\u0131yor" });
-    id.next = function() {
-      if (id.next) {
-        id.next = null;
-        if (turned) install(open);
-        else open();
+}
+function frame(data, next) {
+  viewers().forEach(function(p) {
+    p.send('{"img":"' + data + '"}');
+  });
+  clearTimeout(frameT);
+  frameDone = function() {
+    clearTimeout(frameT);
+    frameDone = null;
+    next();
+  };
+  frameT = setTimeout(function() {
+    if (frameDone) frameDone();
+  }, 1500);
+}
+var playing = false;
+var playT = null;
+var snapT = null;
+var netOn = true;
+var lightT = null;
+var engine = "";
+var m10 = [];
+function net(on) {
+  if (!conn || netOn === on) return;
+  netOn = on;
+  if (on) {
+    cdp("Network.enable", { maxTotalBufferSize: 1, maxResourceBufferSize: 1 });
+    setUa();
+    applyBlock(st.url, true);
+    guardOn();
+  } else cdp("Network.disable");
+}
+function lighten() {
+  clearTimeout(lightT);
+  lightT = setTimeout(function() {
+    if (playing) net(false);
+  }, 15e3);
+}
+var tapAt = 0;
+var meantAt = 0;
+var held = { h: "", t: 0 };
+function guardOn() {
+  cdp("Network.setRequestInterception", { patterns: [{ urlPattern: "*", resourceType: "Document" }] });
+}
+function touched() {
+  tapAt = Date.now();
+  if (playing) {
+    net(true);
+    lighten();
+  }
+}
+function root2(h) {
+  return h.split(".").slice(/\.(com|net|org|gov|edu|co|gen|bel|web|info|tv)\.[a-z]{2}$/.test(h) ? -3 : -2).join(".");
+}
+function hijack(p) {
+  if (!cfg.ad || allowed(st.url) || p.frameId !== mainFrame || st.url === HOME) return false;
+  var to = hostOf(p.request.url), now = Date.now();
+  if (!to || root2(to) === root2(hostOf(st.url)) || now - meantAt < 8e3) return false;
+  if (inList(p.request.url)) return true;
+  if (!st.film || now - tapAt > 6e3) return false;
+  if (held.h === to && now - held.t < 2e4) return false;
+  held = { h: to, t: now };
+  send({ toast: to + " sitesine y\xF6nlendirme durduruldu. Gitmek istiyorsan\u0131z yeniden dokunun" });
+  return true;
+}
+var ua = "";
+function setUa() {
+  if (ua) cdp("Network.setUserAgentOverride", { userAgent: ua });
+}
+function measured(m, ctx) {
+  st.levels = (m.lv || []).slice(0, 10);
+  st.vctx = ctx;
+  m10.push(m);
+  if (m10.length > 6) m10.shift();
+  var s = 0, d = 0, low = 0;
+  m10.forEach(function(x) {
+    s += x.s;
+    d += x.d;
+    if (x.a < 3 && !x.live) low++;
+  });
+  d = Math.round(d / m10.length);
+  st.health = { h: m.h, a: m.a, d, s, live: m.live, can: m.can, why: s || low > 2 ? "net" : d >= 10 ? "tv" : "ok" };
+  if (cfg.q === "auto" && m.can && m.h > 720 && (s >= 3 || m10.length >= 4 && d >= 15)) {
+    m10 = [];
+    cdp("Runtime.evaluate", { expression: "window." + K + "&&" + K + ".lower()", contextId: ctx, returnByValue: true }, function(e, r) {
+      var v = !e && r.result && r.result.value;
+      if (!v) return;
+      send({ toast: "Donma s\xFCrd\xFC\u011F\xFC i\xE7in 720p'ye ge\xE7iliyor" });
+      if (v === "yenile") {
+        net(true);
+        cdp("Page.reload");
       }
-    };
-    cdp("Page.navigate", { url: HOME });
-    goT = setTimeout(function() {
-      if (id.next) id.next();
-    }, 12e3);
-  }, 3e3);
+    });
+  }
   push();
 }
-var going = null;
-var goT = null;
-var force = false;
-function back() {
-  finding = "";
-  var top = trail[trail.length - 1];
-  if (top && (top.u === st.url || top.play || st.text)) {
-    trail.pop();
-    while (trail.length && trail[trail.length - 1].play) trail.pop();
-    var t = trail[trail.length - 1];
-    if (!t) return full(HOME);
-    return t.list && !direct(t.u) ? browse(t.u, { cache: t }) : full(t.u);
+function setPlaying(on) {
+  clearTimeout(playT);
+  if (on) playT = setTimeout(function() {
+    setPlaying(false);
+  }, 13e3);
+  if (on === playing) return;
+  playing = on;
+  checkCast();
+  clearTimeout(lightT);
+  if (on) {
+    m10 = [];
+    st.health = null;
+    st.film = true;
+    lighten();
+  } else {
+    st.health = null;
+    net(true);
   }
-  meant = Date.now();
-  st.shown = false;
-  net(true);
-  cdp("Runtime.terminateExecution");
-  page("1", function() {
-  });
-  cdp("Page.getNavigationHistory", {}, function(e, r) {
-    if (e) return;
-    var n = r.entries[r.currentIndex - 1];
-    if (!n || /:8081\/module\//.test(n.url)) return cdp("Page.navigate", { url: HOME });
-    cdp("Page.navigateToHistoryEntry", { entryId: n.id });
+  push();
+  Object.keys(contexts).forEach(function(id) {
+    cdp("Runtime.evaluate", { expression: "window." + K + "&&" + K + ".calm(" + on + ")", contextId: Number(id) });
   });
 }
-function reload(keep) {
-  if (st.text) return browse(st.url);
-  meant = Date.now();
-  net(true);
-  if (keep && st.v && st.v.d && st.v.c > 5) resume = { u: st.url, c: vidNow().c, d: st.v.d, t: Date.now() };
-  cdp("Runtime.terminateExecution");
-  page("1", function() {
+function snap(ms) {
+  if (!playing || !viewers().length) return;
+  clearTimeout(snapT);
+  snapT = setTimeout(function() {
+    if (!playing) return;
+    if (cfg.way) {
+      askCopy(function(o) {
+        if (o) sendCopy(o, function() {
+        });
+      });
+      return;
+    }
+    cdp("Page.captureScreenshot", { format: "jpeg", quality: 40 }, function(e, r) {
+      if (!e && r && r.data) viewers().forEach(function(p) {
+        p.send('{"img":"' + r.data + '"}');
+      });
+    });
+  }, ms);
+}
+function checkCast() {
+  if (conn && !playing && viewers().length) {
+    if (!cast) startCast();
+  } else stopCast();
+}
+function darker() {
+  if (!cast || playing || cfg.way) return;
+  useCopy("siyah");
+}
+function useCopy(why) {
+  castWhy = why;
+  stopCast();
+  cfg.way = 1;
+  save();
+  checkCast();
+  push();
+}
+var castWhy = "";
+function startCast() {
+  var c = cast = { got: false };
+  if (cfg.way) return copy(c);
+  cdp("Page.startScreencast", { format: "jpeg", quality: 50, maxWidth: 1280, maxHeight: 720, everyNthFrame: 2 }, function(e) {
+    if (e && cast === c && !c.got) useCopy(e.message);
   });
-  forget();
-  cdp("Page.reload");
+  c.t = setTimeout(function() {
+    if (cast === c && !c.got) useCopy("g\xF6r\xFCnt\xFC gelmedi");
+  }, 3e3);
+}
+function stopCast() {
+  if (!cast) return;
+  clearTimeout(cast.t);
+  cast = null;
+  if (frameDone) frameDone();
+  if (!cfg.way) cdp("Page.stopScreencast");
+}
+var copyRev = 0;
+function askCopy(cb) {
+  var done = false, t = setTimeout(function() {
+    fin(null);
+  }, 6e3);
+  function fin(v) {
+    if (!done) {
+      done = true;
+      clearTimeout(t);
+      cb(v);
+    }
+  }
+  page("window." + K + "&&" + K + ".dom(" + copyRev + ")", function(e, r) {
+    var o = null;
+    try {
+      o = JSON.parse(r.result.value);
+    } catch (x) {
+    }
+    fin(o);
+  });
+}
+function sendCopy(o, next) {
+  copyRev = o.r;
+  var s = JSON.stringify({ dom: o });
+  viewers().forEach(function(p) {
+    p.send(s);
+  });
+  clearTimeout(frameT);
+  frameDone = function() {
+    clearTimeout(frameT);
+    frameDone = null;
+    next();
+  };
+  frameT = setTimeout(function() {
+    if (frameDone) frameDone();
+  }, 4e3);
+}
+function copy(c) {
+  if (cast !== c) return;
+  askCopy(function(o) {
+    if (cast !== c) return;
+    function again(ms) {
+      if (cast === c) {
+        clearTimeout(c.t);
+        c.t = setTimeout(function() {
+          copy(c);
+        }, ms);
+      }
+    }
+    if (!o) return again(1200);
+    var same = c.last === o.r + ":" + o.x + ":" + o.y;
+    c.last = o.r + ":" + o.x + ":" + o.y;
+    if (same) return again(c.hurry > Date.now() ? 250 : 600);
+    sendCopy(o, function() {
+      again(o.html ? Math.max(c.hurry > Date.now() ? 350 : 1e3, (o.ms || 0) * 12) : 120);
+    });
+  });
+}
+function hurry() {
+  if (!cast || !cfg.way) return;
+  var c = cast;
+  c.hurry = Date.now() + 2500;
+  if (!frameDone) {
+    clearTimeout(c.t);
+    c.t = setTimeout(function() {
+      copy(c);
+    }, 200);
+  }
+}
+function at(m) {
+  pos.x = Math.max(0, Math.min(1, Number(m.x) || 0)) * (view.w - 1);
+  pos.y = Math.max(0, Math.min(1, Number(m.y) || 0)) * (view.h - 1);
+}
+function pick() {
+  page("window." + K + "&&" + K + ".pick(" + Math.round(pos.x) + "," + Math.round(pos.y) + ")", function(e, r) {
+    var o;
+    try {
+      o = JSON.parse(r.result.value);
+    } catch (x) {
+      return send({ toast: "Burada gizlenecek bir \xF6\u011Fe bulunamad\u0131" });
+    }
+    var l = cfg.hide[o.h] = cfg.hide[o.h] || [];
+    if (l.indexOf(o.q) < 0) l.push(o.q);
+    if (l.length > 100) l.shift();
+    save();
+    installScript();
+    push();
+    send({ toast: "Gizlendi, bu sitede bir daha g\xF6r\xFCnmeyecek" });
+  });
+}
+var askT = null;
+function answer(yes) {
+  if (!askT) return;
+  clearTimeout(askT);
+  askT = null;
+  cdp("Page.handleJavaScriptDialog", { accept: !!yes });
 }
 var moving = false;
 var dirty = false;
-var hoverAt = 0;
-var hoverT = null;
-function hover() {
-  clearTimeout(hoverT);
-  hoverT = null;
-  hoverAt = Date.now();
-  cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: Math.round(pos.x), y: Math.round(pos.y) });
-}
 function move(dx, dy, edge) {
   var ny = pos.y + dy;
-  if (edge && (ny >= view.h - 2 && dy > 0 || ny <= 0 && dy < 0)) call("scroll", [pos.x, pos.y, dy * 5]);
+  if (edge && ny >= view.h - 2 && dy > 0) call("scroll", [pos.x, pos.y, dy * 5]);
+  if (edge && ny <= 0 && dy < 0) call("scroll", [pos.x, pos.y, dy * 5]);
   pos.x = Math.max(0, Math.min(view.w - 2, pos.x + dx));
   pos.y = Math.max(0, Math.min(view.h - 2, ny));
   dirty = true;
@@ -3798,146 +3891,213 @@ function flush() {
   if (moving || !dirty || !conn) return;
   moving = true;
   dirty = false;
-  var over = false, t = setTimeout(done, 400);
+  var x = Math.round(pos.x), y = Math.round(pos.y), left = 2;
+  var t = setTimeout(function() {
+    left = 0;
+    done();
+  }, 400);
   function done() {
-    if (over) return;
-    over = true;
+    if (--left > 0) return;
     clearTimeout(t);
+    if (left < -1) return;
+    left = -9;
     moving = false;
     flush();
   }
-  page("window." + K + "&&" + K + ".cursor(" + Math.round(pos.x) + "," + Math.round(pos.y) + ")", done);
-  if (Date.now() - hoverAt >= 150) hover();
-  else if (!hoverT) hoverT = setTimeout(hover, 150);
-}
-function press() {
-  hover();
-  ["mousePressed", "mouseReleased"].forEach(function(t) {
-    cdp("Input.dispatchMouseEvent", { type: t, x: Math.round(pos.x), y: Math.round(pos.y), button: "left", clickCount: 1 });
-  });
+  page("window." + K + "&&" + K + ".cursor(" + x + "," + y + ")", done);
+  cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }, done);
 }
 function click() {
-  meant = Date.now();
-  call("cursor", [Math.round(pos.x), Math.round(pos.y)]);
-  press();
-  setTimeout(pull, 1500);
+  touched();
+  var x = Math.round(pos.x), y = Math.round(pos.y);
+  call("cursor", [x, y]);
+  if (cfg.altClick) return call("click", [x, y]);
+  cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  cdp("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
+  cdp("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
 }
-var KEYS = { Enter: 13, Backspace: 8, Escape: 27 };
+function hist(d, none) {
+  cdp("Page.getNavigationHistory", {}, function(e, r) {
+    if (e) return;
+    var n = r.entries[r.currentIndex + d];
+    if (!n || /:8081\/module\//.test(n.url)) return none && none();
+    cdp("Page.navigateToHistoryEntry", { entryId: n.id });
+  });
+}
+function back(fromRemote) {
+  meantAt = Date.now();
+  if (fromRemote && st.url === HOME) return call("exit", []);
+  hist(-1, function() {
+    cdp("Page.navigate", { url: HOME });
+  });
+}
+function media(a) {
+  var ids = Object.keys(contexts);
+  (function next() {
+    var id = ids.shift();
+    if (!id) return send({ toast: "Bu sayfada video bulunamad\u0131" });
+    cdp("Runtime.evaluate", { expression: "!!window." + K + "&&" + K + ".media(" + JSON.stringify(String(a)) + ")", contextId: Number(id), userGesture: true, returnByValue: true }, function(e, r) {
+      if (e || !r.result || r.result.value !== true) next();
+    });
+  })();
+}
+function go(s) {
+  s = String(s || "").trim().slice(0, 4e3);
+  if (!s) return;
+  var guess = false;
+  if (!/^https?:\/\//i.test(s)) {
+    if (/^[^\s\/]+\.[^\s\/.]{2,}(:\d+)?(\/\S*)?$/.test(s) && !/^[a-z]+:/i.test(s)) {
+      s = "https://" + s;
+      guess = true;
+    } else s = "https://www.google.com/search?q=" + encodeURIComponent(s);
+  }
+  net(true);
+  applyBlock(s);
+  cdp("Page.navigate", { url: s }, function(e, r) {
+    if (r && r.errorText && r.errorText !== "net::ERR_ABORTED") {
+      if (guess) cdp("Page.navigate", { url: s.replace(/^https/, "http") }, function(e2, r2) {
+        if (r2 && r2.errorText) send({ toast: "Sayfa a\xE7\u0131lamad\u0131" });
+      });
+      else send({ toast: "Sayfa a\xE7\u0131lamad\u0131" });
+    }
+  });
+}
+var KEYS = { Enter: 13, Backspace: 8, Tab: 9, Escape: 27 };
 function key(k) {
   var c = KEYS[k];
   if (!c) return;
   var o = { type: k === "Enter" ? "keyDown" : "rawKeyDown", key: k, code: k, windowsVirtualKeyCode: c, nativeVirtualKeyCode: c };
-  if (k === "Enter") {
-    o.text = "\r";
-    meant = Date.now();
-  }
+  if (k === "Enter") o.text = "\r";
   cdp("Input.dispatchKeyEvent", o);
   cdp("Input.dispatchKeyEvent", { type: "keyUp", key: k, code: k, windowsVirtualKeyCode: c, nativeVirtualKeyCode: c });
+}
+function domain(h) {
+  h = String(h || "").trim().toLowerCase();
+  if (/^https?:/.test(h)) h = url.parse(h).hostname || "";
+  h = h.replace(/^www\./, "").replace(/\/.*$/, "");
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h) ? h : "";
+}
+function toggle(list, v) {
+  var i = list.indexOf(v);
+  if (i < 0) list.push(v);
+  else list.splice(i, 1);
+}
+function adChanged(msg) {
+  save();
+  applyBlock(st.url, true);
+  installScript(function() {
+    if (st.url !== HOME) cdp("Page.reload");
+  });
+  call("toast", [msg]);
+  push();
 }
 function num(v, lim) {
   v = Number(v) || 0;
   return Math.max(-lim, Math.min(lim, v));
 }
-function why() {
-  var ids = Object.keys(contexts), out = [], left = ids.length, done = false;
-  function fin() {
-    if (done) return;
-    done = true;
-    st.why = ["S\xFCr\xFCm " + VER + ", " + Math.round(process.uptime() / 60) + " dk a\xE7\u0131k, " + Math.round(process.memoryUsage().rss / 1048576) + " MB, en \xE7ok " + cfg.cap + "p"].concat(st.v ? "Film: " + st.v.h + "p, " + st.v.a + " sn haz\u0131r, %" + st.v.drop + " kare atland\u0131" : [], out, playPage() ? trace() : []).join("\n").slice(0, 3500);
-    push();
+function run(m, who) {
+  if (/^(tap|tapat|media|go|next|move|back|home|scroll|scrollat|key|text)$/.test(m.c)) {
+    if (/^(tap|tapat|media|go|next)$/.test(m.c)) quiet = 0;
+    keepOn();
   }
-  if (!left) return fin();
-  setTimeout(fin, 6e3);
-  ids.forEach(function(id) {
-    cdp("Runtime.evaluate", { expression: "window." + K + "&&" + K + ".why()", contextId: Number(id), returnByValue: true, awaitPromise: true }, function(e, r) {
-      var v = !e && r.result && r.result.value;
-      if (v) out.push(String(v).slice(0, 500));
-      if (--left === 0) fin();
-    });
-  });
-}
-function run(m) {
-  if (st.text && /^(move|tap|scroll|text|key)$/.test(m.c)) {
-    showPage(true);
-    return;
-  }
+  if (/^(go|home|back|fwd|reload|next|text|key)$/.test(m.c)) meantAt = Date.now();
+  if (/^(tapat|pick)$/.test(m.c)) snap(700);
+  if (/^(tap|tapat|pick|scroll|scrollat|text|key|zoom)$/.test(m.c)) hurry();
   switch (m.c) {
-    case "go":
-      go(m.u);
+    case "cast":
+      who.wants = m.on === true;
+      copyRev = 0;
+      if (cast) cast.last = "";
+      checkCast();
+      hurry();
+      if (who.wants) snap(100);
       break;
-    case "back":
-      back();
-      break;
-    case "home":
-      go(HOME);
-      break;
-    case "reload":
-      reload(true);
-      break;
-    case "list":
-      if (st.text) {
-        if (st.list) send({ list: JSON.parse(st.list), u: st.url });
-        break;
-      }
-      st.list = null;
-      pull();
-      break;
-    case "find":
-      find(String(m.t || "").slice(0, 200));
-      break;
-    case "other":
-      if (!playPage()) break;
-      if (free) cfg.free = cfg.free.filter(function(h2) {
-        return h2 !== free;
-      });
-      else force = true;
-      save();
-      full(st.url);
-      break;
-    case "watch":
-      if (st.url === HOME) break;
-      trail.push({ u: st.url, play: true });
-      full(st.url);
-      break;
-    case "next":
-      meant = Date.now();
-      net(true);
-      call("next", []);
-      break;
-    case "media":
-      if (/^(toggle|play|pause|mute|-?\d{1,5}|x[\d.]{1,4}|@\d{1,6}(\.\d+)?)$/.test(m.a)) media(m.a);
-      break;
-    case "cap":
-      if ([1080, 720, 480, 360].indexOf(m.v) < 0 || m.v === cfg.cap) break;
-      cfg.cap = m.v;
-      save();
-      install(function() {
-        if (st.url !== HOME && (st.v || st.stage)) reload(true);
-      });
-      push();
+    case "tv":
+      if (!/^(up|down|mute|off)$/.test(m.k)) break;
+      if (m.k !== "off" && (rcState === "izin" || rcState === "yok")) media(m.k === "mute" ? "mute" : m.k === "up" ? "v+" : "v-");
+      else rc.key(m.k);
       break;
     case "sub":
-      if (m.size) {
-        cfg.subSize = Math.max(50, Math.min(300, Math.round(num(m.size, 300))));
-        save();
-        install();
+      var o = {};
+      if (m.size !== void 0) {
+        cfg.sub.size = o.size = Math.max(50, Math.min(300, Math.round(num(m.size, 300))));
       }
-      inFilm("sub(" + JSON.stringify({ size: cfg.subSize, on: m.on === void 0 ? void 0 : Math.round(num(m.on, 50)) }) + ")");
+      if (/^(auto|yok|koyu)$/.test(m.bg)) cfg.sub.bg = o.bg = m.bg;
+      if (m.delay !== void 0) st.delay = o.delay = Math.round(num(m.delay, 60) * 2) / 2;
+      if (m.on !== void 0) o.on = Math.round(num(m.on, 50));
+      if (o.size || o.bg) {
+        save();
+        installScript();
+        everywhere("sub(" + JSON.stringify({ size: o.size, bg: o.bg }) + ")");
+      }
+      if ((o.delay !== void 0 || o.on !== void 0) && contexts[st.vidCtx]) cdp("Runtime.evaluate", { expression: "window." + K + "&&" + K + ".sub(" + JSON.stringify({ delay: o.delay, on: o.on }) + ")", contextId: st.vidCtx });
       push();
       break;
-    case "show":
-      showPage(m.on === true);
+    case "rcpair":
+      rc.pair();
       break;
-    case "raw":
-      var h = hostOf(st.url), i = cfg.raw.indexOf(h);
-      if (!h || st.url === HOME) break;
-      if (i < 0) cfg.raw.push(h);
-      else cfg.raw.splice(i, 1);
-      st.shown = false;
+    case "sleepoff":
+      cfg.sleepOff = !cfg.sleepOff;
       save();
-      blockFor(st.url);
-      install(function() {
-        reload(false);
+      push();
+      if (cfg.sleepOff) rc.pair();
+      break;
+    case "sleep":
+      setSleep(m.v === "end" ? "end" : [30, 60, 90].indexOf(m.v) >= 0 ? m.v : null);
+      break;
+    case "next":
+      net(true);
+      page("!!(window." + K + "&&" + K + ".next())", function(e, r) {
+        if (e || !r.result || r.result.value !== true) send({ toast: "Sonraki b\xF6l\xFCm bulunamad\u0131" });
+      });
+      break;
+    case "update":
+      look(true);
+      break;
+    case "dark":
+      darker();
+      break;
+    case "q":
+      if (!/^(auto|\d{3,4})$/.test(m.v)) break;
+      cfg.q = String(m.v);
+      save();
+      push();
+      installScript(function() {
+        if (!contexts[st.vctx]) return;
+        cdp("Runtime.evaluate", { expression: "window." + K + "&&" + K + ".quality(" + JSON.stringify(cfg.q) + ")", contextId: st.vctx, returnByValue: true }, function(e, r) {
+          var v = !e && r.result && r.result.value;
+          if (v === "ok") send({ toast: "Kalite de\u011Fi\u015Fti, birka\xE7 saniye i\xE7inde g\xF6r\xFCn\xFCr" });
+          else if (v === "yenile") {
+            net(true);
+            send({ toast: "Sayfa yenileniyor, film kald\u0131\u011F\u0131 yerden s\xFCrecek" });
+            cdp("Page.reload");
+          } else send({ toast: "Bu sitede kalite buradan de\u011Fi\u015Fmiyor, oynat\u0131c\u0131n\u0131n kendi di\u015Flisini kullan\u0131n" });
+        });
+      });
+      break;
+    case "snap":
+      snap(0);
+      break;
+    case "got":
+      if (frameDone) frameDone();
+      break;
+    case "tapat":
+      at(m);
+      click();
+      break;
+    case "scrollat":
+      at(m);
+      call("scroll", [Math.round(pos.x), Math.round(pos.y), num(m.d, 5e3)]);
+      break;
+    case "pick":
+      at(m);
+      pick();
+      break;
+    case "unhide":
+      delete cfg.hide[url.parse(st.url).hostname];
+      save();
+      installScript(function() {
+        cdp("Page.reload");
       });
       push();
       break;
@@ -3950,6 +4110,24 @@ function run(m) {
     case "scroll":
       call("scroll", [Math.round(pos.x), Math.round(pos.y), num(m.y, 5e3)]);
       break;
+    case "go":
+      go(m.u);
+      break;
+    case "back":
+      back(false);
+      break;
+    case "answer":
+      answer(m.yes === true);
+      break;
+    case "fwd":
+      hist(1);
+      break;
+    case "reload":
+      cdp("Page.reload");
+      break;
+    case "home":
+      cdp("Page.navigate", { url: HOME });
+      break;
     case "text":
       Array.from(String(m.s || "").slice(0, 2e3)).forEach(function(ch) {
         cdp("Input.dispatchKeyEvent", { type: "char", text: ch });
@@ -3959,25 +4137,45 @@ function run(m) {
     case "key":
       key(m.k);
       break;
-    case "tv":
-      if (!/^(up|down|mute|off)$/.test(m.k)) break;
-      if (m.k !== "off" && (rcState === "izin" || rcState === "yok")) media(m.k === "mute" ? "mute" : m.k === "up" ? "v+" : "v-");
-      else rc.key(m.k);
+    case "media":
+      if (/^(toggle|play|pause|mute|full|-?\d+|x[\d.]{1,4}|@\d{1,6}(\.\d+)?)$/.test(m.a)) media(m.a);
+      break;
+    case "zoom":
+      st.zoom = Math.max(0.5, Math.min(3, Math.round((st.zoom + num(m.d, 1)) * 100) / 100));
+      call("zoom", [st.zoom]);
+      push();
+      break;
+    case "ad":
+      cfg.ad = !cfg.ad;
+      adChanged(cfg.ad ? "Reklam engelleyici a\xE7\u0131k" : "Reklam engelleyici kapal\u0131");
+      break;
+    case "site":
+      var h = hostOf(st.url);
+      if (!h || st.url === HOME) break;
+      toggle(cfg.allow, h);
+      adChanged(allowed(st.url) ? h + " i\xE7in reklam engelleme kapal\u0131" : h + " i\xE7in reklam engelleme a\xE7\u0131k");
+      break;
+    case "block":
+      var d = domain(m.h);
+      if (d) {
+        toggle(cfg.block, d);
+        adChanged("Engel listesi g\xFCncellendi");
+      } else send({ toast: "Ge\xE7erli bir alan ad\u0131 yaz\u0131n" });
+      break;
+    case "alt":
+      cfg.altClick = !cfg.altClick;
+      save();
+      push();
       break;
     case "fav":
-      if (!/^https?:/.test(st.url) || st.url === HOME) break;
+      if (!/^https?:/.test(st.url) || st.url === HOME) {
+        send({ toast: "\xD6nce bir site a\xE7\u0131n" });
+        break;
+      }
       if (!cfg.favs.some(function(f) {
         return f.u === st.url;
       })) cfg.favs.push({ t: (st.title || hostOf(st.url)).slice(0, 60), u: st.url });
       if (cfg.favs.length > 40) cfg.favs.shift();
-      save();
-      push();
-      send({ toast: "Favorilere eklendi" });
-      break;
-    case "unfav":
-      cfg.favs = cfg.favs.filter(function(f) {
-        return f.u !== m.u;
-      });
       save();
       push();
       break;
@@ -3986,11 +4184,13 @@ function run(m) {
       save();
       push();
       break;
-    case "why":
-      why();
-      break;
-    case "update":
-      look(true);
+    case "unfav":
+      cfg.favs = cfg.favs.filter(function(f) {
+        return f.u !== m.u;
+      });
+      save();
+      push();
+      if (st.url === HOME) cdp("Page.reload");
       break;
   }
 }
@@ -4003,44 +4203,45 @@ function send(o) {
   });
 }
 function vidNow() {
-  var v = st.v;
+  var v = st.vid;
   if (!v) return null;
-  var o = {};
-  Object.keys(v).forEach(function(k) {
-    o[k] = v[k];
-  });
-  if (!v.p && !v.w) {
-    o.c = Math.round((v.c + (Date.now() - st.vAt) / 1e3 * v.r) * 10) / 10;
-    if (v.d) o.c = Math.min(o.c, v.d);
-  }
-  o.wait = v.w ? Math.round((Date.now() - st.waitAt) / 1e3) : 0;
-  return o;
+  var c = v.c + (v.p ? 0 : (Date.now() - st.vidAt) / 1e3 * v.r);
+  return { c: Math.round((v.d ? Math.min(c, v.d) : c) * 10) / 10, d: v.d, p: v.p, r: v.r, subs: v.subs, on: v.on };
 }
 function state() {
   return { state: {
-    going: going ? Math.round((Date.now() - going.t) / 1e3) + 1 : 0,
     on: !!conn,
-    home: st.url === HOME || !st.url,
     url: st.url === HOME ? "" : st.url,
+    home: st.url === HOME,
     title: st.title,
+    art: st.art || "",
+    blocked: st.blocked,
+    zoom: st.zoom,
+    playing,
     loading: st.loading,
-    text: !!st.text,
-    free: !!free,
-    play: playPage(),
-    since: going ? 0 : Math.round((Date.now() - (st.at || Date.now())) / 1e3),
     typing: st.typing,
-    stage: st.stage,
-    shown: !!st.shown,
-    raw: isRaw(st.url),
-    ad: st.ad,
-    v: vidNow(),
-    cap: cfg.cap,
-    sub: cfg.subSize,
+    ad: cfg.ad,
+    siteOff: allowed(st.url),
     favs: cfg.favs,
     recent: cfg.recent,
-    why: st.why || "",
+    block: cfg.block,
+    alt: cfg.altClick,
+    rc: rcState || (cfg.tvKey ? "ok" : ""),
+    rcWhy,
+    vid: vidNow(),
+    sub: { size: cfg.sub.size, bg: cfg.sub.bg, delay: st.delay || 0 },
+    sleepOff: cfg.sleepOff,
+    sleep: sleep ? { v: sleep.v, m: sleep.at ? Math.max(1, Math.ceil((sleep.at - Date.now()) / 6e4)) : 0 } : null,
+    next: !!st.next,
+    q: cfg.q,
+    levels: st.levels || [],
+    health: st.health || null,
     ver: VER,
-    upd: upd ? upd.ver : ""
+    upd: upd ? upd.ver : "",
+    engine: (/Chrome\/[\d.]+/.exec(engine) || ["?"])[0] + " " + (/Tizen [\d.]+/.exec(engine) || [""])[0],
+    way: cfg.way ? "sayfa kopyas\u0131" + (castWhy ? " (" + castWhy + ")" : "") : "canl\u0131",
+    net: netOn,
+    hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
   } };
 }
 function push() {
@@ -4071,10 +4272,10 @@ function hue(s) {
   return h;
 }
 function qr() {
-  var base2 = "http://" + lanIp() + ":" + PORT + "/", q = qrcode(0, "M");
-  q.addData(base2 + "#" + cfg.code);
+  var base = "http://" + lanIp() + ":" + PORT + "/", q = qrcode(0, "M");
+  q.addData(base + "#" + cfg.code);
   q.make();
-  return { addr: base2.replace(/^http:\/\/|\/$/g, ""), svg: q.createSvgTag({ cellSize: 8, margin: 16, scalable: true }) };
+  return { addr: base.replace(/^http:\/\/|\/$/g, ""), svg: q.createSvgTag({ cellSize: 8, margin: 16, scalable: true }) };
 }
 var pairAt = 0;
 var pairIds = [];
@@ -4105,7 +4306,7 @@ function home() {
   var tiles = cfg.favs.slice(0, 12).map(function(f) {
     return '<a href="' + esc(f.u) + '"><b style="background:hsl(' + hue(hostOf(f.u)) + ',42%,38%)">' + esc((f.t || "?").charAt(0).toUpperCase()) + "</b><span>" + esc(f.t) + "</span></a>";
   }).join("");
-  var map = { CLS: phones.length ? "on" : "", QR: q.svg, ADDR: q.addr, CODE: cfg.code, TILES: tiles };
+  var map = { CLS: phones.length ? "on" : "", QR: q.svg, ADDR: q.addr, CODE: cfg.code, TILES: tiles, AD: cfg.ad ? "Reklam engelleyici a\xE7\u0131k" : "Reklam engelleyici kapal\u0131" };
   return homeHtml.replace(/%%([A-Z]+)%%/g, function(a, k) {
     return map[k];
   });
@@ -4167,9 +4368,7 @@ server.on("upgrade", function(req, sock, head) {
       }
       ok = true;
       phones.push(c);
-      if (phones.length === 1) install();
       c.send(JSON.stringify(state()));
-      if (st.list) c.send(JSON.stringify({ list: JSON.parse(st.list), u: st.url }));
       paired();
       unpair();
       return;
@@ -4180,10 +4379,8 @@ server.on("upgrade", function(req, sock, head) {
     phones = phones.filter(function(p) {
       return p !== c;
     });
-    if (ok) setTimeout(function() {
-      paired();
-      if (!phones.length && !gone) install();
-    }, 4e3);
+    checkCast();
+    if (ok) setTimeout(paired, 4e3);
   };
 });
 server.on("error", function(e) {
@@ -4225,26 +4422,23 @@ function swap() {
   }
   var u = upd, on = !!conn;
   gone = true;
+  stopCast();
+  setPlaying(false);
   save();
   timers.forEach(function(t) {
     clearInterval(t);
     clearTimeout(t);
   });
   clearTimeout(saveT);
-  clearTimeout(netT);
-  clearTimeout(cutT);
-  clearTimeout(goT);
+  clearInterval(sleepT);
+  clearTimeout(offT);
   rc.close();
   if (conn) {
-    if (scriptId) cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: scriptId });
-    cdp("Network.setBlockedURLs", { urls: [] });
     var w = conn;
     conn = null;
     w.onclose = function() {
     };
-    setTimeout(function() {
-      w.close();
-    }, 200);
+    w.close();
   }
   server.close();
   socks.slice().forEach(function(s) {
