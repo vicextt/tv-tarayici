@@ -2517,6 +2517,8 @@ function media(a) {
 }
 var moving = false;
 var dirty = false;
+var stepAt = 0;
+var stepT = null;
 var rolled = 0;
 var hoverT = null;
 function hover() {
@@ -2535,7 +2537,16 @@ function move(dx, dy, edge) {
   flush();
 }
 function flush() {
-  if (moving || !(dirty || rolled) || !conn) return;
+  if (moving || stepT || !(dirty || rolled) || !conn) return;
+  var rest = 60 - (Date.now() - stepAt);
+  if (rest > 0) {
+    stepT = setTimeout(function() {
+      stepT = null;
+      flush();
+    }, rest);
+    return;
+  }
+  stepAt = Date.now();
   var x = Math.round(pos.x), y = Math.round(pos.y), o = "window." + K, s = "";
   if (dirty) s += K + ".cursor(" + x + "," + y + ");";
   if (rolled) s += K + ".scroll(" + x + "," + y + "," + Math.round(rolled) + ");";
@@ -2833,6 +2844,7 @@ function swap() {
   });
   clearTimeout(saveT);
   clearTimeout(hoverT);
+  clearTimeout(stepT);
   if (conn) {
     if (scriptId) cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: scriptId });
     var w = conn;

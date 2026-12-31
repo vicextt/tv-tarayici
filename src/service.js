@@ -192,7 +192,7 @@ function media(a) {
 }
 // TV önceki hareketi bitirmeden yenisi gönderilmez, aradakiler birleşir: yavaş sayfada bile imleç geriden gelmez.
 // Fare olayı yalnızca imleç durunca gider; her adımda sayfaya iş çıkarmaz.
-var moving = false, dirty = false, rolled = 0, hoverT = null;
+var moving = false, dirty = false, stepAt = 0, stepT = null, rolled = 0, hoverT = null;
 function hover() { clearTimeout(hoverT); hoverT = null; cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: Math.round(pos.x), y: Math.round(pos.y) }); }
 function move(dx, dy, edge) {
   var ny = pos.y + dy;
@@ -201,7 +201,10 @@ function move(dx, dy, edge) {
   dirty = true; clearTimeout(hoverT); hoverT = setTimeout(hover, 120); flush();
 }
 function flush() {
-  if (moving || !(dirty || rolled) || !conn) return;
+  if (moving || stepT || !(dirty || rolled) || !conn) return;
+  var rest = 60 - (Date.now() - stepAt);
+  if (rest > 0) { stepT = setTimeout(function () { stepT = null; flush(); }, rest); return; }
+  stepAt = Date.now();
   var x = Math.round(pos.x), y = Math.round(pos.y), o = 'window.' + K, s = '';
   if (dirty) s += K + '.cursor(' + x + ',' + y + ');';
   if (rolled) s += K + '.scroll(' + x + ',' + y + ',' + Math.round(rolled) + ');';
@@ -364,7 +367,7 @@ function swap() {
   gone = true;
   save();
   timers.forEach(function (t) { clearInterval(t); clearTimeout(t); });
-  clearTimeout(saveT); clearTimeout(hoverT);
+  clearTimeout(saveT); clearTimeout(hoverT); clearTimeout(stepT);
   if (conn) {
     // Eski sürümün betiği sayfada kalmasın.
     if (scriptId) cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId });
