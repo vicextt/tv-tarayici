@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Tombala</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;background:#12382d;color:#fbf3e0;font-family:sans-serif;display:grid;grid-template-columns:27vw 1fr 25vw;grid-gap:2.6vw;padding:4.5vh 2.6vw}
+h1,h2,p,ol{margin:0;padding:0}section{min-width:0;display:flex;flex-direction:column}
+#ball{width:23vw;height:23vw;border-radius:50%;background:#c8302b;margin:0 auto;display:flex;align-items:center;justify-content:center;box-shadow:0 1.2vh 0 #7e1b18}
+#num{width:15.500vw;height:15.500vw;border-radius:50%;background:#fbf3e0;color:#1c1c1c;font-size:10vw;font-weight:800;line-height:15.500vw;text-align:center;letter-spacing:-.04em}#num.w{font-size:3vw;letter-spacing:0}
+.pop{animation:p .35s ease-out}@keyframes p{from{transform:scale(.6)}to{transform:scale(1)}}
+#last{display:flex;justify-content:center;margin-top:5vh;height:4.600vw}#last b{width:4.200vw;height:4.200vw;line-height:4.200vw;margin:0 .25vw;border-radius:50%;background:#fbf3e0;color:#1c1c1c;text-align:center;font-size:2.100vw}#last b+b{opacity:.8}#last b+b+b{opacity:.6}
+#say{margin-top:auto;text-align:center;font-size:2.900vh;line-height:1.4;min-height:12vh}
+#board{display:grid;grid-template-columns:repeat(10,1fr);grid-gap:.45vw;flex:1}#board i{font-style:normal;background:#1a4a3c;border-radius:.6vw;color:#8fb5a6;font-size:2.100vw;font-weight:700;display:flex;align-items:center;justify-content:center}#board .on{background:#fbf3e0;color:#1c1c1c}#board .now{background:#c8302b;color:#fff}
+#win{display:none;position:fixed;left:0;right:0;top:32vh;background:#f0b429;color:#241a02;text-align:center;padding:5vh 4vw;z-index:3}#win h1{font-size:11vh;line-height:1}#win p{font-size:6vh;margin-top:2vh;font-weight:700}
+#q{background:#fff;border-radius:1vw;padding:.6vw;line-height:0}#q svg{width:100%;height:auto;max-height:38vh}#ad{font-size:2.300vh;line-height:1.4;margin:1.6vh 0 0}#ad b{font-size:2.700vh}
+.small #q{width:9vw}.small #jq{display:flex;align-items:center}.small #ad{margin:0 0 0 1vw;font-size:1.900vh}.small #ad b{font-size:1.900vh}
+h2{font-size:2.600vh;margin:3vh 0 1vh}#pr div{display:flex;justify-content:space-between;font-size:2.500vh;padding:.8vh 0;border-bottom:1px solid #2b6351}#pr b{text-align:right;color:#f0b429;margin-left:1vw}
+#pl{list-style:none;overflow:hidden;flex:1;font-size:2.500vh}#pl li{display:flex;justify-content:space-between;padding:.55vh 0}#pl span{color:#a9cbbd}#pl .hot{color:#f0b429;font-weight:700}#pl .off{opacity:.45}
+</style></head><body>
+<section><div id="ball"><div id="num" class="w">Tombala</div></div><div id="last"></div><p id="say"></p></section>
+<section><div id="board"></div></section>
+<section id="side"><div id="jq"><div id="q"></div><p id="ad"></p></div><div id="pb"><h2>Ödüller</h2><div id="pr"></div></div><h2 id="ph">Oyuncular</h2><ol id="pl"></ol></section>
+<div id="win"><h1 id="wt"></h1><p id="wn"></p></div>
+<script>
+var $ = function (i) { return document.getElementById(i); }, g = null, w, shown = 0, cells = [], P = ['1. çinko', '2. çinko', 'Tombala'], seen = '', audio = null, voice = null;
+for (var i = 1; i <= 90; i++) { var c = document.createElement('i'); c.textContent = i; $('board').appendChild(c); cells[i] = c; }
+function el(t, x, c) { var e = document.createElement(t); e.textContent = x; if (c) e.className = c; return e; }
+function beep(l) { try { audio = audio || new AudioContext(); l.forEach(function (f, i) { var o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + i * .16; o.frequency.value = f; o.connect(v); v.connect(audio.destination); v.gain.setValueAtTime(.2, t); v.gain.exponentialRampToValueAtTime(.001, t + .3); o.start(t); o.stop(t + .32); }); } catch (e) {} }
+// TV'de Türkçe ses varsa sayıyı okur
+function voices() { try { voice = speechSynthesis.getVoices().filter(function (v) { return /^tr/i.test(v.lang); })[0] || null; } catch (e) {} }
+voices(); try { speechSynthesis.onvoiceschanged = voices; } catch (e) {}
+function speak(t) { if (!voice) return; try { var u = new SpeechSynthesisUtterance(t); u.voice = voice; u.lang = 'tr-TR'; speechSynthesis.speak(u); } catch (e) {} }
+function draw() {
+  var d = g.drawn, n = d[d.length - 1], live = g.phase !== 'lobi', on = g.players.filter(function (p) { return p.on; });
+  for (var i = 1; i <= 90; i++) { var k = i === n ? 'now' : d.indexOf(i) >= 0 ? 'on' : ''; if (cells[i].className !== k) cells[i].className = k; }
+  $('num').className = n ? '' : 'w'; $('num').textContent = n || (live ? 'Hazır' : 'Tombala');
+  if (d.length > shown) { $('num').offsetWidth; $('num').className = 'pop'; beep([660]); speak(String(n)); } shown = d.length;
+  var l = $('last'); l.textContent = ''; d.slice(-6, -1).reverse().forEach(function (x) { l.appendChild(el('b', x)); });
+  $('side').className = live ? 'small' : ''; $('pb').style.display = live ? '' : 'none';
+  $('say').textContent = g.phase === 'lobi' ? (on.length ? 'Herkes hazırsa ilk katılan telefonundan başlatsın ya da kumandada Tamam\'a basın' : 'Kağıt almak için karekodu telefonla okutun') : g.phase === 'ara' ? 'Duraklatıldı. Sürdürmek için Tamam' : g.phase === 'bitti' ? 'Oyun bitti. Yeni oyun için Tamam' : 'Çekilen: ' + d.length + ' / 90';
+  var pr = $('pr'); pr.textContent = ''; P.forEach(function (t, i) { var r = document.createElement('div'); r.appendChild(el('span', t)); r.appendChild(el('b', g.won[i] ? g.won[i].join(', ') : '')); pr.appendChild(r); });
+  var pl = g.players.slice(); if (live) pl = pl.filter(function (p) { return p.play; }).sort(function (a, b) { return a.left - b.left; });
+  $('ph').textContent = 'Oyuncular (' + pl.length + ')'; var o = $('pl'); o.textContent = '';
+  pl.slice(0, live ? 11 : 7).forEach(function (p) { var li = document.createElement('li'); if (!p.on) li.className = 'off'; li.appendChild(el('b', p.n)); li.appendChild(el('span', live ? p.left ? p.left + ' kaldı' : 'tamam' : p.host ? 'başlatan' : 'hazır', live && p.left <= 3 ? 'hot' : '')); o.appendChild(li); });
+  var t = -1; g.fresh.forEach(function (f, i) { if (f) t = i; });
+  var key = t < 0 ? '' : g.round + ':' + t + ':' + g.won[t].join();
+  $('win').style.display = t >= 0 ? 'block' : 'none';
+  if (t >= 0) { $('wt').textContent = P[t] + '!'; $('wn').textContent = g.won[t].join(', '); if (key !== seen) { beep(t === 2 ? [523, 659, 784, 1047, 784, 1047] : [523, 659, 784]); speak(P[t].replace('1.', 'birinci').replace('2.', 'ikinci') + '. ' + g.won[t].join(', ')); } }
+  seen = key;
+}
+(function open() {
+  w = new WebSocket('ws://' + location.host + '/ws');
+  w.onopen = function () { w.send('{"oyun":"tv"}'); };
+  w.onmessage = function (e) { var m = JSON.parse(e.data); if (m.qr) { $('q').innerHTML = m.qr; $('ad').textContent = 'Karekodu okutun ya da yazın: '; $('ad').appendChild(el('b', m.addr)); } if (m.g) { g = m.g; if (g.drawn.length < shown) shown = 0; draw(); } };
+  w.onclose = function () { setTimeout(open, 1500); };
+})();
+</script></body></html>

@@ -24,6 +24,9 @@ Samsung TV (Tizen) için telefondan kontrol edilen sade tarayıcı. Siteleri old
 - Büyük alan imleci oynatır, dokununca tıklar. İki parmakla ya da sağdaki şeritle sayfa kayar.
 - TV'de bir yazı kutusuna tıklayın, sonra alttaki klavye satırına yazın. Yazdıklarınız anında TV'ye gider.
 
+## Tombala
+TV ana sayfasında **Tombala**'yı açın ya da telefonda adres kutusuna dokunup **Tombala**'yı seçin. Oyuncular TV'deki karekodu okutup adını yazınca kağıtları açılır. İlk katılan oyunu başlatır, TV sayıları kendisi çeker. Telefonlar TV ile aynı Wi-Fi'da olmalıdır.
+
 ## Güncelleme
 Tarayıcı açılışta ve 6 saatte bir bu depodaki `package.json` sürümüne bakar. Daha yenisi varsa ana sayfadayken kendiliğinden geçer. Yeni sürüm yayınlamak için sürüm numarasını artırıp `main` dalına gönderin.
 

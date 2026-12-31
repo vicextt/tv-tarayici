@@ -20,7 +20,7 @@ form,.r{display:flex;gap:8px;flex:none}.r button{flex:1}form button{flex:none;pa
 #kt.on{box-shadow:0 0 0 2px var(--ac)}
 #ls{position:absolute;z-index:5;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 64px);background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 24px}
 #ls h2{font-size:14px;color:var(--mu);margin:18px 0 4px}#ls .i{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--s2);padding:10px 0;font-size:16px;overflow-wrap:anywhere}#ls small{display:block;color:var(--mu);font-weight:400}
-#ls p{color:var(--mu);font-size:14px;margin:20px 0 0}#ls .r{margin-top:20px}
+#ls p{color:var(--mu);font-size:14px;margin:20px 0 0}#ls .r{margin-top:20px;flex-wrap:wrap}#ls .r button{min-width:44%}
 #pop{flex:none;display:flex;gap:8px;align-items:center;font-size:14px}#pop span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pop button{padding:0 14px}
 #toast{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 72px);background:#fff;color:#111;border-radius:12px;padding:14px 16px;font-weight:600;display:none;z-index:9}
 #gate{position:fixed;inset:0;background:var(--bg);padding:18vh 24px;z-index:8;display:none}#gate h1{margin:0}#gate p{color:var(--mu);margin:8px 0 20px}
@@ -82,7 +82,7 @@ function list() {
   if (!s) return;
   const r = el('div', 'r'), add = (t, f) => { const x = el('button', '', t); x.onclick = f; r.append(x); };
   if (!s.home) add(s.fav ? 'Favoriden çıkar' : 'Favoriye ekle', () => { send({ c: 'fav' }); menu(false); });
-  add('Güncelle', () => { send({ c: 'update' }); menu(false); }); add('Geçmişi sil', () => { send({ c: 'clear' }); menu(false); });
+  add('Tombala', () => { send({ c: 'game' }); menu(false); }); add('Güncelle', () => { send({ c: 'update' }); menu(false); }); add('Geçmişi sil', () => { send({ c: 'clear' }); menu(false); });
   if (s.favs.length) b.append(el('h2', '', 'Favoriler'), ...s.favs.map(row));
   if (s.recent.length) b.append(el('h2', '', 'Son açılanlar'), ...s.recent.map(row));
   b.append(r, el('p', '', 'Sürüm ' + s.ver));

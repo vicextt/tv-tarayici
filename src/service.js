@@ -14,9 +14,13 @@ var pageScript = require('./page.js');
 var pairScript = require('./pair.js');
 var phoneHtml = require('./phone.html');
 var homeHtml = require('./home.html');
+var tombala = require('./tombala.js');
+var gameTvHtml = require('./tombala-tv.html');
+var gameHtml = require('./tombala.html');
 
 var PORT = 8790;
 var HOME = 'http://127.0.0.1:' + PORT + '/home';
+var GAME = 'http://127.0.0.1:' + PORT + '/tombala';
 var FILE = '/home/owner/share/tvTarayici.json';
 var K = '_' + crypto.randomBytes(8).toString('hex');
 var SECRET = crypto.randomBytes(16).toString('hex');
@@ -144,7 +148,7 @@ var events = {
 var said = {
   ready: function (m) {
     view.w = m.w || view.w; view.h = m.h || view.h; st.title = String(m.title || '').slice(0, 200);
-    if (/^https?:/.test(st.url) && st.url !== HOME) {
+    if (/^https?:/.test(st.url) && st.url !== HOME && st.url !== GAME) {
       cfg.recent = cfg.recent.filter(function (r) { return r.u !== st.url; });
       cfg.recent.unshift({ t: (st.title || hostOf(st.url)).slice(0, 120), u: st.url }); cfg.recent = cfg.recent.slice(0, 10);
       clearTimeout(saveT); saveT = setTimeout(save, 3000);
@@ -154,7 +158,7 @@ var said = {
   focus: function (m) { if (st.typing !== m.v) { st.typing = m.v; push(); } },
   popup: function (m) { send({ popup: String(m.u).slice(0, 2000) }); },
   arrow: function (m) { move(m.x, m.y, true); },
-  ok: function () { click(); },
+  ok: function () { if (st.url === GAME) game.toggle(); else click(); },
   back: function () { if (st.url === HOME) return call('exit', []); back(); },
   home: function () { go(HOME); },
   pair: function () { pair(); },
@@ -239,8 +243,9 @@ function run(m) {
     case 'back': back(); break;
     case 'home': go(HOME); break;
     case 'reload': leave(function () { cdp('Page.reload'); }); break;
+    case 'game': go(GAME); break;
     case 'fav':
-      if (!/^https?:/.test(st.url) || st.url === HOME) break;
+      if (!/^https?:/.test(st.url) || st.url === HOME || st.url === GAME) break;
       var had = cfg.favs.length;
       cfg.favs = cfg.favs.filter(function (f) { return f.u !== st.url; });
       if (cfg.favs.length === had) cfg.favs.push({ t: (st.title || hostOf(st.url)).slice(0, 60), u: st.url });
@@ -265,6 +270,11 @@ function lanIp() {
   Object.keys(n).forEach(function (k) { n[k].forEach(function (a) { if ((a.family === 'IPv4' || a.family === 4) && !a.internal) out.push(a.address); }); });
   return out.filter(function (a) { return /^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\./.test(a); })[0] || out[0] || '127.0.0.1';
 }
+var game = tombala(function () {
+  var base = 'http://' + lanIp() + ':' + PORT + '/t', q = qrcode(0, 'M');
+  q.addData(base); q.make();
+  return { addr: base.slice(7), svg: q.createSvgTag({ cellSize: 8, margin: 8, scalable: true }) };
+});
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
 function hue(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
 function qr() {
@@ -293,7 +303,7 @@ function unpair() {
 }
 function home() {
   var q = qr();
-  var tiles = cfg.favs.slice(0, 12).map(function (f) {
+  var tiles = '<a href="/tombala"><b style="background:#c8302b">90</b><span>Tombala</span></a>' + cfg.favs.slice(0, 11).map(function (f) {
     return '<a href="' + esc(f.u) + '"><b style="background:hsl(' + hue(hostOf(f.u)) + ',42%,38%)">' + esc((f.t || '?').charAt(0).toUpperCase()) + '</b><span>' + esc(f.t) + '</span></a>';
   }).join('');
   var map = { CLS: phones.length ? 'on' : '', QR: q.svg, ADDR: q.addr, CODE: cfg.code, TILES: tiles };
@@ -310,6 +320,8 @@ var server = http.createServer(function (req, res) {
   if (!okHost(req)) return out(403, 'text/plain', '');
   var p = url.parse(req.url).pathname;
   if (p === '/') return out(200, 'text/html', phoneHtml);
+  if (p === '/t') return out(200, 'text/html', gameHtml);
+  if (p === '/tombala' && local(req)) return out(200, 'text/html', gameTvHtml);
   if (p === '/home' && local(req)) return out(200, 'text/html', home());
   if (p === '/hello' && local(req) && /^http:\/\/(127\.0\.0\.1|localhost):8081$/.test(req.headers.origin || '')) {
     active = true; attach();
@@ -330,6 +342,8 @@ server.on('upgrade', function (req, sock, head) {
     var m;
     try { m = JSON.parse(s); } catch (e) { return; }
     if (!m || typeof m !== 'object') return;
+    // Tombala oyuncuları TV'yi yönetemez: bu bağlantı artık yalnızca oyuna gider
+    if (!ok && m.oyun) { if (m.oyun === 'tv') { if (local(req)) game.tv(c); } else game.join(c, m); return; }
     if (!ok && m.hello) { if (Date.now() - pairAt > 20000) pair(); return; }
     if (!ok) {
       if (m.code !== cfg.code) {
@@ -367,7 +381,7 @@ function swap() {
   gone = true;
   save();
   timers.forEach(function (t) { clearInterval(t); clearTimeout(t); });
-  clearTimeout(saveT); clearTimeout(hoverT); clearTimeout(stepT);
+  game.stop(); clearTimeout(saveT); clearTimeout(hoverT); clearTimeout(stepT);
   if (conn) {
     // Eski sürümün betiği sayfada kalmasın.
     if (scriptId) cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId });
@@ -387,7 +401,7 @@ function swap() {
 }
 server.on('connection', function (s) { socks.push(s); s.on('close', function () { socks.splice(socks.indexOf(s), 1); }); });
 server.listen(PORT, '0.0.0.0');
-timers.push(setInterval(function () { phones.forEach(function (p) { p.ping(); }); }, 20000));
+timers.push(setInterval(function () { phones.forEach(function (p) { p.ping(); }); game.ping(); }, 20000));
 
 // Güncellemeden sonra açık olan ana sayfaya kendiliğinden yeniden bağlan.
 if (typeof tvDevir !== 'undefined' && tvDevir) {
