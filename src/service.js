@@ -1,5 +1,5 @@
-// TV Tarayıcı servisi: TV'nin içinde çalışır. Telefona kumanda sayfasını sunar,
-// gelen komutları tarayıcı penceresine iletir ve reklam adreslerini engeller.
+// TV Tarayıcı servisi: TV'nin içinde çalışır. Telefona kumanda sayfasını sunar ve TV'deki pencereyi yönetir.
+// Sitelere karışmaz: reklam engelleme, kalite ayarı ve sayfa taraması yoktur. İmleç, kaydırma ve klavye taşır, o kadar.
 var http = require('http');
 var fs = require('fs');
 var os = require('os');
@@ -8,14 +8,12 @@ var crypto = require('crypto');
 var qrcode = require('qrcode-generator');
 var ws = require('./ws.js');
 var update = require('./update.js');
-var remote = require('./rc.js');
 var VER = require('../package.json').version;
 var REPO = 'vicextt/tv-tarayici';
 var pageScript = require('./page.js');
 var pairScript = require('./pair.js');
 var phoneHtml = require('./phone.html');
 var homeHtml = require('./home.html');
-var HOSTS = require('./hosts.txt').split(/\s+/).filter(Boolean);
 
 var PORT = 8790;
 var HOME = 'http://127.0.0.1:' + PORT + '/home';
@@ -29,9 +27,9 @@ function newCode() {
   for (var i = 0; i < 8; i++) s += abc[r[i] % abc.length];
   return s;
 }
+
 var cfg = {
-  code: newCode(), ad: true, hide: {}, allow: [], block: [], recent: [], altClick: false, q: 'auto', tvKey: '', sleepOff: false, way: 0, sub: { size: 100, bg: 'auto' },
-  favs: [{ t: 'Google', u: 'https://www.google.com/' }, { t: 'Vikipedi', u: 'https://tr.wikipedia.org/' }]
+  code: newCode(), recent: [], favs: [{ t: 'Google', u: 'https://www.google.com/' }, { t: 'Vikipedi', u: 'https://tr.wikipedia.org/' }]
 };
 try {
   var saved = JSON.parse(fs.readFileSync(FILE, 'utf8'));
@@ -42,8 +40,8 @@ save();
 
 // ---------- Tarayıcı bağlantısı (CDP) ----------
 var active = false, conn = null, busy = false, lastError = '', seq = 0, waits = {}, contexts = {}, scriptId = null, mainFrame = null;
-var view = { w: 1920, h: 1080 }, pos = { x: 960, y: 540 };
-var st = { url: '', title: '', blocked: 0, zoom: 1, loading: false, typing: false };
+var view = { w: 1920, h: 1080 }, pos = { x: 960, y: 540 }, saveT = null;
+var st = { url: '', title: '', loading: false, typing: false };
 
 function cdp(method, params, cb) {
   if (!conn) { if (cb) cb(new Error('bağlı değil')); return; }
@@ -100,569 +98,164 @@ function attach() {
   })();
 }
 function start(w) {
-  conn = w; lastError = ''; contexts = {}; waits = {}; scriptId = null; mainFrame = null;
+  conn = w; lastError = ''; contexts = {}; waits = {}; scriptId = null; mainFrame = null; moving = dirty = false;
   w.onmessage = function (s) {
-    // Video parçalarının indirme bildirimleri çok sık gelir; çözümlemeden atla.
-    if (s.lastIndexOf('{"method":"Network.dataReceived"', 0) === 0) return;
     var m;
     try { m = JSON.parse(s); } catch (e) { return; }
     if (m.id) { var f = waits[m.id]; delete waits[m.id]; if (f) f(m.error ? new Error(m.error.message) : null, m.result); return; }
     if (events[m.method]) events[m.method](m.params);
   };
-  w.onclose = function () {
+  w.onclose = function () { if (conn !== w) return; conn = null; active = false; moving = dirty = false; push(); };
+  // Ağ alanı bilerek hiç açılmaz: hiçbir istek izlenmez, engellenmez, yavaşlatılmaz.
+  cdp('Page.enable'); cdp('Runtime.enable');
+  cdp('Page.addScriptToEvaluateOnNewDocument', { source: '(' + pageScript.toString() + ')(' + JSON.stringify(K) + ',' + JSON.stringify(SECRET) + ')' }, function (e, r) {
     if (conn !== w) return;
-    conn = null; active = false; moving = dirty = false; stopCast();
-    push();
-  };
-  cdp('Page.enable');
-  cdp('Runtime.enable');
-  cdp('Network.enable', { maxTotalBufferSize: 1, maxResourceBufferSize: 1 });
-  netOn = true;
-  page('navigator.userAgent', function (e, r) {
-    engine = r && r.result ? String(r.result.value) : '';
-    // TV kimliği yerine masaüstü kimliği: siteler "TV sürümü" yerine normal sayfayı versin.
-    var v = r && r.result && /Chrome\/([\d.]+)/.exec(r.result.value || '');
-    ua = v ? 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/' + v[1] + ' Safari/537.36' : '';
-    setUa();
-    applyBlock(''); guardOn();
-    installScript(function () { cdp('Page.navigate', { url: HOME }); });
-    checkCast();
-  });
-}
-function installScript(cb) {
-  if (scriptId) cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId });
-  var src = '(' + pageScript.toString() + ')(' + JSON.stringify(K) + ',' + JSON.stringify(SECRET) + ',' + JSON.stringify({ ad: cfg.ad, allow: cfg.allow, hide: cfg.hide, q: cfg.q, sub: cfg.sub }) + ')';
-  cdp('Page.addScriptToEvaluateOnNewDocument', { source: src }, function (e, r) {
     if (e) lastError = 'Betik eklenemedi: ' + e.message;
     scriptId = r && r.identifier;
-    if (cb) cb();
+    cdp('Page.navigate', { url: HOME });
+    // Servis uygulama kapanınca da çalışır; her açılışta yeni sürüme bakılır.
+    setTimeout(function () { look(false); }, 1500);
   });
 }
-
-// ---------- Reklam engelleme ----------
 function hostOf(u) { return (url.parse(u || '').hostname || '').replace(/^www\./, ''); }
-function allowed(u) { return cfg.allow.indexOf(hostOf(u)) >= 0; }
-function inList(u) {
-  var h = hostOf(u), all = HOSTS.concat(cfg.block);
-  return all.some(function (d) { return h === d || h.slice(-d.length - 1) === '.' + d; });
-}
-var applied = null;
-function applyBlock(u, force) {
-  var on = cfg.ad && !allowed(u);
-  if (!conn || (!force && applied === on + seqStart())) return;
-  applied = on + seqStart();
-  var list = [];
-  if (on) HOSTS.concat(cfg.block).forEach(function (d) { list.push('*://' + d + '/*', '*://*.' + d + '/*'); });
-  cdp('Network.setBlockedURLs', { urls: list });
-}
-function seqStart() { return conn ? (conn.uid = conn.uid || Math.random()) : 0; }
 
 var events = {
-  'Runtime.executionContextCreated': function (p) {
-    var a = p.context.auxData || {};
-    if (a.isDefault !== false && a.frameId) contexts[p.context.id] = a.frameId;
-  },
+  'Runtime.executionContextCreated': function (p) { var a = p.context.auxData || {}; if (a.isDefault !== false && a.frameId) contexts[p.context.id] = a.frameId; },
   'Runtime.executionContextDestroyed': function (p) { delete contexts[p.executionContextId]; },
   'Runtime.executionContextsCleared': function () { contexts = {}; },
   'Runtime.consoleAPICalled': function (p) {
     if (p.args.length !== 2 || p.args[0].value !== SECRET) return;
     var m;
     try { m = JSON.parse(p.args[1].value); } catch (e) { return; }
-    if (/^(move|click|back|home|media)$/.test(m.t)) keepOn();
-    if (m.t === 'move') move(m.x, m.y, true);
-    else if (m.t === 'click') click();
-    else if (m.t === 'back') back(true);
-    else if (m.t === 'home') run({ c: 'home' });
-    else if (m.t === 'ad') run({ c: 'ad' });
-    else if (m.t === 'media') media(m.a);
-    else if (m.t === 'alert') send({ toast: 'Site uyarısı: ' + String(m.s).slice(0, 200) });
-    else if (m.t === 'playing') {
-      if (m.v && quiet > Date.now()) { everywhere('media("pause")'); return; }
-      if (m.v && !playing) lookNext();
-      setPlaying(!!m.v); if (m.v && m.m) measured(m.m, p.executionContextId); }
-    else if (m.t === 'needplay') send({ toast: '720p hazır, kaldığı yerden sürmesi için videoyu başlatın' });
-    else if (m.t === 'ended') { if (sleep && sleep.v === 'end') doSleep(); }
-    else if (m.t === 'pair') pair();
-    else if (m.t === 'hidden') { st.blocked += Number(m.n) || 0; push(); }
-    else if (m.t === 'pos') {
-      st.vid = { c: Number(m.c) || 0, d: Number(m.d) || 0, p: !!m.p, r: Number(m.r) || 1, subs: (m.subs || []).map(String), on: m.on };
-      st.vidCtx = p.executionContextId; st.vidAt = Date.now(); push();
-    }
-    else if (m.t === 'skip') tapAt = Date.now();
-    else if (m.t === 'popup') { st.blocked++; push(); }
-    else if (m.t === 'focus') { if (st.typing !== m.v) { st.typing = m.v; push(); } }
-    else if (m.t === 'ready') {
-      view.w = m.w || view.w; view.h = m.h || view.h;
-      pos.x = Math.min(pos.x, view.w - 1); pos.y = Math.min(pos.y, view.h - 1);
-      st.title = String(m.title || '').slice(0, 200); st.art = /^https?:\/\//.test(m.art) ? String(m.art).slice(0, 1000) : '';
-      if (st.zoom !== 1) call('zoom', [st.zoom]);
-      remember(); lookNext();
-      push();
-    }
+    if (said[m.t]) said[m.t](m);
   },
   'Page.frameNavigated': function (p) {
     if (p.frame.parentId) return;
-    mainFrame = p.frame.id;
-    var bad = p.frame.unreachableUrl;
-    if (bad || /^chrome-error:/.test(p.frame.url)) {
-      // Sayfa bir reklam adresine yönlendirildiyse önceki sayfaya dön.
-      if (cfg.ad && inList(bad || st.want)) { st.blocked++; back(false); }
-      return;
-    }
-    setPlaying(false);
-    copyRev = 0; st.vid = null; st.art = ''; st.delay = 0; st.film = false; st.levels = []; st.next = false; st.url = p.frame.url; st.title = ''; st.blocked = 0; st.typing = false;
-    applyBlock(st.url);
-    push();
+    mainFrame = p.frame.id; st.typing = false; st.title = '';
+    if (p.frame.unreachableUrl || /^chrome-error:/.test(p.frame.url)) send({ toast: 'Sayfa açılamadı' });
+    st.url = p.frame.unreachableUrl || p.frame.url; push();
   },
-  'Network.requestIntercepted': function (p) {
-    var o = { interceptionId: p.interceptionId };
-    if (p.isNavigationRequest !== false && hijack(p)) { o.errorReason = 'Aborted'; st.blocked++; push(); }
-    cdp('Network.continueInterceptedRequest', o);
-  },
-  'Page.navigatedWithinDocument': function (p) { if (p.frameId === mainFrame) { st.url = p.url; push(); lookNext(); } },
+  'Page.navigatedWithinDocument': function (p) { if (p.frameId === mainFrame) { st.url = p.url; push(); } },
   'Page.frameStartedLoading': function (p) { if (p.frameId === mainFrame) { st.loading = true; push(); } },
   'Page.frameStoppedLoading': function (p) { if (p.frameId === mainFrame) { st.loading = false; push(); } },
-  'Network.requestWillBeSent': function (p) { if (p.type === 'Document' && p.frameId === mainFrame) st.want = p.request.url; },
-  'Network.loadingFailed': function (p) { if (p.blockedReason === 'inspector') { st.blocked++; push(); } },
-  'Page.screencastFrame': function (p) {
-    if (!cast) { cdp('Page.screencastFrameAck', { sessionId: p.sessionId }); return; }
-    cast.got = true;
-    // Saniyede en çok 8 kare: hareketli sayfalarda TV'yi yormasın.
-    var c = cast, wait = Math.max(0, 120 - (Date.now() - (c.last || 0)));
-    frame(p.data, function () { setTimeout(function () { c.last = Date.now(); cdp('Page.screencastFrameAck', { sessionId: p.sessionId }); }, wait); });
+  'Page.javascriptDialogOpening': function (p) { cdp('Page.handleJavaScriptDialog', { accept: p.type !== 'confirm' && p.type !== 'prompt' }); if (p.type === 'alert') send({ toast: 'Site: ' + String(p.message).slice(0, 200) }); }
+};
+// Sayfadaki betikten gelenler
+var said = {
+  ready: function (m) {
+    view.w = m.w || view.w; view.h = m.h || view.h; st.title = String(m.title || '').slice(0, 200);
+    if (/^https?:/.test(st.url) && st.url !== HOME) {
+      cfg.recent = cfg.recent.filter(function (r) { return r.u !== st.url; });
+      cfg.recent.unshift({ t: (st.title || hostOf(st.url)).slice(0, 120), u: st.url }); cfg.recent = cfg.recent.slice(0, 10);
+      clearTimeout(saveT); saveT = setTimeout(save, 3000);
+    }
+    push();
   },
-  'Page.javascriptDialogOpening': function (p) {
-    // Onay soruları telefona sorulur; yanıt yoksa "Hayır" sayılır.
-    if (p.type === 'confirm' && phones.length) {
-      send({ ask: String(p.message || 'Onaylıyor musunuz?').slice(0, 500), site: hostOf(st.url) });
-      askT = setTimeout(function () { answer(false); }, 30000);
-    } else { askT = 1; setTimeout(function () { answer(p.type === 'beforeunload' || p.type === 'alert'); }, 30); }
-  },
-  'Page.javascriptDialogClosed': function () { clearTimeout(askT); askT = null; send({ ask: '' }); }
+  focus: function (m) { if (st.typing !== m.v) { st.typing = m.v; push(); } },
+  popup: function (m) { send({ popup: String(m.u).slice(0, 2000) }); },
+  arrow: function (m) { move(m.x, m.y, true); },
+  ok: function () { click(); },
+  back: function () { if (st.url === HOME) return call('exit', []); back(); },
+  home: function () { go(HOME); },
+  pair: function () { pair(); },
+  media: function (m) { media(m.a); }
 };
 
-var saveT = null;
-function remember() {
-  if (!/^https?:/.test(st.url) || st.url === HOME || !st.title) return;
-  var h = hostOf(st.url);
-  cfg.recent = cfg.recent.filter(function (r) { return r.u !== st.url && !(hostOf(r.u) === h && r.t === st.title); });
-  cfg.recent.unshift({ t: st.title.slice(0, 120), u: st.url, i: st.art || '' });
-  cfg.recent = cfg.recent.slice(0, 10);
-  clearTimeout(saveT); saveT = setTimeout(save, 3000);
-}
-function paired() { if (st.url === HOME) page("document.body.className='" + (phones.length ? 'on' : '') + "'"); }
-
-// ---------- TV kumandası: ses ve kapatma ----------
-var rcState = '', rcWhy = '';
-var rc = remote({
-  ip: lanIp,
-  token: function () { return cfg.tvKey; },
-  save: function (t) { cfg.tvKey = t; save(); },
-  status: function (s, why) {
-    var was = rcState;
-    rcState = s; rcWhy = why; push();
-    if (s === 'bekle') { send({ toast: 'TV izin soruyor, kumandayla İzin ver deyin' }); }
-    else if (s === 'ok' && was === 'bekle') send({ toast: 'TV izin verdi, ses ve kapatma hazır' });
-    else if (s === 'izin' || s === 'yok') send({ toast: 'TV kumanda izni vermedi, düğmeler artık videonun sesini değiştirir' });
-  }
-});
-var offT = null;
-function powerIn(ms) { clearTimeout(offT); offT = setTimeout(function () { offT = null; rc.key('off'); }, ms); }
-function keepOn() { if (offT) { clearTimeout(offT); offT = null; send({ toast: 'TV kapatma iptal edildi' }); } }
-
-// ---------- Uyku zamanlayıcısı ----------
-var sleep = null, sleepT = null, quiet = 0;
-function everywhere(expr) { Object.keys(contexts).forEach(function (id) { cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.' + expr, contextId: Number(id) }); }); }
-function setSleep(v) {
-  clearInterval(sleepT); quiet = 0;
-  sleep = v === 'end' ? { v: v } : v ? { v: v, at: Date.now() + v * 60000, warned: false } : null;
-  if (sleep && sleep.at) sleepT = setInterval(tickSleep, 5000);
-  push();
-}
-function tickSleep() {
-  var left = sleep.at - Date.now();
-  if (left <= 0) return doSleep();
-  if (left <= 60000 && !sleep.warned) { sleep.warned = true; everywhere('note("Uyku zamanlayıcısı: 1 dakika sonra ' + (cfg.sleepOff ? 'TV kapanacak' : 'duracak') + '")'); send({ toast: cfg.sleepOff ? 'TV 1 dakika sonra kapanacak' : 'Video 1 dakika sonra duracak' }); push(); }
-}
-function doSleep() {
-  var end = sleep && sleep.v === 'end';
-  setSleep(null);
-  quiet = Date.now() + 60000; // kendiliğinden başlayan sonraki bölümü de durdur
-  everywhere('media("pause")'); if (cfg.sleepOff) {
-    var s = end ? 'Video bitti, TV 30 saniye sonra kapanacak. Vazgeçmek için bir tuşa basın' : 'TV kapanıyor';
-    everywhere('note(' + JSON.stringify(s) + ')'); send({ toast: s });
-    return powerIn(end ? 30000 : 3000);
-  }
-  everywhere('note("Uyku zamanlayıcısı videoyu durdurdu")');
-  send({ toast: 'Uyku zamanlayıcısı videoyu durdurdu' });
-}
-var nextT = null;
-function lookNext() {
-  clearTimeout(nextT);
-  nextT = setTimeout(function () {
-    page('!!(window.' + K + '&&' + K + '.hasNext())', function (e, r) {
-      var v = !e && !!r.result && r.result.value === true && st.url !== HOME;
-      if (v !== st.next) { st.next = v; push(); }
-    });
-  }, 600);
-}
-
 // ---------- Komutlar ----------
-// ---------- Ekran yansıtma ----------
-var cast = null, frameDone = null, frameT = null;
-function viewers() { return phones.filter(function (p) { return p.wants; }); }
-function frame(data, next) {
-  // Telefon kareyi aldığını bildirmeden yenisi istenmez; yavaş ağda birikme olmaz.
-  viewers().forEach(function (p) { p.send('{"img":"' + data + '"}'); });
-  clearTimeout(frameT);
-  frameDone = function () { clearTimeout(frameT); frameDone = null; next(); };
-  frameT = setTimeout(function () { if (frameDone) frameDone(); }, 1500);
-}
-var playing = false, playT = null, snapT = null;
-// Video sürerken ağ izleme kapatılır: her video parçası için bildirim üretmek TV'yi yoruyor.
-var netOn = true, lightT = null, engine = '', m10 = [];
-function net(on) {
-  if (!conn || netOn === on) return;
-  netOn = on;
-  if (on) { cdp('Network.enable', { maxTotalBufferSize: 1, maxResourceBufferSize: 1 }); setUa(); applyBlock(st.url, true); guardOn(); }
-  else cdp('Network.disable');
-}
-function lighten() { clearTimeout(lightT); lightT = setTimeout(function () { if (playing) net(false); }, 15000); }
-
-// ---------- Kaçırma koruması ----------
-// Filme dokununca başka siteye yönlendirme: sayfa açılmadan durdurulur, film kesilmez.
-var tapAt = 0, meantAt = 0, held = { h: '', t: 0 };
-function guardOn() { cdp('Network.setRequestInterception', { patterns: [{ urlPattern: '*', resourceType: 'Document' }] }); }
-function touched() { tapAt = Date.now(); if (playing) { net(true); lighten(); } }
-function root2(h) { return h.split('.').slice(/\.(com|net|org|gov|edu|co|gen|bel|web|info|tv)\.[a-z]{2}$/.test(h) ? -3 : -2).join('.'); }
-function hijack(p) {
-  if (!cfg.ad || allowed(st.url) || p.frameId !== mainFrame || st.url === HOME) return false;
-  var to = hostOf(p.request.url), now = Date.now();
-  if (!to || root2(to) === root2(hostOf(st.url)) || now - meantAt < 8000) return false;
-  if (inList(p.request.url)) return true;
-  if (!st.film || now - tapAt > 6000) return false;
-  if (held.h === to && now - held.t < 20000) return false; // ısrar ediliyorsa izin ver
-  held = { h: to, t: now };
-  send({ toast: to + ' sitesine yönlendirme durduruldu. Gitmek istiyorsanız yeniden dokunun' });
-  return true;
-}
-var ua = '';
-function setUa() { if (ua) cdp('Network.setUserAgentOverride', { userAgent: ua }); }
-function measured(m, ctx) {
-  st.levels = (m.lv || []).slice(0, 10); st.vctx = ctx;
-  m10.push(m); if (m10.length > 6) m10.shift();
-  var s = 0, d = 0, low = 0;
-  m10.forEach(function (x) { s += x.s; d += x.d; if (x.a < 3 && !x.live) low++; });
-  d = Math.round(d / m10.length);
-  st.health = { h: m.h, a: m.a, d: d, s: s, live: m.live, can: m.can, why: s || low > 2 ? 'net' : d >= 10 ? 'tv' : 'ok' };
-  // Son 30 saniyede belirgin donma varsa 720p'ye in.
-  if (cfg.q === 'auto' && m.can && m.h > 720 && (s >= 3 || (m10.length >= 4 && d >= 15))) {
-    m10 = [];
-    cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.lower()', contextId: ctx, returnByValue: true }, function (e, r) {
-      var v = !e && r.result && r.result.value;
-      if (!v) return;
-      send({ toast: 'Donma sürdüğü için 720p\'ye geçiliyor' });
-      if (v === 'yenile') { net(true); cdp('Page.reload'); }
-    });
-  }
-  push();
-}
-function setPlaying(on) {
-  clearTimeout(playT);
-  if (on) playT = setTimeout(function () { setPlaying(false); }, 13000);
-  if (on === playing) return;
-  playing = on; checkCast(); clearTimeout(lightT);
-  if (on) { m10 = []; st.health = null; st.film = true; lighten(); } else { st.health = null; net(true); }
-  push();
-  Object.keys(contexts).forEach(function (id) {
-    cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.calm(' + on + ')', contextId: Number(id) });
-  });
-}
-// Video oynarken canlı görüntü durur; yalnızca bir işlem yapılınca tek kare yollanır.
-function snap(ms) {
-  if (!playing || !viewers().length) return;
-  clearTimeout(snapT);
-  snapT = setTimeout(function () {
-    if (!playing) return;
-    if (cfg.way) { askCopy(function (o) { if (o) sendCopy(o, function () {}); }); return; }
-    cdp('Page.captureScreenshot', { format: 'jpeg', quality: 40 }, function (e, r) {
-      if (!e && r && r.data) viewers().forEach(function (p) { p.send('{"img":"' + r.data + '"}'); });
-    });
-  }, ms);
-}
-function checkCast() {
-  if (conn && !playing && viewers().length) { if (!cast) startCast(); } else stopCast();
-}
-// İki yöntem var: 0 = canlı görüntü, 1 = sayfanın kopyası. TV görüntü vermezse ikinciye geçilir ve hatırlanır.
-function darker() {
-  if (!cast || playing || cfg.way) return;
-  useCopy('siyah');
-}
-function useCopy(why) { castWhy = why; stopCast(); cfg.way = 1; save(); checkCast(); push(); }
-var castWhy = '';
-function startCast() {
-  var c = cast = { got: false };
-  if (cfg.way) return copy(c);
-  cdp('Page.startScreencast', { format: 'jpeg', quality: 50, maxWidth: 1280, maxHeight: 720, everyNthFrame: 2 }, function (e) {
-    if (e && cast === c && !c.got) useCopy(e.message);
-  });
-  c.t = setTimeout(function () { if (cast === c && !c.got) useCopy('görüntü gelmedi'); }, 3000);
-}
-function stopCast() {
-  if (!cast) return;
-  clearTimeout(cast.t); cast = null;
-  if (frameDone) frameDone();
-  if (!cfg.way) cdp('Page.stopScreencast');
-}
-var copyRev = 0, copyCtx = '';
-function askCopy(cb) {
-  var done = false, t = setTimeout(function () { fin(null); }, 6000);
-  function fin(v) { if (!done) { done = true; clearTimeout(t); cb(v); } }
-  page('window.' + K + '&&' + K + '.dom(' + copyRev + ')', function (e, r) {
-    var o = null;
-    try { o = JSON.parse(r.result.value); } catch (x) {}
-    fin(o);
-  });
-}
-function sendCopy(o, next) {
-  copyRev = o.r;
-  var s = JSON.stringify({ dom: o });
-  viewers().forEach(function (p) { p.send(s); });
-  clearTimeout(frameT);
-  frameDone = function () { clearTimeout(frameT); frameDone = null; next(); };
-  frameT = setTimeout(function () { if (frameDone) frameDone(); }, 4000);
-}
-function copy(c) {
-  if (cast !== c) return;
-  askCopy(function (o) {
-    if (cast !== c) return;
-    function again(ms) { if (cast === c) { clearTimeout(c.t); c.t = setTimeout(function () { copy(c); }, ms); } }
-    if (!o) return again(1200);
-    var same = c.last === o.r + ':' + o.x + ':' + o.y;
-    c.last = o.r + ':' + o.x + ':' + o.y;
-    if (same) return again(c.hurry > Date.now() ? 250 : 600);
-    // Kopyalama TV'yi ne kadar yorduysa o kadar uzun ara ver.
-    sendCopy(o, function () { again(o.html ? Math.max(c.hurry > Date.now() ? 350 : 1000, (o.ms || 0) * 12) : 120); });
-  });
-}
-function hurry() {
-  if (!cast || !cfg.way) return;
-  var c = cast;
-  c.hurry = Date.now() + 2500;
-  if (!frameDone) { clearTimeout(c.t); c.t = setTimeout(function () { copy(c); }, 200); }
-}
-function at(m) {
-  pos.x = Math.max(0, Math.min(1, Number(m.x) || 0)) * (view.w - 1);
-  pos.y = Math.max(0, Math.min(1, Number(m.y) || 0)) * (view.h - 1);
-}
-function pick() {
-  page('window.' + K + '&&' + K + '.pick(' + Math.round(pos.x) + ',' + Math.round(pos.y) + ')', function (e, r) {
-    var o;
-    try { o = JSON.parse(r.result.value); } catch (x) { return send({ toast: 'Burada gizlenecek bir öğe bulunamadı' }); }
-    var l = cfg.hide[o.h] = cfg.hide[o.h] || [];
-    if (l.indexOf(o.q) < 0) l.push(o.q);
-    if (l.length > 100) l.shift();
-    save(); installScript(); push(); send({ toast: 'Gizlendi, bu sitede bir daha görünmeyecek' });
-  });
-}
-
-var askT = null;
-function answer(yes) {
-  if (!askT) return;
-  clearTimeout(askT); askT = null;
-  cdp('Page.handleJavaScriptDialog', { accept: !!yes });
-}
-var moving = false, dirty = false;
-function move(dx, dy, edge) {
-  var ny = pos.y + dy;
-  if (edge && ny >= view.h - 2 && dy > 0) call('scroll', [pos.x, pos.y, dy * 5]);
-  if (edge && ny <= 0 && dy < 0) call('scroll', [pos.x, pos.y, dy * 5]);
-  pos.x = Math.max(0, Math.min(view.w - 2, pos.x + dx));
-  pos.y = Math.max(0, Math.min(view.h - 2, ny));
-  dirty = true; flush();
-}
-function flush() {
-  if (moving || !dirty || !conn) return;
-  moving = true; dirty = false;
-  var x = Math.round(pos.x), y = Math.round(pos.y), left = 2;
-  var t = setTimeout(function () { left = 0; done(); }, 400);
-  function done() { if (--left > 0) return; clearTimeout(t); if (left < -1) return; left = -9; moving = false; flush(); }
-  page('window.' + K + '&&' + K + '.cursor(' + x + ',' + y + ')', done);
-  cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x, y: y }, done);
-}
-function click() {
-  touched();
-  var x = Math.round(pos.x), y = Math.round(pos.y);
-  call('cursor', [x, y]);
-  if (cfg.altClick) return call('click', [x, y]);
-  cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x, y: y });
-  cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: x, y: y, button: 'left', clickCount: 1 });
-  cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x, y: y, button: 'left', clickCount: 1 });
-}
-function hist(d, none) {
-  cdp('Page.getNavigationHistory', {}, function (e, r) {
-    if (e) return;
-    var n = r.entries[r.currentIndex + d];
-    if (!n || /:8081\/module\//.test(n.url)) return none && none();
-    cdp('Page.navigateToHistoryEntry', { entryId: n.id });
-  });
-}
-function back(fromRemote) {
-  meantAt = Date.now();
-  if (fromRemote && st.url === HOME) return call('exit', []);
-  hist(-1, function () { cdp('Page.navigate', { url: HOME }); });
-}
-function media(a) {
-  // Video çoğu sitede ayrı bir çerçevede; bulunana kadar sırayla dene.
-  var ids = Object.keys(contexts);
-  (function next() {
-    var id = ids.shift();
-    if (!id) return send({ toast: 'Bu sayfada video bulunamadı' });
-    cdp('Runtime.evaluate', { expression: '!!window.' + K + '&&' + K + '.media(' + JSON.stringify(String(a)) + ')', contextId: Number(id), userGesture: true, returnByValue: true }, function (e, r) {
-      if (e || !r.result || r.result.value !== true) next();
-    });
-  })();
+// Site betiği TV'yi kilitlediyse yeni sayfa hiç açılmaz: ayrılırken çalışan betik durdurulur, sayfa yanıt verince geçilir.
+function leave(cb) {
+  var over = false, t = setTimeout(done, 2500);
+  function done() { if (over) return; over = true; clearTimeout(t); cb(); }
+  cdp('Runtime.terminateExecution'); page('1', done);
 }
 function go(s) {
   s = String(s || '').trim().slice(0, 4000);
   if (!s) return;
-  var guess = false;
-  if (!/^https?:\/\//i.test(s)) {
-    if (/^[^\s\/]+\.[^\s\/.]{2,}(:\d+)?(\/\S*)?$/.test(s) && !/^[a-z]+:/i.test(s)) { s = 'https://' + s; guess = true; }
-    else s = 'https://www.google.com/search?q=' + encodeURIComponent(s);
-  }
-  net(true); applyBlock(s);
-  cdp('Page.navigate', { url: s }, function (e, r) {
-    if (r && r.errorText && r.errorText !== 'net::ERR_ABORTED') {
-      if (guess) cdp('Page.navigate', { url: s.replace(/^https/, 'http') }, function (e, r2) { if (r2 && r2.errorText) send({ toast: 'Sayfa açılamadı' }); });
-      else send({ toast: 'Sayfa açılamadı' });
-    }
+  if (!/^https?:\/\//i.test(s)) s = /^[^\s\/]+\.[^\s\/.]{2,}(:\d+)?(\/\S*)?$/.test(s) ? 'https://' + s : 'https://www.google.com/search?q=' + encodeURIComponent(s);
+  leave(function () { cdp('Page.navigate', { url: s }, function (e, r) { if (e || r && r.errorText && r.errorText !== 'net::ERR_ABORTED') send({ toast: 'Sayfa açılamadı' }); }); });
+}
+function back() {
+  cdp('Page.getNavigationHistory', {}, function (e, r) {
+    if (e) return;
+    var n = r.entries[r.currentIndex - 1];
+    if (!n || /:8081\/module\//.test(n.url)) return go(HOME);
+    leave(function () { cdp('Page.navigateToHistoryEntry', { entryId: n.id }); });
   });
 }
-var KEYS = { Enter: 13, Backspace: 8, Tab: 9, Escape: 27 };
+function media(a) {
+  var ids = Object.keys(contexts).map(Number);
+  (function next() {
+    var id = ids.shift();
+    if (!id) return send({ toast: 'Oynatılabilir video bulunamadı' });
+    cdp('Runtime.evaluate', { expression: '!!window.' + K + '&&' + K + '.media(' + JSON.stringify(a) + ')', contextId: id, userGesture: true, returnByValue: true }, function (e, r) { if (e || !r.result || r.result.value !== true) next(); });
+  })();
+}
+// TV önceki hareketi bitirmeden yenisi gönderilmez, aradakiler birleşir: yavaş sayfada bile imleç geriden gelmez.
+// Fare olayı yalnızca imleç durunca gider; her adımda sayfaya iş çıkarmaz.
+var moving = false, dirty = false, rolled = 0, hoverT = null;
+function hover() { clearTimeout(hoverT); hoverT = null; cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: Math.round(pos.x), y: Math.round(pos.y) }); }
+function move(dx, dy, edge) {
+  var ny = pos.y + dy;
+  if (edge && (ny >= view.h - 2 && dy > 0 || ny <= 0 && dy < 0)) rolled += dy * 5;
+  pos.x = Math.max(0, Math.min(view.w - 2, pos.x + dx)); pos.y = Math.max(0, Math.min(view.h - 2, ny));
+  dirty = true; clearTimeout(hoverT); hoverT = setTimeout(hover, 120); flush();
+}
+function flush() {
+  if (moving || !(dirty || rolled) || !conn) return;
+  var x = Math.round(pos.x), y = Math.round(pos.y), o = 'window.' + K, s = '';
+  if (dirty) s += K + '.cursor(' + x + ',' + y + ');';
+  if (rolled) s += K + '.scroll(' + x + ',' + y + ',' + Math.round(rolled) + ');';
+  moving = true; dirty = false; rolled = 0;
+  var over = false, t = setTimeout(done, 1500);
+  function done() { if (over) return; over = true; clearTimeout(t); moving = false; flush(); }
+  page('if(' + o + '){' + s + '}', done);
+}
+function click() {
+  hover(); call('cursor', [Math.round(pos.x), Math.round(pos.y)]);
+  ['mousePressed', 'mouseReleased'].forEach(function (t) { cdp('Input.dispatchMouseEvent', { type: t, x: Math.round(pos.x), y: Math.round(pos.y), button: 'left', clickCount: 1 }); });
+}
+var KEYS = { Enter: 13, Backspace: 8, Escape: 27 };
 function key(k) {
   var c = KEYS[k];
   if (!c) return;
   var o = { type: k === 'Enter' ? 'keyDown' : 'rawKeyDown', key: k, code: k, windowsVirtualKeyCode: c, nativeVirtualKeyCode: c };
-  if (k === 'Enter') o.text = '\r';
+  if (k === 'Enter') { o.text = '\r'; }
   cdp('Input.dispatchKeyEvent', o);
   cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code: k, windowsVirtualKeyCode: c, nativeVirtualKeyCode: c });
 }
-function domain(h) {
-  h = String(h || '').trim().toLowerCase();
-  if (/^https?:/.test(h)) h = url.parse(h).hostname || '';
-  h = h.replace(/^www\./, '').replace(/\/.*$/, '');
-  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h) ? h : '';
-}
-function toggle(list, v) { var i = list.indexOf(v); if (i < 0) list.push(v); else list.splice(i, 1); }
-function adChanged(msg) {
-  save(); applyBlock(st.url, true);
-  installScript(function () { if (st.url !== HOME) cdp('Page.reload'); });
-  call('toast', [msg]); push();
-}
 function num(v, lim) { v = Number(v) || 0; return Math.max(-lim, Math.min(lim, v)); }
-
-function run(m, who) {
-  if (/^(tap|tapat|media|go|next|move|back|home|scroll|scrollat|key|text)$/.test(m.c)) { if (/^(tap|tapat|media|go|next)$/.test(m.c)) quiet = 0; keepOn(); }
-  if (/^(go|home|back|fwd|reload|next|text|key)$/.test(m.c)) meantAt = Date.now();
-  if (/^(tapat|pick)$/.test(m.c)) snap(700);
-  if (/^(tap|tapat|pick|scroll|scrollat|text|key|zoom)$/.test(m.c)) hurry();
+function run(m) {
   switch (m.c) {
-    case 'cast': who.wants = m.on === true; copyRev = 0; if (cast) cast.last = ''; checkCast(); hurry(); if (who.wants) snap(100); break;
-    case 'tv':
-      if (!/^(up|down|mute|off)$/.test(m.k)) break;
-      // Kumanda kanalı yoksa ses düğmeleri videonun kendi sesini değiştirir.
-      if (m.k !== 'off' && (rcState === 'izin' || rcState === 'yok')) media(m.k === 'mute' ? 'mute' : m.k === 'up' ? 'v+' : 'v-');
-      else rc.key(m.k);
-      break;
-    case 'sub':
-      var o = {};
-      if (m.size !== undefined) { cfg.sub.size = o.size = Math.max(50, Math.min(300, Math.round(num(m.size, 300)))); }
-      if (/^(auto|yok|koyu)$/.test(m.bg)) cfg.sub.bg = o.bg = m.bg;
-      if (m.delay !== undefined) st.delay = o.delay = Math.round(num(m.delay, 60) * 2) / 2;
-      if (m.on !== undefined) o.on = Math.round(num(m.on, 50));
-      if (o.size || o.bg) { save(); installScript(); everywhere('sub(' + JSON.stringify({ size: o.size, bg: o.bg }) + ')'); }
-      if ((o.delay !== undefined || o.on !== undefined) && contexts[st.vidCtx]) cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.sub(' + JSON.stringify({ delay: o.delay, on: o.on }) + ')', contextId: st.vidCtx });
-      push(); break;
-    case 'rcpair': rc.pair(); break;
-    case 'sleepoff': cfg.sleepOff = !cfg.sleepOff; save(); push(); if (cfg.sleepOff) rc.pair(); break;
-    case 'sleep': setSleep(m.v === 'end' ? 'end' : [30, 60, 90].indexOf(m.v) >= 0 ? m.v : null); break;
-    case 'next':
-      net(true);
-      page('!!(window.' + K + '&&' + K + '.next())', function (e, r) { if (e || !r.result || r.result.value !== true) send({ toast: 'Sonraki bölüm bulunamadı' }); });
-      break;
-    case 'update': look(true); break;
-    case 'dark': darker(); break;
-    case 'q':
-      if (!/^(auto|\d{3,4})$/.test(m.v)) break;
-      cfg.q = String(m.v); save(); push();
-      installScript(function () {
-        if (!contexts[st.vctx]) return;
-        cdp('Runtime.evaluate', { expression: 'window.' + K + '&&' + K + '.quality(' + JSON.stringify(cfg.q) + ')', contextId: st.vctx, returnByValue: true }, function (e, r) {
-          var v = !e && r.result && r.result.value;
-          if (v === 'ok') send({ toast: 'Kalite değişti, birkaç saniye içinde görünür' });
-          else if (v === 'yenile') { net(true); send({ toast: 'Sayfa yenileniyor, film kaldığı yerden sürecek' }); cdp('Page.reload'); }
-          else send({ toast: 'Bu sitede kalite buradan değişmiyor, oynatıcının kendi dişlisini kullanın' });
-        });
-      });
-      break;
-    case 'snap': snap(0); break;
-    case 'got': if (frameDone) frameDone(); break;
-    case 'tapat': at(m); click(); break;
-    case 'scrollat': at(m); call('scroll', [Math.round(pos.x), Math.round(pos.y), num(m.d, 5000)]); break;
-    case 'pick': at(m); pick(); break;
-    case 'unhide': delete cfg.hide[url.parse(st.url).hostname]; save(); installScript(function () { cdp('Page.reload'); }); push(); break;
     case 'move': move(num(m.x, 2000), num(m.y, 2000)); break;
+    case 'scroll': rolled += num(m.y, 5000); flush(); break;
     case 'tap': click(); break;
-    case 'scroll': call('scroll', [Math.round(pos.x), Math.round(pos.y), num(m.y, 5000)]); break;
+    case 'text': Array.from(String(m.s || '').slice(0, 2000)).forEach(function (ch) { cdp('Input.dispatchKeyEvent', { type: 'char', text: ch }); }); break;
+    case 'key': for (var i = 0, n = Math.max(1, Math.min(200, num(m.n, 200))); i < n; i++) key(m.k); break;
+    case 'media': if (/^(toggle|-?10)$/.test(m.a)) media(m.a); break;
     case 'go': go(m.u); break;
-    case 'back': back(false); break;
-    case 'answer': answer(m.yes === true); break;
-    case 'fwd': hist(1); break;
-    case 'reload': cdp('Page.reload'); break;
-    case 'home': cdp('Page.navigate', { url: HOME }); break;
-    case 'text':
-      Array.from(String(m.s || '').slice(0, 2000)).forEach(function (ch) { cdp('Input.dispatchKeyEvent', { type: 'char', text: ch }); });
-      if (m.enter) key('Enter');
-      break;
-    case 'key': key(m.k); break;
-    case 'media': if (/^(toggle|play|pause|mute|full|-?\d+|x[\d.]{1,4}|@\d{1,6}(\.\d+)?)$/.test(m.a)) media(m.a); break;
-    case 'zoom':
-      st.zoom = Math.max(0.5, Math.min(3, Math.round((st.zoom + num(m.d, 1)) * 100) / 100));
-      call('zoom', [st.zoom]); push(); break;
-    case 'ad': cfg.ad = !cfg.ad; adChanged(cfg.ad ? 'Reklam engelleyici açık' : 'Reklam engelleyici kapalı'); break;
-    case 'site':
-      var h = hostOf(st.url);
-      if (!h || st.url === HOME) break;
-      toggle(cfg.allow, h); adChanged(allowed(st.url) ? h + ' için reklam engelleme kapalı' : h + ' için reklam engelleme açık'); break;
-    case 'block': var d = domain(m.h); if (d) { toggle(cfg.block, d); adChanged('Engel listesi güncellendi'); } else send({ toast: 'Geçerli bir alan adı yazın' }); break;
-    case 'alt': cfg.altClick = !cfg.altClick; save(); push(); break;
+    case 'back': back(); break;
+    case 'home': go(HOME); break;
+    case 'reload': leave(function () { cdp('Page.reload'); }); break;
     case 'fav':
-      if (!/^https?:/.test(st.url) || st.url === HOME) { send({ toast: 'Önce bir site açın' }); break; }
-      if (!cfg.favs.some(function (f) { return f.u === st.url; })) cfg.favs.push({ t: (st.title || hostOf(st.url)).slice(0, 60), u: st.url });
-      if (cfg.favs.length > 40) cfg.favs.shift();
-      save(); push(); break;
+      if (!/^https?:/.test(st.url) || st.url === HOME) break;
+      var had = cfg.favs.length;
+      cfg.favs = cfg.favs.filter(function (f) { return f.u !== st.url; });
+      if (cfg.favs.length === had) cfg.favs.push({ t: (st.title || hostOf(st.url)).slice(0, 60), u: st.url });
+      cfg.favs = cfg.favs.slice(-40); save(); push(); break;
     case 'clear': cfg.recent = []; save(); push(); break;
-    case 'unfav': cfg.favs = cfg.favs.filter(function (f) { return f.u !== m.u; }); save(); push(); if (st.url === HOME) cdp('Page.reload'); break;
+    case 'update': look(true); break;
   }
 }
 
-// ---------- Telefon sunucusu ----------
+// ---------- Telefon ----------
 var phones = [], pushT = null;
 function send(o) { var s = JSON.stringify(o); phones.forEach(function (p) { p.send(s); }); }
-function vidNow() {
-  var v = st.vid;
-  if (!v) return null;
-  var c = v.c + (v.p ? 0 : (Date.now() - st.vidAt) / 1000 * v.r);
-  return { c: Math.round((v.d ? Math.min(c, v.d) : c) * 10) / 10, d: v.d, p: v.p, r: v.r, subs: v.subs, on: v.on };
-}
 function state() {
-  return { state: {
-    on: !!conn, url: st.url === HOME ? '' : st.url, home: st.url === HOME, title: st.title, art: st.art || '', blocked: st.blocked, zoom: st.zoom, playing: playing, loading: st.loading, typing: st.typing,
-    ad: cfg.ad, siteOff: allowed(st.url), favs: cfg.favs, recent: cfg.recent, block: cfg.block, alt: cfg.altClick, rc: rcState || (cfg.tvKey ? 'ok' : ''), rcWhy: rcWhy, vid: vidNow(), sub: { size: cfg.sub.size, bg: cfg.sub.bg, delay: st.delay || 0 }, sleepOff: cfg.sleepOff, sleep: sleep ? { v: sleep.v, m: sleep.at ? Math.max(1, Math.ceil((sleep.at - Date.now()) / 60000)) : 0 } : null, next: !!st.next, q: cfg.q, levels: st.levels || [], health: st.health || null, ver: VER, upd: upd ? upd.ver : '', engine: (/Chrome\/[\d.]+/.exec(engine) || ['?'])[0] + ' ' + ((/Tizen [\d.]+/.exec(engine) || [''])[0]), way: cfg.way ? 'sayfa kopyası' + (castWhy ? ' (' + castWhy + ')' : '') : 'canlı', net: netOn, hidden: (cfg.hide[url.parse(st.url).hostname] || []).length
-  } };
+  var h = st.url === HOME || !st.url;
+  return { state: { on: !!conn, home: h, url: h ? '' : st.url, title: st.title, loading: st.loading, typing: st.typing, fav: cfg.favs.some(function (f) { return f.u === st.url; }), favs: cfg.favs, recent: cfg.recent, ver: VER, upd: upd ? upd.ver : '' } };
 }
 function push() { if (!pushT) pushT = setTimeout(function () { pushT = null; send(state()); }, 120); }
+function paired() { if (st.url === HOME) page("document.body.className='" + (phones.length ? 'on' : '') + "'"); }
 
 function lanIp() {
   var n = os.networkInterfaces(), out = [];
@@ -700,7 +293,7 @@ function home() {
   var tiles = cfg.favs.slice(0, 12).map(function (f) {
     return '<a href="' + esc(f.u) + '"><b style="background:hsl(' + hue(hostOf(f.u)) + ',42%,38%)">' + esc((f.t || '?').charAt(0).toUpperCase()) + '</b><span>' + esc(f.t) + '</span></a>';
   }).join('');
-  var map = { CLS: phones.length ? 'on' : '', QR: q.svg, ADDR: q.addr, CODE: cfg.code, TILES: tiles, AD: cfg.ad ? 'Reklam engelleyici açık' : 'Reklam engelleyici kapalı' };
+  var map = { CLS: phones.length ? 'on' : '', QR: q.svg, ADDR: q.addr, CODE: cfg.code, TILES: tiles };
   return homeHtml.replace(/%%([A-Z]+)%%/g, function (a, k) { return map[k]; });
 }
 function okHost(req) { return /^(\d{1,3}(\.\d{1,3}){3}|localhost)(:\d+)?$/.test(req.headers.host || ''); }
@@ -744,7 +337,7 @@ server.on('upgrade', function (req, sock, head) {
     }
     run(m, c);
   };
-  c.onclose = function () { phones = phones.filter(function (p) { return p !== c; }); checkCast(); if (ok) setTimeout(paired, 4000); };
+  c.onclose = function () { phones = phones.filter(function (p) { return p !== c; }); if (ok) setTimeout(paired, 4000); };
 });
 server.on('error', function (e) {
   console.log('Sunucu hatası: ' + e.message);
@@ -769,10 +362,14 @@ function swap() {
   if (conn && st.url !== HOME) { cdp('Page.navigate', { url: HOME }); return setTimeout(swap, 1500); }
   var u = upd, on = !!conn;
   gone = true;
-  stopCast(); setPlaying(false); save();
+  save();
   timers.forEach(function (t) { clearInterval(t); clearTimeout(t); });
-  clearTimeout(saveT); clearInterval(sleepT); clearTimeout(offT); rc.close();
-  if (conn) { var w = conn; conn = null; w.onclose = function () {}; w.close(); }
+  clearTimeout(saveT); clearTimeout(hoverT);
+  if (conn) {
+    // Eski sürümün betiği sayfada kalmasın.
+    if (scriptId) cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptId });
+    var w = conn; conn = null; w.onclose = function () {}; setTimeout(function () { w.close(); }, 200);
+  }
   server.close();
   socks.slice().forEach(function (s) { s.destroy(); });
   setTimeout(function () {
