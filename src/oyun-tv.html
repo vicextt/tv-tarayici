@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Oyunlar</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;background:#1d1a2b;color:#fff;font-family:sans-serif}
+h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}button{font:inherit;color:inherit;border:0;text-align:left}
+.hide{display:none!important}section{position:absolute;top:0;right:0;bottom:0;left:0;display:grid}
+.qr{background:#fff;border-radius:1vw;padding:1vh;line-height:0}.qr svg{width:100%;height:100%}
+/* Oyun seçimi */
+#menu{grid-template-columns:30vw 1fr;grid-gap:4vw;padding:6vh 4vw}#menu .qr{width:30vw;height:30vw}#menu .ad{font-size:3vh;margin-top:2vh;text-align:center;font-weight:700}
+#menu h1{font-size:7vh}#menu .mu{font-size:2.800vh;margin:1vh 0 3vh}.mu{color:#cfcade}
+#gs{display:grid;grid-template-columns:1fr 1fr;grid-gap:1.200vw}#gs button{background:#38334d;border-radius:1vw;padding:2vh 1.400vw;min-height:13.500vh}#gs b{display:block;font-size:3.600vh}#gs span{font-size:2.200vh;color:#cfcade;line-height:1.35}
+#mp{font-size:2.800vh;margin-top:3vh;line-height:1.5;max-height:13vh;overflow:hidden}
+/* Tabu */
+#tabu{grid-template-columns:23vw 1fr 23vw}
+.t{padding:5vh 2vw;text-align:center;overflow:hidden;opacity:.55}.t.on{opacity:1}#t0{background:#c2352b}#t1{background:#1f63b5}
+.t h2{font-size:4vh}.t b{display:block;font-size:24vh;line-height:1.15;font-weight:800}.t p{font-size:2.600vh;margin-bottom:3vh}.t li{font-size:3.200vh;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t .w{background:#fff;color:#1d1a2b;border-radius:1vh;font-weight:700}
+.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4vh 3vw;text-align:center;min-width:0}
+.mid h1{font-size:6.500vh;line-height:1.2}.mid .s{font-size:3.200vh;line-height:1.45;color:#cfcade;margin-top:1.500vh}.mid .qr{width:46vh;height:46vh;margin:3vh 0}.mid .ad{font-size:3.200vh;font-weight:700}
+#tc{font-size:34vh;line-height:1.1;font-weight:800;letter-spacing:-.03em}.z{color:#ffcf3f}
+#tl{display:flex;flex-wrap:wrap;justify-content:center;margin-top:3vh;max-height:27vh;overflow:hidden}#tl li{font-size:3vh;padding:.8vh 1.200vw;margin:.5vh .4vw;border-radius:1vh;background:#38334d}#tl .dogru{background:#1f7a4a}#tl .tabu{background:#c2352b}#tl .pas,#tl .sure{color:#cfcade}
+/* Diğer oyunlar: solda oyun, sağda oyuncular */
+#oda{grid-template-columns:1fr 23vw}#side{background:#292540;padding:4vh 1.600vw;overflow:hidden;min-width:0}
+#side .k{display:flex;align-items:center;margin-bottom:3vh}#side .qr{width:7.500vw;height:7.500vw;flex:none}#side .ad{font-size:2vh;margin-left:1vw;line-height:1.4;min-width:0;overflow-wrap:break-word}
+#side h2{font-size:2.600vh;margin-bottom:1vh;color:#cfcade}#side li{display:flex;justify-content:space-between;font-size:2.800vh;padding:.7vh .6vw;border-radius:.6vh}#side li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#side li b{margin-left:1vw;flex:none}#side .off{opacity:.45}#side .dn{background:#1f7a4a}
+#lg{margin-top:2.500vh}#lg li{display:block;font-size:2.400vh;padding:.5vh .6vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfcade}#lg .ok{color:#7fe0a8;font-weight:700}
+#main{position:relative;min-width:0;padding:4vh 3vw}#main>div{height:100%}
+#hd{position:absolute;right:3vw;top:4vh;font-size:8vh;line-height:1;font-weight:800}
+#bq{display:flex;flex-direction:column}#bn{font-size:3vh;color:#cfcade}#bs{font-size:6.600vh;line-height:1.2;flex:1;display:flex;align-items:center;padding:2vh 0}
+#ba{display:grid;grid-template-columns:1fr 1fr;grid-gap:1.400vw}#ba div{border-radius:1vw;padding:2vh 1.600vw;min-height:17vh;font-size:4.200vh;font-weight:700;display:flex;align-items:center;line-height:1.15}#ba i{font-style:normal;margin-right:1.200vw;opacity:.8}#ba u{margin-left:auto;text-decoration:none;padding-left:1vw}
+.o0{background:#c2352b}.o1{background:#1f63b5}.o2{background:#1f7a4a}.o3{background:#9a5b00}#ba .no{opacity:.28}
+#cz{display:flex;flex-direction:column;align-items:center}#cw{font-size:7vh;line-height:1.15;font-weight:800;letter-spacing:.18em;min-height:8vh;padding-right:9vw}#ci{font-size:2.800vh;color:#cfcade;margin-bottom:1.500vh}#cv{background:#fff;border-radius:1vw;width:98vh;height:73.500vh}
+#cs h1{font-size:6vh;padding-right:14vw}#cs p{font-size:3.200vh;color:#cfcade;margin:1vh 12vw 3vh 0;line-height:1.4}#pl{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:1vh 1vw}#pl li{background:#38334d;border-radius:.8vh;font-size:2.900vh;padding:1.700vh 1vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tm{display:grid;grid-template-columns:20vw 1fr;grid-gap:2.400vw}#ball{width:19vw;height:19vw;border-radius:50%;background:#c2352b;display:flex;align-items:center;justify-content:center}#num{width:13.500vw;height:13.500vw;line-height:13.500vw;border-radius:50%;background:#fff;color:#1d1a2b;text-align:center;font-size:8.500vw;font-weight:800;letter-spacing:-.04em}#num.w{font-size:2.600vw;letter-spacing:0}
+#la{font-size:3.600vh;margin-top:3vh;text-align:center;font-weight:700}#od{margin-top:4vh}#od div{font-size:2.700vh;padding:1vh 0;border-bottom:1px solid #4a4466}#od b{display:block;color:#ffcf3f}
+#bo{display:grid;grid-template-columns:repeat(10,1fr);grid-gap:.45vw}#bo i{font-style:normal;background:#38334d;border-radius:.6vw;color:#a9a3c4;font-size:2vw;font-weight:700;display:flex;align-items:center;justify-content:center}#bo .on{background:#fff;color:#1d1a2b}#bo .now{background:#c2352b;color:#fff}
+#win{position:fixed;left:0;right:0;top:32vh;background:#ffcf3f;color:#2b2100;text-align:center;padding:5vh 4vw;z-index:3}#win h1{font-size:11vh;line-height:1}#win p{font-size:6vh;margin-top:2vh;font-weight:700}
+#rs{margin-top:4vh;width:36vw}#rs li{display:flex;justify-content:space-between;font-size:4.400vh;padding:1.200vh 0;border-bottom:1px solid #4a4466}#rs li:first-child{color:#ffcf3f;font-weight:700}
+</style></head><body>
+<section id="menu"><div><div class="qr"></div><p class="ad"></p></div><div><h1>Oyunlar</h1><p class="mu" id="ms"></p><div id="gs"></div><p id="mp"></p></div></section>
+<section id="tabu" class="hide"><div class="t" id="t0"><h2>Kırmızı</h2><b></b><p></p><ul></ul></div>
+<div class="mid"><h1 id="th"></h1><div id="tc"></div><p class="s" id="ts"></p><div class="qr tq"></div><p class="ad tq"></p><ul id="tl"></ul></div>
+<div class="t" id="t1"><h2>Mavi</h2><b></b><p></p><ul></ul></div></section>
+<section id="oda" class="hide"><div id="main"><div id="hd"></div>
+<div id="lo" class="mid"><h1 id="lh"></h1><p class="s" id="ls"></p><div class="qr lq"></div><p class="ad lq"></p><ul id="rs"></ul></div>
+<div id="bq"><p id="bn"></p><div id="bs"></div><div id="ba"></div></div>
+<div id="cz"><div id="cw"></div><p id="ci"></p><canvas id="cv" width="960" height="720"></canvas></div>
+<div id="cs"><h1 id="ch"></h1><p id="cp"></p><ul id="pl"></ul></div>
+<div id="tm"><div><div id="ball"><div id="num"></div></div><p id="la"></p><div id="od"></div></div><div id="bo"></div></div>
+</div><div id="side"><div class="k"><div class="qr"></div><p class="ad"></p></div><h2 id="sh"></h2><ul id="sp"></ul><ul id="lg"></ul></div></section>
+<div id="win" class="hide"><h1></h1><p></p></div>
+<script>
+var $ = function (i) { return document.getElementById(i); }, all = function (q) { return [].slice.call(document.querySelectorAll(q)); };
+var g = null, w, end = 0, tick = 0, was = '', cnt = 0, seen = '', shown = 0, audio = null, voice = null, ink = [], cells = [], i;
+var N = ['Kırmızı', 'Mavi'], P = ['1. çinko', '2. çinko', 'Tombala'], COL = ['#1d1a2b', '#d6332a', '#1f63b5', '#1f8a4c', '#f2b705', '#8a5426', '#ffffff'], WID = [7, 18, 48];
+var GAMES = [['tabu', 'Tabu', 'Yasak kelimeleri söylemeden anlat. 4 kişi ve üstü', 'Yasak kelimeleri söylemeden takımına anlat.'], ['bilgi', 'Bilgi yarışması', 'Hızlı ve doğru bilen kazanır. 1 kişi ve üstü', 'Soru TV\'de, şıklar telefonda. Hızlı bilen daha çok puan alır.'], ['ciz', 'Çiz ve tahmin et', 'Telefonda çiz, TV\'de tahmin etsinler. 3 kişi ve üstü', 'Sırası gelen telefonunda çizer, diğerleri tahminini telefondan yazar.'], ['casus', 'Casus kim?', 'Yeri bilmeyen casusu bul. 4 kişi ve üstü', 'Herkes aynı yerdedir, casus yeri bilmez. Birbirinize soru sorup casusu bulun.'], ['tombala', 'Tombala', 'Kağıdın telefonda, sayılar TV\'de. 2 kişi ve üstü', 'TV sayıları çeker, siz kağıdınızda işaretlersiniz.']];
+function el(t, x, c) { var e = document.createElement(t); e.textContent = x; if (c) e.className = c; return e; }
+function vis(e, on) { e.classList.toggle('hide', !on); }
+function beep(l, d) { try { audio = audio || new AudioContext(); l.forEach(function (f, i) { var o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + i * .15; o.type = d ? 'square' : 'sine'; o.frequency.value = f; o.connect(v); v.connect(audio.destination); v.gain.setValueAtTime(d ? .12 : .2, t); v.gain.exponentialRampToValueAtTime(.001, t + (d || .25)); o.start(t); o.stop(t + (d || .25) + .02); }); } catch (e) {} }
+function voices() { try { voice = speechSynthesis.getVoices().filter(function (v) { return /^tr/i.test(v.lang); })[0] || null; } catch (e) {} }
+voices(); try { speechSynthesis.onvoiceschanged = voices; } catch (e) {}
+function speak(t) { if (!voice) return; try { var u = new SpeechSynthesisUtterance(t); u.voice = voice; u.lang = 'tr-TR'; speechSynthesis.speak(u); } catch (e) {} }
+GAMES.forEach(function (x) { var b = document.createElement('button'); b.appendChild(el('b', x[1])); b.appendChild(el('span', x[2])); b.onclick = function () { w.send(JSON.stringify({ c: 'pick', n: x[0] })); }; $('gs').appendChild(b); });
+for (i = 1; i <= 90; i++) { cells[i] = el('i', i); $('bo').appendChild(cells[i]); }
+['A', 'B', 'C', 'D'].forEach(function (l, i) { var d = el('div', '', 'o' + i); d.appendChild(el('i', l)); d.appendChild(el('span', '')); d.appendChild(el('u', '')); $('ba').appendChild(d); });
+
+// ---------- Çizim ----------
+var cx = $('cv').getContext('2d'), lx = 0, ly = 0;
+function stroke(a, cont) {
+  var W = 960, H = 720, j, x = a[2] * W / 1000, y = a[3] * H / 1000;
+  cx.strokeStyle = COL[a[0]] || COL[0]; cx.lineWidth = (WID[a[1]] || 7) * .96; cx.lineCap = cx.lineJoin = 'round'; cx.beginPath();
+  if (cont) { cx.moveTo(lx, ly); cx.lineTo(x, y); } else { cx.moveTo(x, y); cx.lineTo(x + .1, y); }
+  for (j = 4; j < a.length; j += 2) { x = a[j] * W / 1000; y = a[j + 1] * H / 1000; cx.lineTo(x, y); }
+  cx.stroke(); lx = x; ly = y;
+}
+function repaint(l) { cx.clearRect(0, 0, 960, 720); l.forEach(function (a) { stroke(a); }); }
+
+function timed() { return g && ['tur', 'soru', 'cevap', 'sec', 'ciz', 'son', 'oyun', 'oy'].indexOf(g.phase) >= 0; }
+function clock() {
+  if (!g || !g.game) return;
+  var big = g.game === 'tabu', e = $(big ? 'tc' : 'hd'), s = Math.ceil((timed() ? Math.max(0, end - Date.now()) : g.left || 0) / 1000), on = (timed() || g.phase === 'ara') && g.phase !== 'cevap' && g.phase !== 'son' && g.game !== 'tombala';
+  var t = !on ? '' : g.game === 'casus' ? Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) : String(s);
+  if (e.textContent !== t) e.textContent = t;
+  e.className = !on ? 'hide' : s <= 10 ? 'z' : '';
+  if (on && timed() && g.phase !== 'sec' && s <= 5 && s > 0 && s !== tick) beep([880]); tick = s;
+}
+setInterval(clock, 200);
+function names(l) { return l.map(function (p) { return p.n; }).join(', '); }
+
+function tabu() {
+  var lob = g.phase === 'lobi', live = g.phase === 'tur' || g.phase === 'ara', fin = g.phase === 'bitti', win = g.score[0] > g.score[1] ? 0 : 1;
+  [0, 1].forEach(function (t) {
+    var b = $('t' + t), u = b.querySelector('ul'); b.className = 't' + (lob || (fin ? win === t : g.team === t) ? ' on' : '');
+    b.querySelector('b').textContent = g.score[t]; b.querySelector('p').textContent = lob ? '' : g.turns[t] + ' / ' + Math.max(g.rounds, g.turns[t]) + ' tur';
+    u.textContent = ''; g.players.filter(function (p) { return p.t === t; }).slice(0, 9).forEach(function (p) { u.appendChild(el('li', p.n, !lob && !fin && g.team === t && p.n === g.who ? 'w' : '')); });
+  });
+  $('th').textContent = lob ? 'Tabu' : g.phase === 'sira' ? (g.who ? 'Sıra: ' + g.who : 'Anlatacak oyuncu bekleniyor') : fin ? N[win] + ' takım kazandı!' : g.phase === 'ara' ? 'Duraklatıldı' : g.who + ' anlatıyor';
+  $('ts').textContent = lob ? ready() : g.phase === 'sira' ? 'Telefonunda Başla\'ya dokununca süre işler' : fin ? g.score[0] + ' - ' + g.score[1] + '. Yeni oyun için Tamam' : g.phase === 'ara' ? 'Sürdürmek için Tamam' : N[g.team] + ' takım tahmin ediyor. Kalan pas: ' + g.pass;
+  all('.tq').forEach(function (e) { vis(e, lob); });
+  var l = $('tl'); l.textContent = ''; g.log.slice(-14).forEach(function (x) { l.appendChild(el('li', x.w + (x.r === 'dogru' ? ' +1' : x.r === 'tabu' ? ' tabu −1' : x.r === 'pas' ? ' pas' : ' süre bitti'), x.r)); });
+  if (g.log.length > cnt && live) { var r = g.log[g.log.length - 1].r; if (r === 'dogru') beep([660, 880]); else if (r === 'tabu') beep([140], .7); else beep([440]); }
+  if (was === 'tur' && (g.phase === 'sira' || fin)) beep(fin ? [523, 659, 784, 1047, 784, 1047] : [392, 330, 262]);
+  cnt = g.log.length;
+}
+function ready() { return g.need ? 'Karekodu okutup katılın. ' + g.need : 'Herkes geldiyse ilk katılan telefonundan başlatsın ya da kumandada Tamam\'a basın'; }
+function rank() { return g.players.slice().sort(function (a, b) { return (b.s || 0) - (a.s || 0); }); }
+function info() { return GAMES.filter(function (x) { return x[0] === g.game; })[0]; }
+
+function oda() {
+  var ph = g.phase, lob = ph === 'lobi', fin = ph === 'bitti', l = rank(), board = fin && (g.game === 'bilgi' || g.game === 'ciz');
+  vis($('lo'), lob || board || fin && g.game === 'casus'); vis($('bq'), g.game === 'bilgi' && !lob && !fin); vis($('cz'), g.game === 'ciz' && !lob && !fin); vis($('cs'), g.game === 'casus' && !lob && !fin); vis($('tm'), g.game === 'tombala' && !lob);
+  all('.lq').forEach(function (e) { vis(e, lob); }); $('rs').textContent = '';
+  if (lob) { $('lh').textContent = info()[1]; $('ls').textContent = info()[3] + ' ' + ready(); }
+  if (board) {
+    var top = l.length ? l[0].s : 0, ws = l.filter(function (p) { return p.s === top && top; });
+    $('lh').textContent = ws.length ? names(ws) + ' kazandı!' : 'Oyun bitti'; $('ls').textContent = 'Yeni oyun için Tamam';
+    l.slice(0, 7).forEach(function (p, i) { var li = el('li', ''); li.appendChild(el('span', i + 1 + '. ' + p.n)); li.appendChild(el('b', p.s)); $('rs').appendChild(li); });
+    if (was !== 'bitti') beep([523, 659, 784, 1047, 784, 1047]);
+  }
+  // Sağ taraf
+  if (g.game === 'tombala') l = g.players.slice().sort(function (a, b) { return a.kal - b.kal; });
+  $('sh').textContent = 'Oyuncular (' + l.length + ')'; $('sp').textContent = '';
+  l.slice(0, g.game === 'ciz' && !lob ? 8 : 14).forEach(function (p) { var li = el('li', '', (p.on ? '' : 'off ') + (p.done && !lob && !fin ? 'dn' : '')); li.appendChild(el('span', p.n)); li.appendChild(el('b', g.game === 'tombala' ? (lob ? '' : p.kal ? p.kal + ' kaldı' : 'tamam') : lob && !p.s ? '' : p.s)); $('sp').appendChild(li); });
+  $('lg').textContent = ''; if (g.game === 'ciz' && !lob && !fin) g.log.slice().reverse().forEach(function (x) { $('lg').appendChild(el('li', x.ok ? x.n + ' bildi! +' + x.ok : x.n + ': ' + x.t, x.ok ? 'ok' : '')); });
+  if (g.game === 'bilgi' && g.q) {
+    $('bn').textContent = ph === 'ara' ? 'Duraklatıldı. Sürdürmek için Tamam' : 'Soru ' + (g.idx + 1) + ' / ' + g.count; $('bs').textContent = g.q;
+    g.a.forEach(function (t, i) { var d = $('ba').children[i]; d.children[1].textContent = t; d.className = 'o' + i + (g.right >= 0 && g.right !== i ? ' no' : ''); d.children[2].textContent = g.votes ? g.votes[i] + ' kişi' : ''; });
+    if (ph === 'cevap' && was === 'soru') beep([660, 880]);
+  }
+  if (g.game === 'ciz' && !lob && !fin) {
+    $('cw').textContent = ph === 'sec' ? '' : g.word; $('cw').style.letterSpacing = ph === 'son' ? '0' : '';
+    $('ci').textContent = ph === 'sec' ? g.who + ' kelimesini seçiyor' : ph === 'son' ? 'Kelime buydu' : ph === 'ara' ? 'Duraklatıldı. Sürdürmek için Tamam' : g.who + ' çiziyor, tahmininizi telefondan yazın';
+    var k = g.log.filter(function (x) { return x.ok; }).length; if (k > cnt) beep([660, 880]); cnt = k; if (ph === 'son' && was === 'ciz') beep([392, 330, 262]);
+  }
+  if (g.game === 'casus' && !lob) {
+    if (fin) { $('lh').textContent = g.res.win ? 'Casus kazandı!' : 'Casus yakalandı!'; $('ls').textContent = 'Casus: ' + g.res.spy + '. Yer: ' + g.res.place + '. ' + g.res.why + '. Yeni tur için Tamam'; if (was !== 'bitti') beep([523, 659, 784, 1047]); }
+    $('ch').textContent = ph === 'oy' ? 'Casus kim? Oy verin' : ph === 'ara' ? 'Duraklatıldı' : 'Aranızda bir casus var';
+    $('cp').textContent = ph === 'oy' ? 'Herkes telefonundan şüphelendiği kişiyi seçsin' : ph === 'ara' ? 'Sürdürmek için Tamam' : 'İlk soruyu ' + g.first + ' sorsun. Cevaplayan sıradaki soruyu sorar. Olası yerler:';
+    if (!$('pl').children.length) g.places.forEach(function (p) { $('pl').appendChild(el('li', p)); });
+  }
+  if (g.game === 'tombala' && !lob) tombala();
+}
+function tombala() {
+  var d = g.drawn, n = d[d.length - 1], i, t = -1;
+  for (i = 1; i <= 90; i++) { var k = i === n ? 'now' : d.indexOf(i) >= 0 ? 'on' : ''; if (cells[i].className !== k) cells[i].className = k; }
+  $('num').className = n ? '' : 'w'; $('num').textContent = n || 'Hazır';
+  if (d.length > shown) { beep([660]); speak(String(n)); } shown = d.length;
+  $('la').textContent = g.phase === 'bitti' ? 'Oyun bitti' : g.phase === 'ara' ? 'Duraklatıldı' : d.slice(-6, -1).reverse().join('  ');
+  $('od').textContent = ''; P.forEach(function (x, i) { var r = el('div', x); r.appendChild(el('b', g.won[i] ? g.won[i].join(', ') : '')); $('od').appendChild(r); if (g.fresh[i]) t = i; });
+  var key = t < 0 ? '' : t + ':' + g.won[t].join(); vis($('win'), t >= 0 && g.phase !== 'bitti');
+  if (t >= 0) { $('win').children[0].textContent = P[t] + '!'; $('win').children[1].textContent = g.won[t].join(', '); if (key !== seen) { beep(t === 2 ? [523, 659, 784, 1047, 784, 1047] : [523, 659, 784]); speak(P[t].replace('1.', 'birinci').replace('2.', 'ikinci') + '. ' + g.won[t].join(', ')); } }
+  seen = key;
+}
+function draw() {
+  vis($('menu'), !g.game); vis($('tabu'), g.game === 'tabu'); vis($('oda'), g.game && g.game !== 'tabu'); if (g.game !== 'tombala' || g.phase === 'lobi') vis($('win'), false);
+  if (!g.game) { var h = g.players.filter(function (p) { return p.host; })[0]; $('ms').textContent = h ? h.n + ' telefonundan oyunu seçsin' : 'Karekodu telefonla okutup katılın'; $('mp').textContent = g.players.length ? 'Katılanlar: ' + names(g.players) : ''; }
+  else if (g.game === 'tabu') tabu(); else oda();
+  clock(); was = g.phase;
+}
+(function open() {
+  w = new WebSocket('ws://' + location.host + '/ws');
+  w.onopen = function () { w.send('{"oyun":"tv"}'); };
+  w.onmessage = function (e) {
+    var m = JSON.parse(e.data);
+    if (m.qr) { all('.qr').forEach(function (x) { x.innerHTML = m.qr; }); all('.ad').forEach(function (x) { x.textContent = m.addr; }); }
+    if (m.ink) repaint(m.ink);
+    if (m.line) stroke(m.line, m.k);
+    if (m.g) { if (!g || g.game !== m.g.game) { cnt = 0; was = ''; } g = m.g; if (g.drawn && g.drawn.length < shown) shown = 0; end = Date.now() + (g.left || 0); draw(); }
+  };
+  w.onclose = function () { setTimeout(open, 1500); };
+})();
+</script></body></html>

@@ -1,0 +1,30 @@
+Hastane
+Okul
+Plaj
+Uçak
+Düğün salonu
+Hamam
+Kahvehane
+Berber
+Stadyum
+Sinema
+Restoran
+Cami
+Otel
+Pazar yeri
+Kütüphane
+Gemi
+Tren
+Polis karakolu
+Hayvanat bahçesi
+Lunapark
+Spor salonu
+Banka
+Denizaltı
+Uzay istasyonu
+Askerî kışla
+Sirk
+Müze
+Kamp alanı
+Benzin istasyonu
+Süpermarket

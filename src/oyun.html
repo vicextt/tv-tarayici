@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Oyunlar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1d1a2b">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{background:#1d1a2b}
+body{margin:0 auto;max-width:560px;min-height:100dvh;color:#fff;font:17px/1.4 system-ui,-apple-system,sans-serif;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column}
+[hidden]{display:none!important}h1,p{margin:0}h1{font-size:28px;line-height:1.2}
+button,input{font:inherit;border:0;border-radius:12px;min-height:52px;padding:0 14px;margin:0;min-width:0}button{background:#38334d;color:#fff;font-weight:650;touch-action:manipulation;user-select:none;-webkit-user-select:none}button:active{opacity:.6}button:disabled{opacity:.45}button:focus-visible,input:focus-visible{outline:3px solid #ffcf3f}
+input{background:#fff;color:#1d1a2b;font-size:20px;width:100%}.go{background:#ffcf3f;color:#2b2100}[aria-pressed=true]{background:#fff;color:#1d1a2b}
+.b,#play{display:flex;flex-direction:column;gap:12px}#play{flex:1}.r{display:flex;gap:8px}.r button{flex:1;padding:0 6px}.mu{color:#cfcade;font-size:15px}
+#top{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:12px;padding:10px 14px;font-weight:700;background:#38334d;min-height:48px}#top.k0,.k0{background:#c2352b}#top.k1,.k1{background:#1f63b5}#tm{font-size:24px;font-variant-numeric:tabular-nums}
+#big{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:10px;min-height:130px}
+#card{background:#fff;color:#1d1a2b;border-radius:14px;overflow:hidden;text-align:center}#card h1{padding:18px 10px;background:#ffcf3f;overflow-wrap:break-word}#card p{font-size:23px;font-weight:650;padding:9px;border-top:1px solid #e6e2ef}
+#act{display:flex;gap:10px}#act button{min-height:84px;font-size:22px;flex:1}#ok{background:#1f7a4a;flex:2!important}#ta{background:#c2352b}
+#tl{display:grid;grid-template-columns:1fr 1fr;gap:10px}#tl>div{border-radius:12px;padding:10px 14px;min-height:80px;overflow-wrap:anywhere}#tl b{display:block}
+#gs button{text-align:left;padding:12px 16px}#gs small{display:block;color:#cfcade;font-weight:400;font-size:14px}
+#qa{display:grid;gap:10px;flex:1;grid-auto-rows:minmax(72px,1fr)}#qa button{font-size:20px;text-align:left;padding:10px 16px}#qa button:disabled{opacity:.3}#qa .me{opacity:1!important;box-shadow:0 0 0 4px #fff}#qa .ri{opacity:1!important}
+.o0{background:#c2352b}.o1{background:#1f63b5}.o2{background:#1f7a4a}.o3{background:#9a5b00}
+#cv{width:100%;aspect-ratio:4/3;background:#fff;border-radius:12px;touch-action:none;display:block}#co button{min-height:44px;border:3px solid #6b6590}#co button[aria-pressed=true]{border-color:#fff;background:var(--c)}#co button{background:var(--c)}
+#gz{text-align:center;font-size:32px;font-weight:800;letter-spacing:.16em;overflow-wrap:anywhere}
+#sec{min-height:130px;font-size:22px;line-height:1.35;padding:14px;touch-action:none;-webkit-touch-callout:none}#sec.op{background:#fff;color:#1d1a2b}
+#ye{display:grid;grid-template-columns:1fr 1fr;gap:8px}#ye button{min-height:44px;font-size:15px;font-weight:500}#ye .x{opacity:.35;text-decoration:line-through}
+.card{background:#fff;border-radius:10px;padding:6px;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
+.card div,.card button{aspect-ratio:3/4;min-height:0;padding:0;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:clamp(17px,5.400vw,30px);font-weight:800;color:#1d1a2b;background:#f1eef8}.card div{background:#c9c3dc}.card .m{background:#c2352b;color:#fff;border-radius:50%}.card .f{box-shadow:0 0 0 2px #ffcf3f}.card .no{animation:s .3s}@keyframes s{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#pz p{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #4a4466}#pz b{color:#ffcf3f;text-align:right}
+label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}label input{width:26px;min-height:26px;accent-color:#ffcf3f;flex:none}
+#bo{border-top:1px solid #4a4466;padding-top:14px;margin-top:4px}
+</style></head><body>
+<form id="in" class="b"><h1>Oyunlar</h1><p>Adınızı yazıp katılın.</p><input id="nm" maxlength="14" placeholder="Adınız" autocomplete="given-name" enterkeyhint="go"><button class="go">Katıl</button></form>
+<div id="play" hidden><div id="top"><span id="tt"></span><span id="tm"></span></div>
+<div id="big"><h1 id="st" role="status"></h1><p id="sb" class="mu"></p></div>
+<div id="tabu" class="b"><div id="card" hidden></div><div id="act"><button id="pa">Pas</button><button id="ok">Doğru</button><button id="ta">TABU!</button></div><button id="go" class="go">Başla</button><div id="lob" class="b"><div id="tl"></div><button id="sw">Takım değiştir</button></div></div>
+<div id="qa"></div>
+<div id="ciz" class="b"><div id="ch" class="b"></div><div id="dr" class="b"><h1 id="wo" style="text-align:center"></h1><canvas id="cv" width="1000" height="750"></canvas><div class="r" id="co"></div><div class="r" id="wi"></div><div class="r"><button id="un">Geri al</button><button id="cl">Temizle</button></div></div>
+<form id="gf" class="b"><div id="gz"></div><p id="gn" class="mu" role="status"></p><input id="gi" maxlength="30" placeholder="Tahmininiz" autocomplete="off" autocorrect="off" enterkeyhint="send"><button class="go">Gönder</button></form></div>
+<div id="casus" class="b"><button id="sec"></button><div id="vo" class="b"></div><p class="mu" id="yt"></p><div id="ye"></div><button id="ys"></button></div>
+<div id="tom" class="b"><div id="wn" class="go" style="border-radius:12px;padding:12px;text-align:center;font-weight:700"></div><div id="cards" class="b"></div><div id="tk" class="b"><p class="mu">Kaç kağıtla oynayacaksınız?</p><div class="r" id="ct"></div><button id="cc">Kağıdımı değiştir</button></div><div id="pz"></div><div><label>Çıkan sayıları kendisi işaretlesin<input type="checkbox" id="au"></label><label>Sayıları bu telefon sesli okusun<input type="checkbox" id="vc"></label></div></div>
+<div id="bo" class="b"><div id="gs" class="b"></div><div id="op" class="b"></div><button id="tg"></button><button id="sk"></button><div class="r"><button id="nw">Baştan başlat</button><button id="mn">Oyunu değiştir</button></div></div></div>
+<script>
+const $ = i => document.getElementById(i), N = ['Kırmızı', 'Mavi'], P = ['1. çinko', '2. çinko', 'Tombala'], COL = ['#1d1a2b', '#d6332a', '#1f63b5', '#1f8a4c', '#f2b705', '#8a5426', '#ffffff'], WID = [7, 18, 48];
+const GAMES = [['tabu', 'Tabu', 'Yasak kelimeleri söylemeden anlat. 4 kişi ve üstü'], ['bilgi', 'Bilgi yarışması', 'Hızlı ve doğru bilen kazanır. 1 kişi ve üstü'], ['ciz', 'Çiz ve tahmin et', 'Sen çiz, diğerleri TV\'den tahmin etsin. 3 kişi ve üstü'], ['casus', 'Casus kim?', 'Yeri bilmeyen casusu bulun. 4 kişi ve üstü'], ['tombala', 'Tombala', 'Kağıt telefonda, sayılar TV\'de. 2 kişi ve üstü']];
+const get = k => { try { return localStorage[k] || ''; } catch (e) { return ''; } }, put = (k, v) => { try { localStorage[k] = v; } catch (e) {} };
+let id = get('oid'), name = get('oad'), w = null, g = null, me = null, end = 0, full = false, was = '', seen = -1, said = 0, sig = '', told = '', ink = [], col = 0, wid = 0, guess = false, struck = new Set();
+if (!id) { id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); put('oid', id); }
+const send = o => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };
+const mk = (t, x, c) => { const e = document.createElement(t); e.textContent = x; if (c) e.className = c; return e; };
+const btn = (x, f, on, c) => { const b = mk('button', x, c); b.type = 'button'; if (on !== undefined) b.setAttribute('aria-pressed', !!on); b.onclick = f; return b; };
+const speak = t => { if (!$('vc').checked) return; try { const u = new SpeechSynthesisUtterance(t); u.lang = 'tr-TR'; speechSynthesis.speak(u); } catch (e) {} };
+function open() {
+  if (!name || full || w && w.readyState < 2) return;
+  const c = w = new WebSocket('ws://' + location.host + '/ws');
+  c.onopen = () => c.send(JSON.stringify({ oyun: 'ben', id, name }));
+  c.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.full) { full = true; $('st').textContent = 'Oyun dolu'; return; }
+    if (m.ink) { ink = m.ink; repaint(); }
+    if (m.g) { if (g && g.game !== m.g.game) { was = ''; sig = ''; scrollTo(0, 0); } g = m.g; me = m.me; end = Date.now() + (g.left || 0); draw(); was = g.phase; }
+  };
+  c.onclose = () => { if (!full) { $('big').hidden = false; $('sb').textContent = 'TV bağlantısı koptu, yeniden deneniyor'; setTimeout(open, 1500); } };
+  $('in').hidden = true; $('play').hidden = false; if (!g) { ['tabu', 'qa', 'ciz', 'casus', 'tom', 'bo'].forEach(i => $(i).hidden = true); $('st').textContent = 'Bağlanıyor'; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) open(); });
+const live = () => g && !['menu', 'lobi', 'bitti', 'ara', 'sira'].includes(g.phase);
+function clock() {
+  if (!g || !g.game) return $('tm').textContent = '';
+  const s = Math.ceil((live() ? Math.max(0, end - Date.now()) : g.left || 0) / 1000), t = live() || g.phase === 'ara';
+  $('tm').textContent = g.game === 'tombala' ? '' : t && g.phase !== 'cevap' && g.phase !== 'son' ? (g.game === 'casus' ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s) : g.game === 'tabu' && g.phase !== 'lobi' ? g.score.join(' - ') : me.s ? me.s + ' puan' : '';
+}
+setInterval(clock, 200);
+function say(a, b) { $('big').hidden = !a; $('st').textContent = a || ''; $('sb').textContent = b || ''; }
+
+function draw() {
+  const p = g.phase, lob = p === 'lobi', G = g.game;
+  $('top').className = G === 'tabu' ? 'k' + me.team : ''; $('tt').textContent = me.name + (G === 'tabu' ? ', ' + N[me.team] + ' takım' : ''); clock();
+  $('tabu').hidden = G !== 'tabu'; $('qa').hidden = G !== 'bilgi' || lob || p === 'bitti' || p === 'ara'; $('ciz').hidden = G !== 'ciz' || lob || p === 'bitti'; $('casus').hidden = G !== 'casus' || !me.in; $('tom').hidden = G !== 'tombala';
+  if (!G) say(me.host ? 'Oyunu seçin' : 'Oyun seçilmesi bekleniyor', g.players.length + ' kişi katıldı');
+  else if (lob) say(g.need ? 'Oyuncular bekleniyor' : me.host ? 'Herkes geldiyse başlatın' : 'Başlaması bekleniyor', g.need || GAMES.find(x => x[0] === G)[1] + ', ' + g.players.length + ' oyuncu');
+  else if (p === 'ara') say('Duraklatıldı', 'Başlatan kişi sürdürebilir');
+  ({ tabu, bilgi, ciz, casus, tombala }[G] || (() => {}))(p, lob);
+  // Kurucunun düğmeleri; anlatan ya da çizen kişinin ekranını kalabalıklaştırmaz
+  const busy = live() && (G === 'tabu' && me.role === 'anlatan' || G === 'ciz' && me.draw);
+  $('bo').hidden = !me.host || busy; if (!me.host) return;
+  $('gs').hidden = !!G; if (!G && !$('gs').children.length) $('gs').append(...GAMES.map(x => { const b = btn(x[1], () => send({ c: 'pick', n: x[0] })); b.append(mk('small', x[2])); return b; }));
+  $('op').replaceChildren(...(g.opts || []).flatMap(o => { const r = mk('div', '', 'r'); r.append(...o.l.map(n => btn(n + o.u, () => send({ c: 'opt', k: o.k, n }), n === o.v))); return [mk('p', o.t, 'mu'), r]; }));
+  $('tg').hidden = !G || p === 'sira'; $('tg').disabled = lob && !!g.need; $('tg').className = live() ? '' : 'go'; $('tg').textContent = lob ? 'Oyunu başlat' : p === 'ara' ? 'Sürdür' : p === 'bitti' ? 'Yeni oyun' : 'Duraklat';
+  $('sk').hidden = !g.skip || p === 'ara'; $('sk').textContent = g.skip || ''; $('mn').hidden = !G; $('nw').hidden = !G || lob || p === 'bitti';
+}
+
+function tabu(p, lob) {
+  const r = me.role, tur = p === 'tur', win = g.score[0] > g.score[1] ? 0 : 1, c = tur && me.card;
+  $('card').hidden = !c;
+  if (c && seen !== me.cn) { $('card').replaceChildren(mk('h1', c.w), ...c.no.map(x => mk('p', x))); if (r === 'anlatan') scrollTo(0, 0); }
+  seen = c ? me.cn : -1;
+  if (c) say(); else if (tur) say('Tahmin edin!', g.who + ' anlatıyor, siz bağırarak tahmin edin');
+  else if (p === 'bitti') say(win === me.team ? 'Kazandınız!' : N[win] + ' takım kazandı');
+  else if (p === 'sira') say(r === 'anlatan' ? 'Sıra sizde!' : 'Sıra: ' + (g.who || 'bekleniyor'), r === 'anlatan' ? 'Kelimeyi takımınıza anlatın, alttaki yasak kelimeleri söylemeyin. Hazır olunca başlayın.' : r === 'rakip' ? 'Rakip anlatacak. Yasak kelimeyi söylerse TABU!\'ya basacaksınız.' : 'Takımınız tahmin edecek');
+  $('act').hidden = !c; $('pa').hidden = $('ok').hidden = r !== 'anlatan'; $('ta').hidden = r !== 'rakip'; $('pa').disabled = !g.pass; $('pa').textContent = 'Pas (' + g.pass + ')';
+  $('go').hidden = !(p === 'sira' && r === 'anlatan'); $('lob').hidden = !lob && p !== 'bitti';
+  $('tl').replaceChildren(...[0, 1].map(t => { const d = mk('div', '', 'k' + t); d.append(mk('b', N[t]), mk('span', g.players.filter(x => x.t === t).map(x => x.n).join(', ') || 'Kimse yok')); return d; }));
+}
+const place = () => { const l = g.players.slice().sort((a, b) => b.s - a.s), i = l.findIndex(x => x.no === me.no); return l.length && me.s ? (l.findIndex(x => x.s === me.s) + 1) + '. oldunuz' : 'Oyun bitti'; };
+function bilgi(p) {
+  if (p === 'bitti') return say(place(), (me.s || 0) + ' puan');
+  if (p !== 'soru' && p !== 'cevap') return;
+  const open = p === 'soru' && me.pick < 0;
+  if (p === 'cevap') say(me.gain ? 'Doğru! +' + me.gain : me.pick < 0 ? 'Cevap vermediniz' : 'Yanlış'); else if (open) say(); else say('Cevabınız alındı', 'Diğerleri bekleniyor');
+  $('qa').replaceChildren(...g.a.map((t, i) => { const b = btn('ABCD'[i] + '  ' + t, () => send({ c: 'cevap', n: i, q: g.idx }), undefined, 'o' + i + (i === me.pick ? ' me' : '') + (i === g.right ? ' ri' : '')); b.disabled = !open; return b; }));
+}
+
+// ---------- Çizim ----------
+const cx = $('cv').getContext('2d'); let cur = null, buf = [], cont = false, lx = 0, ly = 0;
+function stroke(a, k) {
+  cx.strokeStyle = COL[a[0]]; cx.lineWidth = WID[a[1]]; cx.lineCap = cx.lineJoin = 'round'; cx.beginPath(); let x = a[2], y = a[3] * .75;
+  if (k) { cx.moveTo(lx, ly); cx.lineTo(x, y); } else { cx.moveTo(x, y); cx.lineTo(x + .1, y); }
+  for (let i = 4; i < a.length; i += 2) cx.lineTo(x = a[i], y = a[i + 1] * .75);
+  cx.stroke(); lx = x; ly = y;
+}
+function repaint() { cx.clearRect(0, 0, 1000, 750); ink.forEach(a => stroke(a)); }
+const at = e => { const r = $('cv').getBoundingClientRect(), f = (v, a, s) => Math.max(0, Math.min(1000, Math.round((v - a) / s * 1000))); return [f(e.clientX, r.left, r.width), f(e.clientY, r.top, r.height)]; };
+function flush() { if (buf.length) { send({ c: 'ink', s: [col, wid, ...buf.splice(0, 300)], k: cont }); cont = true; } }
+$('cv').onpointerdown = e => { if (g.phase !== 'ciz' || cur !== null) return; e.preventDefault(); cur = e.pointerId; try { $('cv').setPointerCapture(cur); } catch (x) {} cont = false; buf = at(e); stroke([col, wid, ...buf]); };
+$('cv').onpointermove = e => { if (e.pointerId !== cur) return; const q = at(e); if (Math.abs(q[0] - lx) + Math.abs(q[1] * .75 - ly) < 4) return; buf.push(...q); stroke([col, wid, ...q], true); };
+$('cv').onpointerup = $('cv').onpointercancel = e => { if (e.pointerId === cur) { flush(); cur = null; } };
+setInterval(flush, 60);
+function tools() {
+  $('co').replaceChildren(...COL.map((c, i) => { const b = btn('', () => { flush(); col = i; tools(); }, i === col); b.style.setProperty('--c', c); b.setAttribute('aria-label', ['Siyah', 'Kırmızı', 'Mavi', 'Yeşil', 'Sarı', 'Kahverengi', 'Silgi'][i]); if (i === 6) { b.textContent = 'Silgi'; b.style.cssText += 'color:#1d1a2b;font-size:13px;flex:1.5'; } return b; }));
+  $('wi').replaceChildren(...['İnce', 'Orta', 'Kalın'].map((t, i) => btn(t, () => { flush(); wid = i; tools(); }, i === wid)));
+}
+tools();
+function ciz(p) {
+  if (p === 'bitti') return say(place(), (me.s || 0) + ' puan');
+  if (p === 'sec' && was !== 'sec') { ink = []; repaint(); cur = null; buf = []; $('gi').value = ''; if (me.draw) scrollTo(0, 0); }
+  const d = me.draw;
+  if (p === 'sec') say(d ? 'Sıra sizde, kelime seçin' : g.who + ' çizecek', d ? 'Yazı ve rakam çizmek yok' : 'Çizim TV\'de çıkacak');
+  else if (p === 'son') say('Kelime: ' + g.word); else if (p === 'ciz') say();
+  $('ch').hidden = !(p === 'sec' && d); if (me.choice) $('ch').replaceChildren(...me.choice.map((x, i) => btn(x, () => send({ c: 'sec', n: i }), undefined, 'go')));
+  $('dr').hidden = !(p === 'ciz' && d); $('wo').textContent = me.word;
+  $('gf').hidden = !(p === 'ciz' && !d); if ($('gf').hidden) return;
+  $('gz').textContent = g.word; $('gi').hidden = $('gf').lastElementChild.hidden = me.knew;
+  $('gn').textContent = me.knew ? 'Bildiniz! Diğerleri bekleniyor.' : me.close ? '"' + me.close + '" çok yakın!' : 'Çizim TV\'de, ' + g.who + ' çiziyor';
+}
+$('gf').onsubmit = e => { e.preventDefault(); const t = $('gi').value.trim(); if (t) send({ c: 'tahmin', t }); $('gi').value = ''; $('gi').focus(); };
+$('un').onclick = () => { flush(); send({ c: 'undo' }); }; $('cl').onclick = () => { buf = []; send({ c: 'wipe' }); };
+
+// ---------- Casus: kart basılı tutunca açılır, yanınızdaki göremesin ----------
+function face(on) { $('sec').className = on ? 'op' : ''; $('sec').textContent = !on ? 'Kartınızı görmek için basılı tutun' : me.spy ? 'CASUS SİZSİNİZ. Yeri anlamaya çalışın, belli etmeyin.' : 'Yer: ' + me.place; }
+$('sec').onpointerdown = e => { e.preventDefault(); face(true); }; ['pointerup', 'pointercancel', 'pointerleave'].forEach(x => $('sec').addEventListener(x, () => face(false))); $('sec').oncontextmenu = e => e.preventDefault();
+function casus(p) {
+  if (p === 'bitti') return say(g.res.win ? 'Casus kazandı!' : 'Casus yakalandı!', 'Casus: ' + g.res.spy + '. Yer: ' + g.res.place + '. ' + g.res.why);
+  if (p === 'lobi') return;
+  if (!me.in) return say('Oyun sürüyor', 'Sonraki tura katılacaksınız');
+  if (p === 'oyun' && was !== 'oyun' && was !== 'ara') { struck.clear(); guess = false; face(false); }
+  if (p === 'oy') say('Casus kim?', me.vote ? 'Oyunuz alındı, değiştirebilirsiniz' : 'Şüphelendiğiniz kişiye dokunun'); else if (p === 'oyun') say('İlk soru: ' + g.first, 'Yer hakkında birbirinize soru sorun');
+  $('vo').hidden = p !== 'oy'; $('vo').replaceChildren(...g.players.filter(x => x.in && x.no !== me.no).map(x => btn(x.n, () => send({ c: 'oy', n: x.no }), x.no === me.vote)));
+  places();
+}
+function places() {
+  $('yt').textContent = guess ? 'Hangi yerdesiniz? Yanlış bilirseniz kaybedersiniz.' : 'Olası yerler. Elediğinize dokunup çizebilirsiniz.';
+  $('ye').replaceChildren(...g.places.map((x, i) => btn(x, () => { if (guess) { if (confirm('Tahmininiz: ' + x + '. Emin misiniz?')) send({ c: 'yer', n: i }); } else { struck.has(i) ? struck.delete(i) : struck.add(i); places(); } }, undefined, struck.has(i) && !guess ? 'x' : '')));
+  $('ys').textContent = guess ? 'Vazgeç' : 'Casus benim, yeri tahmin edeceğim';
+}
+$('ys').onclick = () => { if (!me.spy) return alert('Casus siz değilsiniz.'); guess = !guess; places(); };
+
+function tombala(p, lob) {
+  const d = g.drawn, n = d[d.length - 1], wait = !lob && !me.play;
+  if (p === 'oyun') say(wait ? 'Oyun sürüyor' : n ? String(n) : 'Başlıyor', wait ? 'Sonraki oyuna katılacaksınız' : d.length > 1 ? 'Öncekiler: ' + d.slice(-7, -1).reverse().join(', ') : 'Kağıdınızda varsa dokunun');
+  if (p === 'bitti') say('Oyun bitti');
+  if (d.length > said && n) speak(String(n)); said = d.length;
+  const t = g.fresh.lastIndexOf(true), won = t >= 0 && !lob ? P[t] + ': ' + g.won[t].join(', ') : ''; $('wn').hidden = !won; $('wn').textContent = won;
+  if (won && won !== told) speak(won.replace('1.', 'birinci').replace('2.', 'ikinci')); told = won;
+  const k = JSON.stringify([me.cards, me.marks]);
+  if (k !== sig) {
+    sig = k; const s = new Set(me.marks);
+    $('cards').replaceChildren(...me.cards.map(c => { const e = mk('div', '', 'card'); c.forEach(r => { const f = r.every(x => !x || s.has(x)); r.forEach(x => { if (!x) return e.append(mk('div', '')); const b = btn(x, () => { if (g.drawn.includes(x)) { b.classList.add('m'); send({ c: 'mark', n: x }); } else { b.classList.remove('no'); b.offsetWidth; b.classList.add('no'); } }, s.has(x), (s.has(x) ? 'm' : '') + (f ? ' f' : '')); e.append(b); }); }); return e; }));
+  }
+  $('cards').hidden = wait; $('tk').hidden = !lob; $('pz').hidden = lob;
+  $('ct').replaceChildren(...[1, 2, 3].map(n => btn(n + ' kağıt', () => send({ c: 'cards', n }), n === me.count)));
+  $('pz').replaceChildren(...P.map((x, i) => { const q = mk('p', x); q.append(mk('b', g.won[i] ? g.won[i].join(', ') : '')); return q; })); $('au').checked = me.auto;
+}
+$('cc').onclick = () => send({ c: 'cards', n: me.count }); $('au').onchange = () => send({ c: 'auto', on: $('au').checked }); $('vc').onchange = () => speak('Tombala');
+
+$('in').onsubmit = e => { e.preventDefault(); name = $('nm').value.trim(); if (!name) return $('nm').focus(); put('oad', name); $('nm').blur(); open(); scrollTo(0, 0); };
+[['ok', 'dogru'], ['pa', 'pas'], ['ta', 'tabu']].forEach(([b, c]) => $(b).onclick = () => send({ c, no: me.cn }));
+$('go').onclick = () => send({ c: 'go' }); $('tg').onclick = () => send({ c: 'toggle' }); $('sk').onclick = () => send({ c: 'skip' }); $('sw').onclick = () => send({ c: 'team', t: 1 - me.team });
+$('nw').onclick = () => { if (confirm('Oyun silinip baştan başlasın mı?')) send({ c: 'new' }); };
+$('mn').onclick = () => { if (['lobi', 'bitti'].includes(g.phase) || confirm('Oyun yarıda kesilsin mi?')) send({ c: 'pick', n: '' }); };
+$('nm').value = name; open();
+</script></body></html>

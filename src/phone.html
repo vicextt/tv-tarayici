@@ -31,6 +31,7 @@ form,.r{display:flex;gap:8px;flex:none}.r button{flex:1}form button{flex:none;pa
 <div id="pop" hidden><span></span><button class="pr">Aç</button><button>Kapat</button></div>
 <div class="r hk"><button data-a="-10">−10 sn</button><button data-a="toggle">Oynat / Durdur</button><button data-a="10">+10 sn</button></div>
 <div class="r hk"><button data-c="back">Geri</button><button data-c="home">Ana sayfa</button><button data-c="reload">Yenile</button></div>
+<div class="r hk"><button id="gm">Oyunlar</button><button id="up">Güncelle</button></div>
 <form id="kf"><input id="kt" placeholder="Klavye: TV'ye yaz" enterkeyhint="enter" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"><button type="button" id="bs" aria-label="Sil">⌫</button><button id="en">Enter</button></form>
 <div id="ls" hidden></div>
 <div id="gate"><h1>Kodu girin</h1><p>Kod TV ekranında yazıyor.</p><form id="gf"><input id="g" autocapitalize="off" autocomplete="off" autocorrect="off"><button class="pr">Bağlan</button></form></div>
@@ -82,7 +83,7 @@ function list() {
   if (!s) return;
   const r = el('div', 'r'), add = (t, f) => { const x = el('button', '', t); x.onclick = f; r.append(x); };
   if (!s.home) add(s.fav ? 'Favoriden çıkar' : 'Favoriye ekle', () => { send({ c: 'fav' }); menu(false); });
-  add('Tabu', () => { send({ c: 'game' }); menu(false); }); add('Güncelle', () => { send({ c: 'update' }); menu(false); }); add('Geçmişi sil', () => { send({ c: 'clear' }); menu(false); });
+  add('Geçmişi sil', () => { send({ c: 'clear' }); menu(false); });
   if (s.favs.length) b.append(el('h2', '', 'Favoriler'), ...s.favs.map(row));
   if (s.recent.length) b.append(el('h2', '', 'Son açılanlar'), ...s.recent.map(row));
   b.append(r, el('p', '', 'Sürüm ' + s.ver));
@@ -91,6 +92,8 @@ function go(u) { send({ c: 'go', u }); $('u').value = ''; menu(false); }
 $('u').onfocus = () => menu(true); $('x').onclick = () => { $('u').value = ''; menu(false); };
 $('af').onsubmit = e => { e.preventDefault(); const u = $('u').value.trim(); if (u) go(u); };
 all('[data-c]').forEach(b => b.onclick = () => send({ c: b.dataset.c }));
+$('gm').onclick = () => s && s.on ? send({ c: 'game' }) : toast('Önce TV\'de TV Tarayıcı\'yı açın');
+$('up').onclick = () => { toast('Yeni sürüm aranıyor'); send({ c: 'update' }); };
 all('[data-a]').forEach(b => b.onclick = () => send({ c: 'media', a: b.dataset.a }));
 
 // ---------- Klavye: yazdıkça TV'ye gider, düzeltmeler de aynen uygulanır ----------

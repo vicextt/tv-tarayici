@@ -1990,7 +1990,7 @@ var require_package = __commonJS({
     module2.exports = {
       name: "tv-tarayici",
       appName: "TV Taray\u0131c\u0131",
-      version: "4.1.0",
+      version: "4.2.0",
       description: "Telefondan kontrol edilen sade taray\u0131c\u0131",
       packageType: "app",
       appPath: "index.html",
@@ -2163,7 +2163,7 @@ var require_pair = __commonJS({
 // src/phone.html
 var require_phone = __commonJS({
   "src/phone.html"(exports2, module2) {
-    module2.exports = "<!DOCTYPE html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\"><title>TV Taray\u0131c\u0131</title>\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover\"><meta name=\"theme-color\" content=\"#0b0b0d\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black\">\n<style>\n:root{--bg:#0b0b0d;--s1:#17171b;--s2:#26262c;--mu:#a9a9b2;--ac:#f2b544}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml{height:100%;background:var(--bg);overflow:hidden;overscroll-behavior:none}\nbody{position:fixed;left:0;right:0;top:0;height:100dvh;margin:0;display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 8px);background:var(--bg);color:#fff;font:16px/1.3 system-ui,-apple-system,sans-serif}\nbody.kb{padding-bottom:8px}body.kb .hk{display:none}\n[hidden]{display:none!important}\nbutton,input{font:inherit;color:inherit;border:0;margin:0;padding:0;background:var(--s2);border-radius:12px;min-height:48px;min-width:0}\nbutton{touch-action:manipulation;user-select:none;-webkit-user-select:none;font-weight:600;font-size:15px}button:active{opacity:.55}button:focus-visible{outline:2px solid var(--ac)}\ninput{flex:1;padding:0 14px;outline:0}input:focus{box-shadow:0 0 0 2px var(--ac)}input::placeholder{color:var(--mu)}\nform,.r{display:flex;gap:8px;flex:none}.r button{flex:1}form button{flex:none;padding:0 16px}.pr{background:var(--ac);color:#111}\n#ti{flex:none;color:var(--mu);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;min-height:17px}\n#t{flex:1;min-height:90px;display:flex;gap:8px}\n#pad,#bar{background:var(--s1);border-radius:18px;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mu);font-size:14px}\n#pad{flex:1}#bar{width:60px;flex:none;flex-direction:column;justify-content:space-between;padding:18px 0;font-size:22px}#bar span{writing-mode:vertical-rl;font-size:13px}\n#kt.on{box-shadow:0 0 0 2px var(--ac)}\n#ls{position:absolute;z-index:5;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 64px);background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 24px}\n#ls h2{font-size:14px;color:var(--mu);margin:18px 0 4px}#ls .i{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--s2);padding:10px 0;font-size:16px;overflow-wrap:anywhere}#ls small{display:block;color:var(--mu);font-weight:400}\n#ls p{color:var(--mu);font-size:14px;margin:20px 0 0}#ls .r{margin-top:20px;flex-wrap:wrap}#ls .r button{min-width:44%}\n#pop{flex:none;display:flex;gap:8px;align-items:center;font-size:14px}#pop span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pop button{padding:0 14px}\n#toast{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 72px);background:#fff;color:#111;border-radius:12px;padding:14px 16px;font-weight:600;display:none;z-index:9}\n#gate{position:fixed;inset:0;background:var(--bg);padding:18vh 24px;z-index:8;display:none}#gate h1{margin:0}#gate p{color:var(--mu);margin:8px 0 20px}\n</style></head><body>\n<form id=\"af\"><input id=\"u\" placeholder=\"Site adresi veya arama\" enterkeyhint=\"go\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"off\" spellcheck=\"false\"><button class=\"pr\" id=\"ab\">A\xE7</button><button type=\"button\" id=\"x\" hidden>Kapat</button></form>\n<div id=\"ti\">Ba\u011Flan\u0131yor</div>\n<div id=\"t\"><div id=\"pad\"><div>Kayd\u0131r: imle\xE7<br>Dokun: t\u0131kla<br>\u0130ki parmak: sayfay\u0131 kayd\u0131r</div></div><div id=\"bar\"><b>\u25B2</b><span>Kayd\u0131r</span><b>\u25BC</b></div></div>\n<div id=\"pop\" hidden><span></span><button class=\"pr\">A\xE7</button><button>Kapat</button></div>\n<div class=\"r hk\"><button data-a=\"-10\">\u221210 sn</button><button data-a=\"toggle\">Oynat / Durdur</button><button data-a=\"10\">+10 sn</button></div>\n<div class=\"r hk\"><button data-c=\"back\">Geri</button><button data-c=\"home\">Ana sayfa</button><button data-c=\"reload\">Yenile</button></div>\n<form id=\"kf\"><input id=\"kt\" placeholder=\"Klavye: TV'ye yaz\" enterkeyhint=\"enter\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"off\" spellcheck=\"false\"><button type=\"button\" id=\"bs\" aria-label=\"Sil\">\u232B</button><button id=\"en\">Enter</button></form>\n<div id=\"ls\" hidden></div>\n<div id=\"gate\"><h1>Kodu girin</h1><p>Kod TV ekran\u0131nda yaz\u0131yor.</p><form id=\"gf\"><input id=\"g\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\"><button class=\"pr\">Ba\u011Flan</button></form></div>\n<div id=\"toast\" role=\"status\"></div>\n<script>\nconst $ = i => document.getElementById(i), all = q => document.querySelectorAll(q);\nconst get = k => { try { return localStorage[k] || ''; } catch (e) { return ''; } }, put = (k, v) => { try { localStorage[k] = v; } catch (e) {} };\nlet code = location.hash.slice(1) || get('code'), s = null, w = null, tt, denied = false;\nput('code', code); const keep = () => { try { history.replaceState(null, '', code ? '/#' + code : '/'); } catch (e) {} }; keep();\nconst send = o => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };\nfunction el(t, c, x) { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }\nfunction toast(t) { $('toast').textContent = t; $('toast').style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => $('toast').style.display = 'none', 3000); }\nfunction gate(on) { $('gate').style.display = on ? 'block' : 'none'; }\nfunction open() {\n  if (w && w.readyState < 2) return;\n  const c = w = new WebSocket('ws://' + location.host + '/ws'); let first = true;\n  c.onopen = () => c.send(JSON.stringify(code ? { code } : { hello: 1 }));\n  if (!code) gate(true);\n  c.onmessage = e => {\n    const m = JSON.parse(e.data);\n    if (m.denied) { denied = true; code = ''; put('code', ''); toast('Kod yanl\u0131\u015F veya de\u011Fi\u015Fmi\u015F'); w = null; c.onclose = null; return open(); }\n    if (m.toast) toast(m.toast);\n    if (m.popup) popup(m.popup);\n    if (m.state) {\n      const p = s || {}; s = m.state;\n      if (p.ver && p.ver !== s.ver) return location.reload();\n      gate(false); if (first) { keep(); first = false; }\n      if (p.url !== s.url) { last = $('kt').value = ''; $('pop').hidden = true; }\n      if (s.typing && !p.typing) last = $('kt').value = '';\n      draw();\n    }\n  };\n  c.onclose = () => { if (w !== c) return; $('ti').textContent = 'TV ba\u011Flant\u0131s\u0131 yok, yeniden deneniyor'; if (!denied) setTimeout(open, 1500); };\n}\ndocument.addEventListener('visibilitychange', () => { if (!document.hidden && !denied) open(); });\nconst host = u => { try { return new URL(u).hostname.replace(/^www\\./, ''); } catch (e) { return ''; } };\nfunction draw() {\n  $('ti').textContent = !s.on ? 'TV\\'de TV Taray\u0131c\u0131\\'y\u0131 a\xE7\u0131n' : s.home ? 'Ana sayfa' : (s.loading ? 'Y\xFCkleniyor: ' : '') + (s.title || host(s.url));\n  $('kt').className = s.typing ? 'on' : ''; $('kt').placeholder = s.typing ? 'TV\\'deki kutuya yaz\u0131n' : 'Klavye: TV\\'ye yaz';\n}\n// Site yeni pencere a\xE7mak isterse TV'de tek pencere oldu\u011Fu i\xE7in size sorulur\nfunction popup(u) { const b = $('pop'); b.hidden = false; b.children[0].textContent = 'Yeni pencere: ' + host(u); b.children[1].onclick = () => { b.hidden = true; send({ c: 'go', u }); }; b.children[2].onclick = () => b.hidden = true; }\n\n// ---------- Adres ve ge\xE7mi\u015F ----------\nfunction menu(on) { $('ls').hidden = $('x').hidden = !on; $('ab').hidden = false; if (!on) return $('u').blur(); list(); }\nfunction list() {\n  const b = $('ls'), row = o => { const r = el('button', 'i', o.t); r.append(el('small', '', host(o.u))); r.onclick = () => go(o.u); return r; };\n  b.replaceChildren();\n  if (!s) return;\n  const r = el('div', 'r'), add = (t, f) => { const x = el('button', '', t); x.onclick = f; r.append(x); };\n  if (!s.home) add(s.fav ? 'Favoriden \xE7\u0131kar' : 'Favoriye ekle', () => { send({ c: 'fav' }); menu(false); });\n  add('Tabu', () => { send({ c: 'game' }); menu(false); }); add('G\xFCncelle', () => { send({ c: 'update' }); menu(false); }); add('Ge\xE7mi\u015Fi sil', () => { send({ c: 'clear' }); menu(false); });\n  if (s.favs.length) b.append(el('h2', '', 'Favoriler'), ...s.favs.map(row));\n  if (s.recent.length) b.append(el('h2', '', 'Son a\xE7\u0131lanlar'), ...s.recent.map(row));\n  b.append(r, el('p', '', 'S\xFCr\xFCm ' + s.ver));\n}\nfunction go(u) { send({ c: 'go', u }); $('u').value = ''; menu(false); }\n$('u').onfocus = () => menu(true); $('x').onclick = () => { $('u').value = ''; menu(false); };\n$('af').onsubmit = e => { e.preventDefault(); const u = $('u').value.trim(); if (u) go(u); };\nall('[data-c]').forEach(b => b.onclick = () => send({ c: b.dataset.c }));\nall('[data-a]').forEach(b => b.onclick = () => send({ c: 'media', a: b.dataset.a }));\n\n// ---------- Klavye: yazd\u0131k\xE7a TV'ye gider, d\xFCzeltmeler de aynen uygulan\u0131r ----------\nlet last = '', comp = false;\nfunction sync() {\n  const a = Array.from(last), b = Array.from($('kt').value); let i = 0;\n  while (i < a.length && i < b.length && a[i] === b[i]) i++;\n  if (a.length > i) send({ c: 'key', k: 'Backspace', n: a.length - i });\n  if (b.length > i) send({ c: 'text', s: b.slice(i).join('') });\n  last = $('kt').value;\n}\n$('kt').addEventListener('compositionstart', () => comp = true); $('kt').addEventListener('compositionend', () => { comp = false; sync(); });\n$('kt').addEventListener('input', () => { if (!comp) sync(); });\n$('kt').addEventListener('keydown', e => { if (e.key === 'Backspace' && !$('kt').value) send({ c: 'key', k: 'Backspace' }); });\n$('kf').onsubmit = e => { e.preventDefault(); sync(); send({ c: 'key', k: 'Enter' }); last = $('kt').value = ''; };\n$('bs').onclick = () => { if (last) { $('kt').value = Array.from($('kt').value).slice(0, -1).join(''); sync(); } else send({ c: 'key', k: 'Backspace' }); };\n// Telefon klavyesi a\xE7\u0131l\u0131nca dokunmatik alan g\xF6r\xFCn\xFCr kals\u0131n\nconst vv = window.visualViewport, fit = () => { if (!vv) return; const kb = innerHeight - vv.height > 120; document.body.classList.toggle('kb', kb); document.body.style.height = kb ? vv.height + 'px' : ''; document.body.style.top = kb ? vv.offsetTop + 'px' : ''; };\nif (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }\n$('gf').onsubmit = e => { e.preventDefault(); code = $('g').value.trim().toLowerCase(); put('code', code); denied = false; const o = w; w = null; if (o) o.close(); open(); };\n\n// ---------- Dokunmatik alan ve kayd\u0131rma: hareketler birle\u015Fir, saniyede en \xE7ok 30 kez gider ----------\nlet mx = 0, my = 0, sy = 0, mt = null, fling = 0;\nconst out = () => { mt = null; const x = Math.round(mx), y = Math.round(my), z = Math.round(sy); if (x || y) send({ c: 'move', x, y }); if (z) send({ c: 'scroll', y: z }); mx -= x; my -= y; sy -= z; };\nconst later = () => { if (!mt) mt = setTimeout(out, 33); };\nconst mid = t => [...t].reduce((a, x) => [a[0] + x.clientX / t.length, a[1] + x.clientY / t.length], [0, 0]);\n// Parmak h\u0131zl\u0131 \xE7ekilince sayfa biraz daha kayar, dokununca durur\nfunction glide(v) { cancelAnimationFrame(fling); let p = performance.now(); (function f(t) { const d = Math.min(50, Math.max(0, (t || p) - p)); p = t || p; sy += v * d; v *= Math.pow(.996, d); if (d) later(); if (Math.abs(v) > .1) fling = requestAnimationFrame(f); })(); }\nfunction touch(e, strip) {\n  let px, py, moved = 0, many = false, t0 = 0, v = 0, pt = 0;\n  e.addEventListener('touchstart', ev => { ev.preventDefault(); cancelAnimationFrame(fling); const t = ev.targetTouches; if (document.activeElement === $('u')) $('u').blur(); [px, py] = mid(t); if (t.length === 1) { moved = 0; many = false; t0 = Date.now(); } else many = true; v = 0; pt = ev.timeStamp; }, { passive: false });\n  e.addEventListener('touchmove', ev => {\n    ev.preventDefault(); const [x, y] = mid(ev.targetTouches), dx = x - px, dy = y - py, dt = Math.max(1, ev.timeStamp - pt); px = x; py = y; pt = ev.timeStamp; moved += Math.abs(dx) + Math.abs(dy);\n    if (strip || many) { sy -= dy * 4; v = v * .6 - dy * 4 / dt * .4; }\n    else { const k = 1.6 + Math.min(3.4, Math.hypot(dx, dy) / dt * 2.2); mx += dx * k; my += dy * k; }\n    later();\n  }, { passive: false });\n  e.addEventListener('touchend', ev => {\n    ev.preventDefault(); if (ev.targetTouches.length) { [px, py] = mid(ev.targetTouches); return; }\n    if (strip || many) { if (Math.abs(v) > .4 && ev.timeStamp - pt < 80) glide(v); } else if (moved < 10 && Date.now() - t0 < 600) { clearTimeout(mt); out(); send({ c: 'tap' }); }\n  }, { passive: false });\n}\ntouch($('pad'), false); touch($('bar'), true); open();\n</script></body></html>\n";
+    module2.exports = "<!DOCTYPE html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\"><title>TV Taray\u0131c\u0131</title>\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover\"><meta name=\"theme-color\" content=\"#0b0b0d\">\n<meta name=\"apple-mobile-web-app-capable\" content=\"yes\"><meta name=\"mobile-web-app-capable\" content=\"yes\"><meta name=\"apple-mobile-web-app-status-bar-style\" content=\"black\">\n<style>\n:root{--bg:#0b0b0d;--s1:#17171b;--s2:#26262c;--mu:#a9a9b2;--ac:#f2b544}\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}\nhtml{height:100%;background:var(--bg);overflow:hidden;overscroll-behavior:none}\nbody{position:fixed;left:0;right:0;top:0;height:100dvh;margin:0;display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 8px);background:var(--bg);color:#fff;font:16px/1.3 system-ui,-apple-system,sans-serif}\nbody.kb{padding-bottom:8px}body.kb .hk{display:none}\n[hidden]{display:none!important}\nbutton,input{font:inherit;color:inherit;border:0;margin:0;padding:0;background:var(--s2);border-radius:12px;min-height:48px;min-width:0}\nbutton{touch-action:manipulation;user-select:none;-webkit-user-select:none;font-weight:600;font-size:15px}button:active{opacity:.55}button:focus-visible{outline:2px solid var(--ac)}\ninput{flex:1;padding:0 14px;outline:0}input:focus{box-shadow:0 0 0 2px var(--ac)}input::placeholder{color:var(--mu)}\nform,.r{display:flex;gap:8px;flex:none}.r button{flex:1}form button{flex:none;padding:0 16px}.pr{background:var(--ac);color:#111}\n#ti{flex:none;color:var(--mu);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;min-height:17px}\n#t{flex:1;min-height:90px;display:flex;gap:8px}\n#pad,#bar{background:var(--s1);border-radius:18px;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mu);font-size:14px}\n#pad{flex:1}#bar{width:60px;flex:none;flex-direction:column;justify-content:space-between;padding:18px 0;font-size:22px}#bar span{writing-mode:vertical-rl;font-size:13px}\n#kt.on{box-shadow:0 0 0 2px var(--ac)}\n#ls{position:absolute;z-index:5;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 64px);background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 24px}\n#ls h2{font-size:14px;color:var(--mu);margin:18px 0 4px}#ls .i{display:block;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--s2);padding:10px 0;font-size:16px;overflow-wrap:anywhere}#ls small{display:block;color:var(--mu);font-weight:400}\n#ls p{color:var(--mu);font-size:14px;margin:20px 0 0}#ls .r{margin-top:20px;flex-wrap:wrap}#ls .r button{min-width:44%}\n#pop{flex:none;display:flex;gap:8px;align-items:center;font-size:14px}#pop span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pop button{padding:0 14px}\n#toast{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 72px);background:#fff;color:#111;border-radius:12px;padding:14px 16px;font-weight:600;display:none;z-index:9}\n#gate{position:fixed;inset:0;background:var(--bg);padding:18vh 24px;z-index:8;display:none}#gate h1{margin:0}#gate p{color:var(--mu);margin:8px 0 20px}\n</style></head><body>\n<form id=\"af\"><input id=\"u\" placeholder=\"Site adresi veya arama\" enterkeyhint=\"go\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"off\" spellcheck=\"false\"><button class=\"pr\" id=\"ab\">A\xE7</button><button type=\"button\" id=\"x\" hidden>Kapat</button></form>\n<div id=\"ti\">Ba\u011Flan\u0131yor</div>\n<div id=\"t\"><div id=\"pad\"><div>Kayd\u0131r: imle\xE7<br>Dokun: t\u0131kla<br>\u0130ki parmak: sayfay\u0131 kayd\u0131r</div></div><div id=\"bar\"><b>\u25B2</b><span>Kayd\u0131r</span><b>\u25BC</b></div></div>\n<div id=\"pop\" hidden><span></span><button class=\"pr\">A\xE7</button><button>Kapat</button></div>\n<div class=\"r hk\"><button data-a=\"-10\">\u221210 sn</button><button data-a=\"toggle\">Oynat / Durdur</button><button data-a=\"10\">+10 sn</button></div>\n<div class=\"r hk\"><button data-c=\"back\">Geri</button><button data-c=\"home\">Ana sayfa</button><button data-c=\"reload\">Yenile</button></div>\n<div class=\"r hk\"><button id=\"gm\">Oyunlar</button><button id=\"up\">G\xFCncelle</button></div>\n<form id=\"kf\"><input id=\"kt\" placeholder=\"Klavye: TV'ye yaz\" enterkeyhint=\"enter\" autocapitalize=\"off\" autocorrect=\"off\" autocomplete=\"off\" spellcheck=\"false\"><button type=\"button\" id=\"bs\" aria-label=\"Sil\">\u232B</button><button id=\"en\">Enter</button></form>\n<div id=\"ls\" hidden></div>\n<div id=\"gate\"><h1>Kodu girin</h1><p>Kod TV ekran\u0131nda yaz\u0131yor.</p><form id=\"gf\"><input id=\"g\" autocapitalize=\"off\" autocomplete=\"off\" autocorrect=\"off\"><button class=\"pr\">Ba\u011Flan</button></form></div>\n<div id=\"toast\" role=\"status\"></div>\n<script>\nconst $ = i => document.getElementById(i), all = q => document.querySelectorAll(q);\nconst get = k => { try { return localStorage[k] || ''; } catch (e) { return ''; } }, put = (k, v) => { try { localStorage[k] = v; } catch (e) {} };\nlet code = location.hash.slice(1) || get('code'), s = null, w = null, tt, denied = false;\nput('code', code); const keep = () => { try { history.replaceState(null, '', code ? '/#' + code : '/'); } catch (e) {} }; keep();\nconst send = o => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };\nfunction el(t, c, x) { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }\nfunction toast(t) { $('toast').textContent = t; $('toast').style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => $('toast').style.display = 'none', 3000); }\nfunction gate(on) { $('gate').style.display = on ? 'block' : 'none'; }\nfunction open() {\n  if (w && w.readyState < 2) return;\n  const c = w = new WebSocket('ws://' + location.host + '/ws'); let first = true;\n  c.onopen = () => c.send(JSON.stringify(code ? { code } : { hello: 1 }));\n  if (!code) gate(true);\n  c.onmessage = e => {\n    const m = JSON.parse(e.data);\n    if (m.denied) { denied = true; code = ''; put('code', ''); toast('Kod yanl\u0131\u015F veya de\u011Fi\u015Fmi\u015F'); w = null; c.onclose = null; return open(); }\n    if (m.toast) toast(m.toast);\n    if (m.popup) popup(m.popup);\n    if (m.state) {\n      const p = s || {}; s = m.state;\n      if (p.ver && p.ver !== s.ver) return location.reload();\n      gate(false); if (first) { keep(); first = false; }\n      if (p.url !== s.url) { last = $('kt').value = ''; $('pop').hidden = true; }\n      if (s.typing && !p.typing) last = $('kt').value = '';\n      draw();\n    }\n  };\n  c.onclose = () => { if (w !== c) return; $('ti').textContent = 'TV ba\u011Flant\u0131s\u0131 yok, yeniden deneniyor'; if (!denied) setTimeout(open, 1500); };\n}\ndocument.addEventListener('visibilitychange', () => { if (!document.hidden && !denied) open(); });\nconst host = u => { try { return new URL(u).hostname.replace(/^www\\./, ''); } catch (e) { return ''; } };\nfunction draw() {\n  $('ti').textContent = !s.on ? 'TV\\'de TV Taray\u0131c\u0131\\'y\u0131 a\xE7\u0131n' : s.home ? 'Ana sayfa' : (s.loading ? 'Y\xFCkleniyor: ' : '') + (s.title || host(s.url));\n  $('kt').className = s.typing ? 'on' : ''; $('kt').placeholder = s.typing ? 'TV\\'deki kutuya yaz\u0131n' : 'Klavye: TV\\'ye yaz';\n}\n// Site yeni pencere a\xE7mak isterse TV'de tek pencere oldu\u011Fu i\xE7in size sorulur\nfunction popup(u) { const b = $('pop'); b.hidden = false; b.children[0].textContent = 'Yeni pencere: ' + host(u); b.children[1].onclick = () => { b.hidden = true; send({ c: 'go', u }); }; b.children[2].onclick = () => b.hidden = true; }\n\n// ---------- Adres ve ge\xE7mi\u015F ----------\nfunction menu(on) { $('ls').hidden = $('x').hidden = !on; $('ab').hidden = false; if (!on) return $('u').blur(); list(); }\nfunction list() {\n  const b = $('ls'), row = o => { const r = el('button', 'i', o.t); r.append(el('small', '', host(o.u))); r.onclick = () => go(o.u); return r; };\n  b.replaceChildren();\n  if (!s) return;\n  const r = el('div', 'r'), add = (t, f) => { const x = el('button', '', t); x.onclick = f; r.append(x); };\n  if (!s.home) add(s.fav ? 'Favoriden \xE7\u0131kar' : 'Favoriye ekle', () => { send({ c: 'fav' }); menu(false); });\n  add('Ge\xE7mi\u015Fi sil', () => { send({ c: 'clear' }); menu(false); });\n  if (s.favs.length) b.append(el('h2', '', 'Favoriler'), ...s.favs.map(row));\n  if (s.recent.length) b.append(el('h2', '', 'Son a\xE7\u0131lanlar'), ...s.recent.map(row));\n  b.append(r, el('p', '', 'S\xFCr\xFCm ' + s.ver));\n}\nfunction go(u) { send({ c: 'go', u }); $('u').value = ''; menu(false); }\n$('u').onfocus = () => menu(true); $('x').onclick = () => { $('u').value = ''; menu(false); };\n$('af').onsubmit = e => { e.preventDefault(); const u = $('u').value.trim(); if (u) go(u); };\nall('[data-c]').forEach(b => b.onclick = () => send({ c: b.dataset.c }));\n$('gm').onclick = () => s && s.on ? send({ c: 'game' }) : toast('\xD6nce TV\\'de TV Taray\u0131c\u0131\\'y\u0131 a\xE7\u0131n');\n$('up').onclick = () => { toast('Yeni s\xFCr\xFCm aran\u0131yor'); send({ c: 'update' }); };\nall('[data-a]').forEach(b => b.onclick = () => send({ c: 'media', a: b.dataset.a }));\n\n// ---------- Klavye: yazd\u0131k\xE7a TV'ye gider, d\xFCzeltmeler de aynen uygulan\u0131r ----------\nlet last = '', comp = false;\nfunction sync() {\n  const a = Array.from(last), b = Array.from($('kt').value); let i = 0;\n  while (i < a.length && i < b.length && a[i] === b[i]) i++;\n  if (a.length > i) send({ c: 'key', k: 'Backspace', n: a.length - i });\n  if (b.length > i) send({ c: 'text', s: b.slice(i).join('') });\n  last = $('kt').value;\n}\n$('kt').addEventListener('compositionstart', () => comp = true); $('kt').addEventListener('compositionend', () => { comp = false; sync(); });\n$('kt').addEventListener('input', () => { if (!comp) sync(); });\n$('kt').addEventListener('keydown', e => { if (e.key === 'Backspace' && !$('kt').value) send({ c: 'key', k: 'Backspace' }); });\n$('kf').onsubmit = e => { e.preventDefault(); sync(); send({ c: 'key', k: 'Enter' }); last = $('kt').value = ''; };\n$('bs').onclick = () => { if (last) { $('kt').value = Array.from($('kt').value).slice(0, -1).join(''); sync(); } else send({ c: 'key', k: 'Backspace' }); };\n// Telefon klavyesi a\xE7\u0131l\u0131nca dokunmatik alan g\xF6r\xFCn\xFCr kals\u0131n\nconst vv = window.visualViewport, fit = () => { if (!vv) return; const kb = innerHeight - vv.height > 120; document.body.classList.toggle('kb', kb); document.body.style.height = kb ? vv.height + 'px' : ''; document.body.style.top = kb ? vv.offsetTop + 'px' : ''; };\nif (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }\n$('gf').onsubmit = e => { e.preventDefault(); code = $('g').value.trim().toLowerCase(); put('code', code); denied = false; const o = w; w = null; if (o) o.close(); open(); };\n\n// ---------- Dokunmatik alan ve kayd\u0131rma: hareketler birle\u015Fir, saniyede en \xE7ok 30 kez gider ----------\nlet mx = 0, my = 0, sy = 0, mt = null, fling = 0;\nconst out = () => { mt = null; const x = Math.round(mx), y = Math.round(my), z = Math.round(sy); if (x || y) send({ c: 'move', x, y }); if (z) send({ c: 'scroll', y: z }); mx -= x; my -= y; sy -= z; };\nconst later = () => { if (!mt) mt = setTimeout(out, 33); };\nconst mid = t => [...t].reduce((a, x) => [a[0] + x.clientX / t.length, a[1] + x.clientY / t.length], [0, 0]);\n// Parmak h\u0131zl\u0131 \xE7ekilince sayfa biraz daha kayar, dokununca durur\nfunction glide(v) { cancelAnimationFrame(fling); let p = performance.now(); (function f(t) { const d = Math.min(50, Math.max(0, (t || p) - p)); p = t || p; sy += v * d; v *= Math.pow(.996, d); if (d) later(); if (Math.abs(v) > .1) fling = requestAnimationFrame(f); })(); }\nfunction touch(e, strip) {\n  let px, py, moved = 0, many = false, t0 = 0, v = 0, pt = 0;\n  e.addEventListener('touchstart', ev => { ev.preventDefault(); cancelAnimationFrame(fling); const t = ev.targetTouches; if (document.activeElement === $('u')) $('u').blur(); [px, py] = mid(t); if (t.length === 1) { moved = 0; many = false; t0 = Date.now(); } else many = true; v = 0; pt = ev.timeStamp; }, { passive: false });\n  e.addEventListener('touchmove', ev => {\n    ev.preventDefault(); const [x, y] = mid(ev.targetTouches), dx = x - px, dy = y - py, dt = Math.max(1, ev.timeStamp - pt); px = x; py = y; pt = ev.timeStamp; moved += Math.abs(dx) + Math.abs(dy);\n    if (strip || many) { sy -= dy * 4; v = v * .6 - dy * 4 / dt * .4; }\n    else { const k = 1.6 + Math.min(3.4, Math.hypot(dx, dy) / dt * 2.2); mx += dx * k; my += dy * k; }\n    later();\n  }, { passive: false });\n  e.addEventListener('touchend', ev => {\n    ev.preventDefault(); if (ev.targetTouches.length) { [px, py] = mid(ev.targetTouches); return; }\n    if (strip || many) { if (Math.abs(v) > .4 && ev.timeStamp - pt < 80) glide(v); } else if (moved < 10 && Date.now() - t0 < 600) { clearTimeout(mt); out(); send({ c: 'tap' }); }\n  }, { passive: false });\n}\ntouch($('pad'), false); touch($('bar'), true); open();\n</script></body></html>\n";
   }
 });
 
@@ -2184,102 +2184,32 @@ var require_kartlar = __commonJS({
 // src/tabu.js
 var require_tabu = __commonJS({
   "src/tabu.js"(exports2, module2) {
-    var crypto2 = require("crypto");
     var CARDS = require_kartlar().split("\n").filter(Boolean).map(function(l) {
       var i = l.indexOf(":");
       return { w: l.slice(0, i), no: l.slice(i + 1).split(",") };
     });
-    var TIMES = [45, 60, 90];
-    var ROUNDS = [3, 5, 8];
-    var PASS = 3;
-    function shuffle(a) {
-      for (var i = a.length - 1; i > 0; i--) {
-        var j = crypto2.randomBytes(4).readUInt32BE(0) % (i + 1), t = a[i];
-        a[i] = a[j];
-        a[j] = t;
-      }
-      return a;
-    }
-    module2.exports = function(qr2) {
-      var players = [], tvs = [], phase = "lobi", deck = [], card = null, cardNo = 0, score = [0, 0], turns = [0, 0], team = 0, who = null, last = [null, null], pass = 0, log = [], secs = 60, rounds = 5, timer = null, endAt = 0, rest = 0, pushT2 = null, api = {};
-      function on(p) {
-        return p.socks.length > 0;
-      }
-      function host() {
-        return players.filter(on)[0] || null;
-      }
+    var deck = [];
+    module2.exports = function(hub) {
+      var G = { phase: "lobi", clock: new hub.Clock() }, card = null, cardNo = 0, score, turns, team = 0, who = null, last, pass = 0, log;
+      var secs = { k: "secs", t: "Tur s\xFCresi", u: " sn", l: [45, 60, 90], v: 60 }, rounds = { k: "rounds", t: "Tak\u0131m ba\u015F\u0131na tur", u: "", l: [3, 5, 8], v: 5 };
+      G.opts = [secs, rounds];
       function members(t) {
-        return players.filter(function(p) {
-          return p.team === t && on(p);
+        return hub.online().filter(function(p) {
+          return p.team === t;
         });
       }
-      function enough() {
-        return members(0).length > 1 && members(1).length > 1;
-      }
-      function smaller() {
-        return members(0).length <= members(1).length ? 0 : 1;
-      }
-      function view2() {
-        var h = host();
-        return {
-          phase,
-          score,
-          turns,
-          rounds,
-          secs,
-          team,
-          who: who && who.name,
-          pass,
-          log,
-          ok: enough(),
-          left: phase === "tur" ? Math.max(0, endAt - Date.now()) : phase === "ara" ? rest : secs * 1e3,
-          players: players.filter(on).map(function(p) {
-            return { n: p.name, t: p.team, host: p === h };
-          })
-        };
-      }
-      function push2() {
-        if (pushT2) return;
-        pushT2 = setTimeout(function() {
-          pushT2 = null;
-          var v = view2(), h = host();
-          tvs.forEach(function(c) {
-            c.send(JSON.stringify({ g: v }));
-          });
-          players.filter(on).forEach(function(p) {
-            var role = !who || phase === "lobi" || phase === "bitti" ? "" : p === who ? "anlatan" : p.team === team ? "tahmin" : "rakip";
-            var s = JSON.stringify({ g: v, me: { name: p.name, team: p.team, host: p === h, role, no: cardNo, card: phase === "tur" && role !== "tahmin" && role ? card : null } });
-            p.socks.forEach(function(c) {
-              c.send(s);
-            });
-          });
-        }, 30);
-      }
-      function halt() {
-        clearTimeout(timer);
-        timer = null;
-      }
-      function run2(ms) {
-        halt();
-        phase = "tur";
-        endAt = Date.now() + ms;
-        timer = setTimeout(function() {
-          endTurn();
-          push2();
-        }, ms);
-      }
       function deal() {
-        if (!deck.length) deck = shuffle(CARDS.slice());
+        if (!deck.length) deck = hub.shuffle(CARDS.slice());
         card = deck.pop();
         cardNo++;
       }
       function next() {
-        var all = players.filter(function(p2) {
+        var all = hub.players.filter(function(p2) {
           return p2.team === team;
         }), i = all.indexOf(last[team]), k, p;
         for (k = 1; k <= all.length; k++) {
           p = all[(i + k) % all.length];
-          if (on(p)) {
+          if (hub.on(p)) {
             last[team] = p;
             return p;
           }
@@ -2287,54 +2217,30 @@ var require_tabu = __commonJS({
         return null;
       }
       function ready() {
-        halt();
-        phase = "sira";
+        G.clock.stop();
+        G.phase = "sira";
         card = null;
         who = next();
       }
       function endTurn() {
-        halt();
         if (card) log.push({ w: card.w, r: "sure" });
         card = null;
         turns[team]++;
-        if (turns[0] === turns[1] && turns[0] >= rounds && score[0] !== score[1]) {
-          phase = "bitti";
+        if (turns[0] === turns[1] && turns[0] >= rounds.v && score[0] !== score[1]) {
+          G.phase = "bitti";
           who = null;
-          return;
+        } else {
+          team = 1 - team;
+          ready();
         }
-        team = 1 - team;
-        ready();
-      }
-      function start2() {
-        if (!enough()) return;
-        score = [0, 0];
-        turns = [0, 0];
-        log = [];
-        last = [null, null];
-        team = crypto2.randomBytes(1)[0] & 1;
-        ready();
+        hub.push();
       }
       function begin() {
         log = [];
-        pass = PASS;
+        pass = 3;
         deal();
-        run2(secs * 1e3);
-      }
-      function pause() {
-        if (phase === "tur") {
-          rest = Math.max(1e3, endAt - Date.now());
-          halt();
-          phase = "ara";
-        }
-      }
-      function fresh() {
-        halt();
-        phase = "lobi";
-        who = null;
-        card = null;
-        log = [];
-        score = [0, 0];
-        turns = [0, 0];
+        G.phase = "tur";
+        G.clock.run(secs.v * 1e3, endTurn);
       }
       function judge(r) {
         if (r === "pas") {
@@ -2344,96 +2250,858 @@ var require_tabu = __commonJS({
         log.push({ w: card.w, r });
         deal();
       }
+      function role(p) {
+        return !who || G.phase === "lobi" || G.phase === "bitti" ? "" : p === who ? "anlatan" : p.team === team ? "tahmin" : "rakip";
+      }
+      G.reset = function() {
+        who = null;
+        card = null;
+        log = [];
+        score = [0, 0];
+        turns = [0, 0];
+        last = [null, null];
+      };
+      G.enter = function(p) {
+        p.team = -1;
+        p.team = members(0).length <= members(1).length ? 0 : 1;
+      };
+      G.need = function() {
+        return members(0).length > 1 && members(1).length > 1 ? "" : "Her tak\u0131mda en az 2 ki\u015Fi olmal\u0131";
+      };
+      G.start = function() {
+        G.reset();
+        team = hub.rnd(2);
+        ready();
+      };
+      G.ok = function() {
+        if (G.phase !== "sira") return false;
+        if (who && hub.on(who)) begin();
+        else ready();
+        return true;
+      };
+      G.skip = function() {
+        if (G.phase === "sira") ready();
+      };
+      G.tag = function(p) {
+        return { t: p.team, play: G.phase !== "lobi" && G.phase !== "bitti" && hub.on(p) };
+      };
+      G.view = function() {
+        return { score, turns, rounds: rounds.v, team, who: who && who.name, pass, log, left: G.clock.left(), skip: G.phase === "sira" ? "Bu oyuncuyu atla" : "" };
+      };
+      G.mine = function(p) {
+        var r = role(p);
+        return { team: p.team, role: r, card: G.phase === "tur" && r && r !== "tahmin" ? card : null, cn: cardNo };
+      };
+      G.msg = function(p, m) {
+        var live = G.phase === "tur" && m.no === cardNo;
+        if (m.c === "team" && G.phase !== "tur" && p !== who) p.team = m.t === 1 ? 1 : 0;
+        else if (m.c === "go" && G.phase === "sira" && p === who) begin();
+        else if ((m.c === "dogru" || m.c === "pas") && live && p === who) judge(m.c);
+        else if (m.c === "tabu" && live && p.team !== team) judge("tabu");
+        else return false;
+        return true;
+      };
+      G.reset();
+      return G;
+    };
+  }
+});
+
+// src/sorular.txt
+var require_sorular = __commonJS({
+  "src/sorular.txt"(exports2, module2) {
+    module2.exports = "T\xFCrkiye'nin ba\u015Fkenti neresidir?|Ankara|\u0130stanbul|\u0130zmir|Bursa\nT\xFCrkiye'nin y\xFCz \xF6l\xE7\xFCm\xFC en b\xFCy\xFCk ili hangisidir?|Konya|Ankara|Sivas|Erzurum\nT\xFCrkiye'nin en y\xFCksek da\u011F\u0131 hangisidir?|A\u011Fr\u0131 Da\u011F\u0131|Erciyes|Uluda\u011F|Ka\xE7kar Da\u011F\u0131\nT\xFCrkiye'nin en b\xFCy\xFCk g\xF6l\xFC hangisidir?|Van G\xF6l\xFC|Tuz G\xF6l\xFC|Bey\u015Fehir G\xF6l\xFC|\u0130znik G\xF6l\xFC\nCumhuriyet hangi y\u0131l ilan edildi?|1923|1920|1919|1938\nTBMM hangi y\u0131l a\xE7\u0131ld\u0131?|1920|1923|1919|1922\n\u0130stanbul hangi y\u0131l fethedildi?|1453|1071|1299|1517\nMalazgirt Sava\u015F\u0131 hangi y\u0131l yap\u0131ld\u0131?|1071|1176|1243|1453\n\u0130stiklal Mar\u015F\u0131'n\u0131n s\xF6zlerini kim yazd\u0131?|Mehmet Akif Ersoy|Nam\u0131k Kemal|Ziya G\xF6kalp|Yahya Kemal Beyatl\u0131\n\u0130stiklal Mar\u015F\u0131 ka\xE7 k\u0131tad\u0131r?|10|2|8|12\nAtat\xFCrk nerede do\u011Fdu?|Selanik|\u0130stanbul|Ankara|Manast\u0131r\nAtat\xFCrk Samsun'a hangi tarihte \xE7\u0131kt\u0131?|19 May\u0131s 1919|23 Nisan 1920|30 A\u011Fustos 1922|29 Ekim 1923\nMimar Sinan'\u0131n \"ustal\u0131k eserim\" dedi\u011Fi cami hangisidir?|Selimiye Camii|S\xFCleymaniye Camii|\u015Eehzade Camii|Sultanahmet Camii\nSelimiye Camii hangi ildedir?|Edirne|\u0130stanbul|Bursa|Konya\nOsmanl\u0131 Devleti'nin kurucusu kimdir?|Osman Bey|Orhan Bey|Ertu\u011Frul Gazi|I. Murad\nPeri bacalar\u0131yla \xFCnl\xFC G\xF6reme hangi ildedir?|Nev\u015Fehir|Kayseri|Aksaray|Ni\u011Fde\nNemrut Da\u011F\u0131'ndaki dev heykeller hangi ildedir?|Ad\u0131yaman|Malatya|\u015Eanl\u0131urfa|Diyarbak\u0131r\nG\xF6beklitepe hangi ildedir?|\u015Eanl\u0131urfa|Gaziantep|Mardin|Ad\u0131yaman\nS\xFCmela Manast\u0131r\u0131 hangi ildedir?|Trabzon|Rize|Artvin|Giresun\nEfes Antik Kenti hangi ildedir?|\u0130zmir|Ayd\u0131n|Mu\u011Fla|Denizli\nPamukkale hangi ildedir?|Denizli|Ayd\u0131n|Mu\u011Fla|U\u015Fak\n\u0130stanbul'un plaka kodu ka\xE7t\u0131r?|34|06|35|16\n\u0130zmir'in plaka kodu ka\xE7t\u0131r?|35|34|07|16\nHangi ilin kay\u0131s\u0131s\u0131 \xFCnl\xFCd\xFCr?|Malatya|Rize|Edirne|Sinop\nRize en \xE7ok hangi \xFCr\xFCnle tan\u0131n\u0131r?|\xC7ay|F\u0131nd\u0131k|Pamuk|Kay\u0131s\u0131\nT\xFCrkiye ka\xE7 co\u011Frafi b\xF6lgeye ayr\u0131l\u0131r?|7|5|8|9\nHangi ilimiz Akdeniz k\u0131y\u0131s\u0131ndad\u0131r?|Mersin|Samsun|Bal\u0131kesir|Tekirda\u011F\nK\u0131z\u0131l\u0131rmak hangi denize d\xF6k\xFCl\xFCr?|Karadeniz|Akdeniz|Ege Denizi|Marmara Denizi\n\xC7anakkale Bo\u011Faz\u0131 hangi iki denizi ba\u011Flar?|Ege ve Marmara|Karadeniz ve Marmara|Ege ve Akdeniz|Karadeniz ve Ege\nMevlana'n\u0131n t\xFCrbesi hangi ildedir?|Konya|Kayseri|Sivas|Bursa\nFransa'n\u0131n ba\u015Fkenti neresidir?|Paris|Lyon|Marsilya|Nice\nJaponya'n\u0131n ba\u015Fkenti neresidir?|Tokyo|Kyoto|Osaka|Seul\nAvustralya'n\u0131n ba\u015Fkenti neresidir?|Canberra|Sidney|Melbourne|Perth\nKanada'n\u0131n ba\u015Fkenti neresidir?|Ottawa|Toronto|Vancouver|Montreal\nBrezilya'n\u0131n ba\u015Fkenti neresidir?|Bras\xEDlia|Rio de Janeiro|S\xE3o Paulo|Salvador\n\u0130svi\xE7re'nin ba\u015Fkenti olarak kabul edilen \u015Fehir hangisidir?|Bern|Z\xFCrih|Cenevre|Basel\nM\u0131s\u0131r'\u0131n ba\u015Fkenti neresidir?|Kahire|\u0130skenderiye|Luksor|Tunus\nAzerbaycan'\u0131n ba\u015Fkenti neresidir?|Bak\xFC|Gence|Tiflis|Erivan\nY\xFCz \xF6l\xE7\xFCm\xFC en b\xFCy\xFCk \xFClke hangisidir?|Rusya|Kanada|\xC7in|ABD\nD\xFCnyan\u0131n en k\xFC\xE7\xFCk \xFClkesi hangisidir?|Vatikan|Monako|San Marino|Malta\nD\xFCnyan\u0131n en b\xFCy\xFCk okyanusu hangisidir?|B\xFCy\xFCk Okyanus|Atlas Okyanusu|Hint Okyanusu|Arktik Okyanusu\nD\xFCnyan\u0131n en y\xFCksek da\u011F\u0131 hangisidir?|Everest|K2|Kilimanjaro|Mont Blanc\nB\xFCy\xFCk Sahra \xC7\xF6l\xFC hangi k\u0131tadad\u0131r?|Afrika|Asya|Avustralya|G\xFCney Amerika\n\xC7izmeye benzeyen \xFClke hangisidir?|\u0130talya|Yunanistan|\u0130spanya|Portekiz\nEyfel Kulesi hangi \u015Fehirdedir?|Paris|Londra|Br\xFCksel|Roma\nKolezyum hangi \u015Fehirdedir?|Roma|Atina|Milano|Venedik\nTac Mahal hangi \xFClkededir?|Hindistan|Pakistan|\u0130ran|Banglade\u015F\nMachu Picchu hangi \xFClkededir?|Peru|Meksika|\u015Eili|Bolivya\nPetra Antik Kenti hangi \xFClkededir?|\xDCrd\xFCn|M\u0131s\u0131r|Suriye|L\xFCbnan\n\xD6zg\xFCrl\xFCk Heykeli'ni ABD'ye hangi \xFClke hediye etti?|Fransa|\u0130ngiltere|\u0130spanya|\u0130talya\nPiza Kulesi hangi \xF6zelli\u011Fiyle \xFCnl\xFCd\xFCr?|E\u011Fik olmas\u0131|\xC7ok renkli olmas\u0131|Camdan yap\u0131lmas\u0131|Suyun i\xE7inde olmas\u0131\nJaponya'n\u0131n para birimi nedir?|Yen|Won|Yuan|Baht\n\u0130ngiltere'nin para birimi nedir?|Sterlin|Euro|Dolar|Frank\nLaleleri ve yel de\u011Firmenleriyle \xFCnl\xFC \xFClke hangisidir?|Hollanda|Danimarka|Bel\xE7ika|\u0130sve\xE7\nBayra\u011F\u0131nda ak\xE7aa\u011Fa\xE7 yapra\u011F\u0131 olan \xFClke hangisidir?|Kanada|L\xFCbnan|Yeni Zelanda|\u0130rlanda\nG\xFCne\u015F sisteminde ka\xE7 gezegen vard\u0131r?|8|7|9|10\nG\xFCne\u015F'e en yak\u0131n gezegen hangisidir?|Merk\xFCr|Ven\xFCs|D\xFCnya|Mars\nG\xFCne\u015F sisteminin en b\xFCy\xFCk gezegeni hangisidir?|J\xFCpiter|Sat\xFCrn|Nept\xFCn|Uran\xFCs\n\"K\u0131z\u0131l Gezegen\" hangisidir?|Mars|Ven\xFCs|J\xFCpiter|Merk\xFCr\nAy'a ilk ayak basan insan kimdir?|Neil Armstrong|Yuri Gagarin|Buzz Aldrin|Michael Collins\nUzaya \xE7\u0131kan ilk insan kimdir?|Yuri Gagarin|Neil Armstrong|John Glenn|Alan Shepard\nAy'a ilk kez hangi y\u0131l ayak bas\u0131ld\u0131?|1969|1959|1972|1981\nSuyun kimyasal form\xFCl\xFC nedir?|H\u2082O|CO\u2082|O\u2082|NaCl\nSofra tuzunun kimyasal form\xFCl\xFC nedir?|NaCl|H\u2082O|KCl|CaCO\u2083\nAlt\u0131n\u0131n kimyasal simgesi nedir?|Au|Ag|Al|Fe\nDemirin kimyasal simgesi nedir?|Fe|De|Ag|F\nHavada en \xE7ok bulunan gaz hangisidir?|Azot|Oksijen|Karbondioksit|Hidrojen\nSu deniz seviyesinde ka\xE7 derecede kaynar?|100 \xB0C|90 \xB0C|80 \xB0C|120 \xB0C\nYeti\u015Fkin bir insanda normalde ka\xE7 kemik vard\u0131r?|206|186|256|306\nYeti\u015Fkin bir insanda yirmilik di\u015Flerle birlikte ka\xE7 di\u015F olur?|32|28|30|36\n\u0130nsan v\xFCcudunun en b\xFCy\xFCk organ\u0131 hangisidir?|Deri|Karaci\u011Fer|Akci\u011Fer|Beyin\nKan\u0131 v\xFCcuda pompalayan organ hangisidir?|Kalp|B\xF6brek|Karaci\u011Fer|Mide\n\u0130ns\xFClin hangi organda \xFCretilir?|Pankreas|Karaci\u011Fer|B\xF6brek|Dalak\nG\xFCne\u015F \u0131\u015F\u0131\u011F\u0131 ciltte hangi vitaminin \xFCretilmesini sa\u011Flar?|D vitamini|C vitamini|K vitamini|B12 vitamini\nPenisilini kim ke\u015Ffetti?|Alexander Fleming|Louis Pasteur|Marie Curie|Robert Koch\n\u0130zafiyet teorisi kime aittir?|Albert Einstein|Isaac Newton|Nikola Tesla|Galileo Galilei\nYer \xE7ekimiyle ilgili elma hik\xE2yesi kimle an\u0131l\u0131r?|Isaac Newton|Albert Einstein|Thomas Edison|Ar\u015Fimet\n\"Evreka!\" s\xF6z\xFCyle tan\u0131nan bilim insan\u0131 kimdir?|Ar\u015Fimet|Pisagor|\xD6klid|Aristo\nKimya alan\u0131nda Nobel \xD6d\xFCl\xFC alan T\xFCrk bilim insan\u0131 kimdir?|Aziz Sancar|Cahit Arf|Gazi Ya\u015Fargil|Oktay Sinano\u011Flu\nNobel Edebiyat \xD6d\xFCl\xFC alan T\xFCrk yazar kimdir?|Orhan Pamuk|Ya\u015Far Kemal|N\xE2z\u0131m Hikmet|Elif \u015Eafak\n10 liral\u0131k banknotun arkas\u0131nda hangi matematik\xE7i vard\u0131r?|Cahit Arf|Aziz Sancar|Ali Ku\u015F\xE7u|Harezmi\nKarada ya\u015Fayan en h\u0131zl\u0131 hayvan hangisidir?|\xC7ita|Aslan|At|Ceylan\nD\xFCnyan\u0131n en b\xFCy\xFCk hayvan\u0131 hangisidir?|Mavi balina|Fil|K\xF6pek bal\u0131\u011F\u0131|Z\xFCrafa\nD\xFCnyan\u0131n en uzun boylu hayvan\u0131 hangisidir?|Z\xFCrafa|Fil|Deve|At\nAhtapotun ka\xE7 kolu vard\u0131r?|8|6|10|12\nAhtapotun ka\xE7 kalbi vard\u0131r?|3|1|2|4\n\xD6r\xFCmce\u011Fin ka\xE7 baca\u011F\u0131 vard\u0131r?|8|6|10|12\nB\xF6ceklerin ka\xE7 baca\u011F\u0131 vard\u0131r?|6|8|4|10\nKanat \xE7\u0131rparak u\xE7abilen tek memeli hangisidir?|Yarasa|Sincap|Kirpi|Yunus\nHangi ku\u015F u\xE7amaz?|Deve ku\u015Fu|Leylek|Kartal|Mart\u0131\nPandalar en \xE7ok ne yer?|Bambu|Bal\u0131k|Muz|Kar\u0131nca\nAr\u0131lar bal yapmak i\xE7in \xE7i\xE7eklerden ne toplar?|Nektar|Re\xE7ine|Su|Toprak\nYavrusunu kesesinde ta\u015F\u0131yan hayvan hangisidir?|Kanguru|Sincap|Tav\u015Fan|Zebra\nPenguenler do\u011Fal olarak nerede ya\u015Famaz?|Kuzey Kutbu|Antarktika|G\xFCney Afrika|\u015Eili\nKelebek olmadan \xF6nceki evreye ne denir?|T\u0131rt\u0131l|Kurba\u011Fa yavrusu|Solucan|Civciv\nBir futbol tak\u0131m\u0131 sahaya ka\xE7 oyuncuyla \xE7\u0131kar?|11|10|9|12\nBir basketbol tak\u0131m\u0131 sahada ka\xE7 oyuncuyla oynar?|5|6|7|4\nBir voleybol tak\u0131m\u0131 sahada ka\xE7 oyuncuyla oynar?|6|5|7|8\nOlimpiyat bayra\u011F\u0131nda ka\xE7 halka vard\u0131r?|5|4|6|7\nNormal bir futbol ma\xE7\u0131 uzatmalar hari\xE7 ka\xE7 dakikad\u0131r?|90|80|100|120\nT\xFCrkiye 2002 D\xFCnya Kupas\u0131'nda ka\xE7\u0131nc\u0131 oldu?|\xDC\xE7\xFCnc\xFC|\u0130kinci|D\xF6rd\xFCnc\xFC|Be\u015Finci\nUEFA Kupas\u0131'n\u0131 2000 y\u0131l\u0131nda hangi T\xFCrk tak\u0131m\u0131 kazand\u0131?|Galatasaray|Fenerbah\xE7e|Be\u015Fikta\u015F|Trabzonspor\n\"Cep Herk\xFCl\xFC\" lakapl\u0131 haltercimiz kimdir?|Naim S\xFCleymano\u011Flu|Halil Mutlu|Hamza Yerlikaya|Taner Sa\u011F\u0131r\n2018 D\xFCnya Kupas\u0131'n\u0131 hangi \xFClke kazand\u0131?|Fransa|H\u0131rvatistan|Almanya|Brezilya\n2022 D\xFCnya Kupas\u0131'n\u0131 hangi \xFClke kazand\u0131?|Arjantin|Fransa|Fas|H\u0131rvatistan\nMaraton yakla\u015F\u0131k ka\xE7 kilometredir?|42|21|50|30\nSatran\xE7ta bir oyuncunun ka\xE7 piyonu vard\u0131r?|8|6|10|16\nSatran\xE7 tahtas\u0131nda ka\xE7 kare vard\u0131r?|64|32|48|100\nTavlada toplam ka\xE7 pul vard\u0131r?|30|24|15|32\nBir iskambil destesinde jokerler hari\xE7 ka\xE7 kart vard\u0131r?|52|48|54|50\nMona Lisa'y\u0131 kim yapt\u0131?|Leonardo da Vinci|Michelangelo|Pablo Picasso|Vincent van Gogh\n\"Y\u0131ld\u0131zl\u0131 Gece\" tablosunu kim yapt\u0131?|Vincent van Gogh|Claude Monet|Salvador Dal\xED|Pablo Picasso\n\"Kaplumba\u011Fa Terbiyecisi\" tablosu kime aittir?|Osman Hamdi Bey|\u0130brahim \xC7all\u0131|Abidin Dino|Hoca Ali R\u0131za\n\"Romeo ve Juliet\"i kim yazd\u0131?|William Shakespeare|Victor Hugo|Charles Dickens|Moli\xE8re\n\"Sefiller\" roman\u0131n\u0131 kim yazd\u0131?|Victor Hugo|\xC9mile Zola|Balzac|Alexandre Dumas\n\"Su\xE7 ve Ceza\" roman\u0131n\u0131 kim yazd\u0131?|Dostoyevski|Tolstoy|\xC7ehov|Gogol\n\"\u0130nce Memed\" roman\u0131n\u0131 kim yazd\u0131?|Ya\u015Far Kemal|Orhan Kemal|Kemal Tahir|Sabahattin Ali\n\"K\xFCrk Mantolu Madonna\"y\u0131 kim yazd\u0131?|Sabahattin Ali|Re\u015Fat Nuri G\xFCntekin|Peyami Safa|O\u011Fuz Atay\n\"\xC7al\u0131ku\u015Fu\" roman\u0131n\u0131 kim yazd\u0131?|Re\u015Fat Nuri G\xFCntekin|Halide Edib Ad\u0131var|Yakup Kadri Karaosmano\u011Flu|\xD6mer Seyfettin\n\"Tutunamayanlar\" roman\u0131n\u0131 kim yazd\u0131?|O\u011Fuz Atay|Yusuf At\u0131lgan|Ahmet Hamdi Tanp\u0131nar|Orhan Pamuk\n\"K\xFC\xE7\xFCk Prens\"in yazar\u0131 kimdir?|Antoine de Saint-Exup\xE9ry|Jules Verne|Lewis Carroll|Andersen\nHarry Potter serisini kim yazd\u0131?|J. K. Rowling|J. R. R. Tolkien|Agatha Christie|Stephen King\n\"Y\xFCz\xFCklerin Efendisi\"ni kim yazd\u0131?|J. R. R. Tolkien|J. K. Rowling|George R. R. Martin|C. S. Lewis\nSherlock Holmes'un yard\u0131mc\u0131s\u0131 kimdir?|Dr. Watson|Hercule Poirot|Moriarty|Robin\nK\xFClkedisi baloda neyini d\xFC\u015F\xFCr\xFCr?|Ayakkab\u0131s\u0131n\u0131|Tac\u0131n\u0131|Kolyesini|Eldivenini\nPamuk Prenses'in ka\xE7 c\xFCcesi vard\u0131r?|7|6|8|5\nKelo\u011Flan'\u0131n en belirgin \xF6zelli\u011Fi nedir?|Sa\xE7s\u0131z olmas\u0131|\xC7ok zengin olmas\u0131|U\xE7abilmesi|G\xF6r\xFCnmez olmas\u0131\n\"Hababam S\u0131n\u0131f\u0131\"nda Mahmut Hoca'n\u0131n lakab\u0131 nedir?|Kel Mahmut|Uzun Mahmut|Deli Mahmut|Sar\u0131 Mahmut\n\"Hababam S\u0131n\u0131f\u0131\"nda \u0130nek \u015Eaban'\u0131 kim canland\u0131rd\u0131?|Kemal Sunal|Tar\u0131k Akan|Halit Ak\xE7atepe|\u015Eener \u015Een\n\"G.O.R.A.\" filminde Arif'i kim canland\u0131r\u0131r?|Cem Y\u0131lmaz|\u015Eahan G\xF6kbakar|Ata Demirer|Y\u0131lmaz Erdo\u011Fan\nRecep \u0130vedik'i kim canland\u0131r\u0131r?|\u015Eahan G\xF6kbakar|Cem Y\u0131lmaz|Ata Demirer|Tolga \xC7evik\nTitanic filminde Jack'i kim oynar?|Leonardo DiCaprio|Brad Pitt|Tom Cruise|Johnny Depp\n\"Da\u011Flar Da\u011Flar\" \u015Fark\u0131s\u0131 kimindir?|Bar\u0131\u015F Man\xE7o|Cem Karaca|Erkin Koray|Fikret K\u0131z\u0131lok\nT\xFCrkiye Eurovision'u hangi \u015Fark\u0131c\u0131yla kazand\u0131?|Sertab Erener|Kenan Do\u011Fulu|\u015Eebnem Paker|Hadise\nT\xFCrkiye Eurovision'u hangi y\u0131l kazand\u0131?|2003|1997|2004|2010\n\"\u015E\u0131mar\u0131k\" \u015Fark\u0131s\u0131yla d\xFCnyada tan\u0131nan \u015Fark\u0131c\u0131m\u0131z kimdir?|Tarkan|Mustafa Sandal|Serdar Orta\xE7|Kenan Do\u011Fulu\n\"Thriller\" alb\xFCm\xFC kime aittir?|Michael Jackson|Elvis Presley|Madonna|Prince\nThe Beatles hangi \u015Fehirde kuruldu?|Liverpool|Londra|Manchester|Dublin\nStandart bir piyanoda ka\xE7 tu\u015F vard\u0131r?|88|76|66|96\nKemanda ka\xE7 tel vard\u0131r?|4|6|5|3\nBir y\u0131lda ka\xE7 hafta vard\u0131r?|52|48|50|56\nArt\u0131k y\u0131lda \u015Eubat ka\xE7 g\xFCn \xE7eker?|29|28|30|31\nBir d\xFCzine ka\xE7 tanedir?|12|10|24|6\nBir as\u0131r ka\xE7 y\u0131ld\u0131r?|100|10|50|1000\nBir saatte ka\xE7 saniye vard\u0131r?|3600|360|6000|1440\n\xDC\xE7genin i\xE7 a\xE7\u0131lar\u0131n\u0131n toplam\u0131 ka\xE7 derecedir?|180|360|90|270\nAlt\u0131genin ka\xE7 kenar\u0131 vard\u0131r?|6|5|8|7\n7 \xD7 8 ka\xE7 eder?|56|54|48|64\n144'\xFCn karek\xF6k\xFC ka\xE7t\u0131r?|12|14|11|13\nEn k\xFC\xE7\xFCk asal say\u0131 ka\xE7t\u0131r?|2|1|3|0\nRomen rakam\u0131yla L ka\xE7t\u0131r?|50|100|500|10\nRomen rakam\u0131yla C ka\xE7t\u0131r?|100|50|500|1000\nG\xF6kku\u015Fa\u011F\u0131nda ka\xE7 renk say\u0131l\u0131r?|7|6|5|8\nSar\u0131 ile mavi kar\u0131\u015F\u0131nca hangi renk olur?|Ye\u015Fil|Turuncu|Mor|Kahverengi\nK\u0131rm\u0131z\u0131 ile sar\u0131 kar\u0131\u015F\u0131nca hangi renk olur?|Turuncu|Mor|Ye\u015Fil|Pembe\nT\xFCrk alfabesinde ka\xE7 harf vard\u0131r?|29|28|26|31\nT\xFCrk alfabesinde ka\xE7 sesli harf vard\u0131r?|8|5|6|9\nHangi harf T\xFCrk alfabesinde yoktur?|W|J|\u011E|\xD6\nPizza hangi \xFClkenin mutfa\u011F\u0131yla \xF6zde\u015Fle\u015Fmi\u015Ftir?|\u0130talya|Fransa|ABD|\u0130spanya\nSu\u015Fi hangi \xFClkenin yeme\u011Fidir?|Japonya|\xC7in|Tayland|Kore\nHamsi en \xE7ok hangi denizimizle an\u0131l\u0131r?|Karadeniz|Akdeniz|Ege|Marmara\n\u0130skender kebap hangi ille an\u0131l\u0131r?|Bursa|Adana|Gaziantep|Erzurum\nCa\u011F kebab\u0131 hangi ille an\u0131l\u0131r?|Erzurum|Adana|Bursa|Urfa\nHumusun ana malzemesi nedir?|Nohut|Mercimek|Fasulye|Bezelye\n\xC7ikolatan\u0131n ana malzemesi nedir?|Kakao|Ke\xE7iboynuzu|Kahve|F\u0131nd\u0131k\nGuacamole neyle yap\u0131l\u0131r?|Avokado|Bezelye|Ispanak|Kabak\nTelefonu icat eden ki\u015Fi olarak kim bilinir?|Alexander Graham Bell|Thomas Edison|Guglielmo Marconi|Samuel Morse\nApple'\u0131n kurucular\u0131ndan biri kimdir?|Steve Jobs|Bill Gates|Elon Musk|Jeff Bezos\nMicrosoft'un kurucular\u0131ndan biri kimdir?|Bill Gates|Steve Jobs|Mark Zuckerberg|Larry Page\nKlavyede ilk harf s\u0131ras\u0131 QWERTY olan d\xFCzene ne denir?|Q klavye|F klavye|D klavye|A klavye\nMatbaay\u0131 Avrupa'da geli\u015Ftiren ki\u015Fi kimdir?|Gutenberg|Galileo|Kopernik|Kolomb\nAmerika k\u0131tas\u0131na 1492'de ula\u015Fan denizci kimdir?|Kristof Kolomb|Macellan|Vasco da Gama|James Cook\n\u0130kinci D\xFCnya Sava\u015F\u0131 hangi y\u0131l sona erdi?|1945|1939|1918|1950\nBirinci D\xFCnya Sava\u015F\u0131 hangi y\u0131l ba\u015Flad\u0131?|1914|1918|1939|1905\nBerlin Duvar\u0131 hangi y\u0131l y\u0131k\u0131ld\u0131?|1989|1991|1979|1961\nTruva Sava\u015F\u0131'nda askerler neyin i\xE7ine sakland\u0131?|Tahta at\u0131n|Geminin|F\u0131\xE7\u0131n\u0131n|Heykelin\nM\u0131s\u0131r'daki \xFCnl\xFC firavun mezarlar\u0131na ne denir?|Piramit|Zigurat|Katedral|Obelisk\nYunan mitolojisinde ba\u015F tanr\u0131 kimdir?|Zeus|Poseidon|Hades|Apollon\n";
+  }
+});
+
+// src/bilgi.js
+var require_bilgi = __commonJS({
+  "src/bilgi.js"(exports2, module2) {
+    var QS = require_sorular().split("\n").filter(Boolean).map(function(l) {
+      return l.split("|");
+    });
+    var deck = [];
+    var TIME = 2e4;
+    module2.exports = function(hub) {
+      var G = { phase: "lobi", clock: new hub.Clock() }, count = { k: "count", t: "Soru say\u0131s\u0131", u: "", l: [10, 15, 20], v: 10 }, idx, q, ans, pts;
+      G.opts = [count];
+      function shown() {
+        return G.phase === "cevap" || G.phase === "ara" && G.prev === "cevap";
+      }
+      function next() {
+        idx++;
+        if (idx >= count.v) {
+          G.phase = "bitti";
+          q = null;
+          return hub.push();
+        }
+        if (!deck.length) deck = hub.shuffle(QS.slice());
+        var r = deck.pop(), a = hub.shuffle(r.slice(1));
+        q = { s: r[0], a, ok: a.indexOf(r[1]) };
+        ans = {};
+        G.phase = "soru";
+        G.clock.run(TIME, reveal);
+        hub.push();
+      }
+      function reveal() {
+        G.phase = "cevap";
+        Object.keys(ans).forEach(function(id) {
+          if (ans[id].i === q.ok) pts[id] = (pts[id] || 0) + ans[id].w;
+        });
+        G.clock.run(7e3, next);
+        hub.push();
+      }
+      G.reset = function() {
+        idx = -1;
+        q = null;
+        ans = {};
+        pts = {};
+      };
+      G.enter = function() {
+      };
+      G.need = function() {
+        return hub.online().length ? "" : "En az 1 ki\u015Fi gerekir";
+      };
+      G.start = function() {
+        G.reset();
+        next();
+      };
+      G.skip = function() {
+        if (G.phase === "soru") reveal();
+        else if (G.phase === "cevap") next();
+      };
+      G.tag = function(p) {
+        return { s: pts[p.id] || 0, play: !!pts[p.id], done: G.phase === "soru" && !!ans[p.id] };
+      };
+      G.view = function() {
+        var n = [0, 0, 0, 0];
+        if (shown()) Object.keys(ans).forEach(function(k) {
+          n[ans[k].i]++;
+        });
+        return { idx, count: count.v, left: G.clock.left(), q: q && q.s, a: q && q.a, right: shown() ? q.ok : -1, votes: shown() ? n : null, skip: G.phase === "soru" ? "Cevab\u0131 g\xF6ster" : G.phase === "cevap" ? "Sonraki soru" : "" };
+      };
+      G.mine = function(p) {
+        var a = ans[p.id];
+        return { pick: a ? a.i : -1, gain: shown() && a && a.i === q.ok ? a.w : 0, s: pts[p.id] || 0 };
+      };
+      G.msg = function(p, m) {
+        if (m.c !== "cevap" || G.phase !== "soru" || m.q !== idx || ans[p.id] || [0, 1, 2, 3].indexOf(m.n) < 0) return false;
+        ans[p.id] = { i: m.n, w: 500 + Math.round(500 * G.clock.left() / TIME) };
+        if (hub.online().every(function(x) {
+          return ans[x.id];
+        })) reveal();
+        return true;
+      };
+      G.reset();
+      return G;
+    };
+  }
+});
+
+// src/cizim.txt
+var require_cizim = __commonJS({
+  "src/cizim.txt"(exports2, module2) {
+    module2.exports = "kedi\nk\xF6pek\nbal\u0131k\nfil\nz\xFCrafa\nkaplumba\u011Fa\ny\u0131lan\nkelebek\nar\u0131\n\xF6r\xFCmcek\ntav\u015Fan\npenguen\nat\ninek\nkoyun\nhoroz\n\xF6rdek\ntimsah\naslan\nmaymun\nahtapot\nk\xF6pek bal\u0131\u011F\u0131\nsalyangoz\nkurba\u011Fa\nyarasa\nbayku\u015F\ndeve\nkirpi\ndinozor\nejderha\nev\nokul\nhastane\ncami\nk\xF6pr\xFC\nkale\n\xE7ad\u0131r\nfener\nyel de\u011Firmeni\npiramit\napartman\nmerdiven\nkap\u0131\npencere\nbaca\nasans\xF6r\naraba\nu\xE7ak\ngemi\nbisiklet\ntren\nhelikopter\nroket\nkamyon\notob\xFCs\ntrakt\xF6r\nbalon\npara\u015F\xFCt\ndenizalt\u0131\nmotosiklet\nkaykay\nelma\nmuz\nkarpuz\n\xE7ilek\n\xFCz\xFCm\nlimon\nhavu\xE7\nm\u0131s\u0131r\nmantar\nso\u011Fan\nbiber\nananas\nkiraz\npatl\u0131can\npizza\nhamburger\ndondurma\npasta\nsimit\n\xE7ay\nyumurta\npeynir\nbaklava\nd\xF6ner\nlahmacun\nmakarna\nsandvi\xE7\nkurabiye\n\u015Feker\ng\xFCne\u015F\nay\ny\u0131ld\u0131z\nbulut\nya\u011Fmur\ng\xF6kku\u015Fa\u011F\u0131\n\u015Fim\u015Fek\nda\u011F\nada\nvolkan\n\u015Felale\na\u011Fa\xE7\n\xE7i\xE7ek\nkakt\xFCs\nyaprak\ndeniz\nkar\ng\xF6zl\xFCk\n\u015Fapka\n\u015Femsiye\nayakkab\u0131\n\xE7orap\neldiven\nkravat\npantolon\ng\xF6mlek\natk\u0131\nta\xE7\ny\xFCz\xFCk\nkolye\n\xE7anta\nkemer\nmasa\nsandalye\nyatak\nlamba\nsaat\ntelefon\ntelevizyon\nbilgisayar\nbuzdolab\u0131\n\xFCt\xFC\ns\xFCp\xFCrge\nmakas\nanahtar\nkilit\n\xE7eki\xE7\ntornavida\nmum\nkitap\nkalem\nsilgi\nka\u015F\u0131k\n\xE7atal\nb\u0131\xE7ak\nbardak\ntencere\n\xE7aydanl\u0131k\nayna\ntarak\nyast\u0131k\nbattaniye\ndavul\ngitar\npiyano\nkeman\nzil\nmikrofon\nkamera\nkumanda\nrobot\ntop\nu\xE7urtma\nsatran\xE7\nzar\nolta\nhalat\ntrambolin\nsal\u0131ncak\nkayd\u0131rak\ndoktor\na\u015F\xE7\u0131\nitfaiyeci\nkorsan\npalya\xE7o\nkral\nprenses\nastronot\nsihirbaz\nhayalet\nvampir\nmumya\ncad\u0131\n\u015F\xF6valye\ndeniz k\u0131z\u0131\nuzayl\u0131\nkalp\ng\xF6z\nburun\nkulak\nel\nayak\ndi\u015F\nb\u0131y\u0131k\nsakal\niskelet\nbeyin\nkardan adam\nhediye\nbayrak\nharita\nhazine\npusula\nd\xFCrb\xFCn\nbomba\nm\u0131knat\u0131s\npil\nampul\nf\u0131\xE7\u0131\nkova\nk\xFCrek\n\xE7apa\nbavul\nmektup\nzarf\nd\xFC\u011F\xFCn\nbebek\nemzik\ndo\u011Fum g\xFCn\xFC\n\xE7\xF6p kutusu\ntrafik \u0131\u015F\u0131\u011F\u0131\ndi\u015F f\u0131r\xE7as\u0131\n";
+  }
+});
+
+// src/ciz.js
+var require_ciz = __commonJS({
+  "src/ciz.js"(exports2, module2) {
+    var WORDS = require_cizim().split("\n").filter(Boolean);
+    var deck = [];
+    var MAP = { "\u0131": "i", "\xE7": "c", "\u015F": "s", "\u011F": "g", "\xFC": "u", "\xF6": "o", "\xE2": "a", "\xEE": "i", "\xFB": "u" };
+    function norm(s) {
+      return s.replace(/İ/g, "i").replace(/I/g, "\u0131").toLowerCase().replace(/[ıçşğüöâîû]/g, function(c) {
+        return MAP[c];
+      }).replace(/[^a-z0-9]/g, "");
+    }
+    function near(a, b) {
+      if (Math.abs(a.length - b.length) > 1) return false;
+      var i = 0, j = a.length, k = b.length;
+      while (i < j && i < k && a[i] === b[i]) i++;
+      while (j > i && k > i && a[j - 1] === b[k - 1]) {
+        j--;
+        k--;
+      }
+      return j - i < 2 && k - i < 2;
+    }
+    module2.exports = function(hub) {
+      var G = { phase: "lobi", clock: new hub.Clock() }, turnsO = { k: "turns", t: "Ki\u015Fi ba\u015F\u0131 \xE7izim", u: "", l: [1, 2, 3], v: 1 }, secs = { k: "secs", t: "\xC7izim s\xFCresi", u: " sn", l: [60, 80, 100], v: 80 };
+      var queue, who, word, choice, known, hint, step, pts, log, close, ink, size;
+      G.opts = [turnsO, secs];
+      function unit() {
+        return secs.v * 250;
+      }
+      function left() {
+        return G.clock.left() + (G.phase === "ciz" || G.phase === "ara" && G.prev === "ciz" ? (step === 0 ? 2 : step === 1 ? 1 : 0) * unit() : 0);
+      }
+      function wipe() {
+        ink = [];
+        size = 0;
+        hub.raw(G.tv());
+      }
+      function next() {
+        do {
+          who = queue.shift();
+        } while (who && !hub.on(who));
+        known = {};
+        hint = [];
+        log = [];
+        close = {};
+        word = "";
+        wipe();
+        if (!who) {
+          G.phase = "bitti";
+          return hub.push();
+        }
+        choice = [];
+        while (choice.length < 3) {
+          if (!deck.length) deck = hub.shuffle(WORDS.slice());
+          var w = deck.pop();
+          if (choice.indexOf(w) < 0) choice.push(w);
+        }
+        G.phase = "sec";
+        G.clock.run(15e3, function() {
+          begin(0);
+        });
+        hub.push();
+      }
+      function begin(i) {
+        word = choice[i];
+        G.phase = "ciz";
+        step = 0;
+        G.clock.run(unit() * 2, tip);
+        hub.push();
+      }
+      function tip() {
+        step++;
+        if (step > 2) return end();
+        var free = word.split("").map(function(c, i) {
+          return i;
+        }).filter(function(i) {
+          return word[i] !== " " && hint.indexOf(i) < 0;
+        });
+        if (free.length > 2) hint.push(free[hub.rnd(free.length)]);
+        G.clock.run(unit(), tip);
+        hub.push();
+      }
+      function end() {
+        G.phase = "son";
+        G.clock.run(6e3, next);
+        hub.push();
+      }
+      function mask() {
+        return word.split("").map(function(c, i) {
+          return c === " " ? " " : hint.indexOf(i) >= 0 ? c : "_";
+        }).join("");
+      }
+      function show() {
+        return G.phase === "son" || G.phase === "ara" && G.prev === "son";
+      }
+      G.reset = function() {
+        queue = [];
+        who = null;
+        word = "";
+        choice = [];
+        known = {};
+        hint = [];
+        step = 0;
+        pts = {};
+        log = [];
+        close = {};
+        ink = [];
+        size = 0;
+      };
+      G.enter = function(p) {
+        if (G.phase !== "lobi" && G.phase !== "bitti") queue.push(p);
+      };
+      G.need = function() {
+        return hub.online().length > 1 ? "" : "En az 2 ki\u015Fi gerekir, 3 ve \xFCst\xFC daha iyi";
+      };
+      G.start = function() {
+        G.reset();
+        var o = hub.shuffle(hub.online()), i;
+        for (i = 0; i < turnsO.v; i++) queue = queue.concat(o);
+        next();
+      };
+      G.skip = function() {
+        if (G.phase === "sec") next();
+        else if (G.phase === "ciz") end();
+        else if (G.phase === "son") next();
+      };
+      G.tv = function() {
+        return { ink };
+      };
+      G.back = function(p) {
+        if (p === who) hub.raw({ ink }, p);
+      };
+      G.tag = function(p) {
+        return { s: pts[p.id] || 0, play: !!pts[p.id], done: !!known[p.id] };
+      };
+      G.view = function() {
+        return { who: who && who.name, left: left(), word: show() ? word : word && mask(), log: log.slice(-9), remain: queue.filter(hub.on).length, skip: G.phase === "sec" ? "Bu \xE7izeni atla" : G.phase === "ciz" ? "Bu turu bitir" : "" };
+      };
+      G.mine = function(p) {
+        return { draw: p === who, word: p === who ? word : "", choice: p === who && G.phase === "sec" ? choice : null, knew: !!known[p.id], close: close[p.id] || "", s: pts[p.id] || 0 };
+      };
+      G.msg = function(p, m) {
+        var t, a, b, ok;
+        if (m.c === "sec" && G.phase === "sec" && p === who && [0, 1, 2].indexOf(m.n) >= 0) {
+          begin(m.n);
+          return true;
+        }
+        if (G.phase !== "ciz") return false;
+        if (p === who) {
+          if (m.c === "ink" && Array.isArray(m.s) && m.s.length > 3 && m.s.length < 400 && size < 3e4 && m.s.every(function(x) {
+            return typeof x === "number" && x >= 0 && x <= 1e3;
+          })) {
+            a = m.s.map(Math.round);
+            size += a.length;
+            if (m.k && ink.length) ink[ink.length - 1] = ink[ink.length - 1].concat(a.slice(2));
+            else ink.push(a);
+            hub.raw({ line: a, k: !!m.k });
+          } else if (m.c === "undo") {
+            a = ink.pop();
+            if (a) size -= a.length;
+            hub.raw(G.tv());
+            hub.raw(G.tv(), p);
+          } else if (m.c === "wipe") {
+            wipe();
+            hub.raw(G.tv(), p);
+          }
+          return false;
+        }
+        if (m.c !== "tahmin" || known[p.id]) return false;
+        t = String(m.t || "").replace(/\s+/g, " ").trim().slice(0, 30);
+        a = norm(t);
+        b = norm(word);
+        if (!a) return false;
+        close[p.id] = "";
+        if (a === b) {
+          ok = known[p.id] = 50 + Math.round(50 * left() / (secs.v * 1e3));
+          pts[p.id] = (pts[p.id] || 0) + ok;
+          pts[who.id] = (pts[who.id] || 0) + 25;
+          log.push({ n: p.name, ok });
+          if (hub.online().every(function(x) {
+            return x === who || known[x.id];
+          })) end();
+        } else if (b.length > 2 && (near(a, b) || a.indexOf(b) >= 0)) close[p.id] = t;
+        else log.push({ n: p.name, t });
+        return true;
+      };
+      G.reset();
+      return G;
+    };
+  }
+});
+
+// src/yerler.txt
+var require_yerler = __commonJS({
+  "src/yerler.txt"(exports2, module2) {
+    module2.exports = "Hastane\nOkul\nPlaj\nU\xE7ak\nD\xFC\u011F\xFCn salonu\nHamam\nKahvehane\nBerber\nStadyum\nSinema\nRestoran\nCami\nOtel\nPazar yeri\nK\xFCt\xFCphane\nGemi\nTren\nPolis karakolu\nHayvanat bah\xE7esi\nLunapark\nSpor salonu\nBanka\nDenizalt\u0131\nUzay istasyonu\nAsker\xEE k\u0131\u015Fla\nSirk\nM\xFCze\nKamp alan\u0131\nBenzin istasyonu\nS\xFCpermarket\n";
+  }
+});
+
+// src/casus.js
+var require_casus = __commonJS({
+  "src/casus.js"(exports2, module2) {
+    var PLACES = require_yerler().split("\n").filter(Boolean);
+    var deck = [];
+    module2.exports = function(hub) {
+      var G = { phase: "lobi", clock: new hub.Clock() }, mins = { k: "mins", t: "S\xFCre", u: " dk", l: [4, 6, 8], v: 6 }, team, spy, place, first, votes, pts = {}, res;
+      G.opts = [mins];
+      function here() {
+        return team.filter(hub.on);
+      }
+      function vote() {
+        G.phase = "oy";
+        votes = {};
+        G.clock.run(6e4, count);
+        hub.push();
+      }
+      function finish(win, why) {
+        G.clock.stop();
+        G.phase = "bitti";
+        if (win) pts[spy.id] = (pts[spy.id] || 0) + 2;
+        else team.forEach(function(p) {
+          if (p !== spy) pts[p.id] = (pts[p.id] || 0) + 1;
+        });
+        res = { spy: spy.name, place, win, why };
+        hub.push();
+      }
+      function count() {
+        var n = {}, top = 0, best;
+        Object.keys(votes).forEach(function(k) {
+          n[votes[k]] = (n[votes[k]] || 0) + 1;
+          top = Math.max(top, n[votes[k]]);
+        });
+        best = Object.keys(n).filter(function(k) {
+          return n[k] === top;
+        });
+        if (best.length === 1 && Number(best[0]) === spy.no) finish(false, "Casus oylamada yakaland\u0131");
+        else finish(true, best.length === 1 ? "Yanl\u0131\u015F ki\u015Fi se\xE7ildi" : "Oylar tek ki\u015Fide toplanmad\u0131");
+      }
+      G.reset = function() {
+        team = [];
+        spy = null;
+        place = "";
+        votes = {};
+        res = null;
+        first = null;
+      };
+      G.enter = function() {
+      };
+      G.need = function() {
+        return hub.online().length > 2 ? "" : "En az 3 ki\u015Fi gerekir, 4 ve \xFCst\xFC daha iyi";
+      };
+      G.start = function() {
+        G.reset();
+        team = hub.online();
+        spy = team[hub.rnd(team.length)];
+        first = team[hub.rnd(team.length)];
+        if (!deck.length) deck = hub.shuffle(PLACES.slice());
+        place = deck.pop();
+        G.phase = "oyun";
+        G.clock.run(mins.v * 6e4, vote);
+      };
+      G.skip = function() {
+        if (G.phase === "oyun") vote();
+        else if (G.phase === "oy") count();
+      };
+      G.tag = function(p) {
+        var inn = team.indexOf(p) >= 0;
+        return { s: pts[p.id] || 0, in: inn, play: inn && G.phase !== "bitti", done: G.phase === "oy" && !!votes[p.id] };
+      };
+      G.view = function() {
+        return { left: G.clock.left(), places: PLACES, first: first && first.name, res, skip: G.phase === "oyun" ? "Oylamaya ge\xE7" : G.phase === "oy" ? "Oylamay\u0131 bitir" : "" };
+      };
+      G.mine = function(p) {
+        var inn = team.indexOf(p) >= 0 && G.phase !== "bitti";
+        return { in: inn, spy: inn && p === spy, place: inn && p !== spy ? place : "", vote: votes[p.id] || 0 };
+      };
+      G.msg = function(p, m) {
+        if (m.c === "yer" && p === spy && (G.phase === "oyun" || G.phase === "oy") && PLACES[m.n]) {
+          finish(PLACES[m.n] === place, PLACES[m.n] === place ? "Casus yeri bildi" : "Casus yeri yanl\u0131\u015F bildi: " + PLACES[m.n]);
+          return true;
+        }
+        if (m.c === "oy" && G.phase === "oy" && team.indexOf(p) >= 0 && m.n !== p.no && team.some(function(x) {
+          return x.no === m.n;
+        })) {
+          votes[p.id] = m.n;
+          if (here().every(function(x) {
+            return votes[x.id];
+          })) count();
+          return true;
+        }
+        return false;
+      };
+      G.reset();
+      return G;
+    };
+  }
+});
+
+// src/tombala.js
+var require_tombala = __commonJS({
+  "src/tombala.js"(exports2, module2) {
+    function range(a, b) {
+      var o = [];
+      for (; a <= b; a++) o.push(a);
+      return o;
+    }
+    module2.exports = function(hub) {
+      var shuffle = hub.shuffle;
+      function makeCard() {
+        for (; ; ) {
+          var rows = [0, 1, 2].map(function() {
+            return shuffle(range(0, 8)).slice(0, 5);
+          }), cols = range(0, 8).map(function(c) {
+            return [0, 1, 2].filter(function(r) {
+              return rows[r].indexOf(c) >= 0;
+            });
+          });
+          if (cols.some(function(c) {
+            return !c.length;
+          })) continue;
+          var card = [[], [], []];
+          cols.forEach(function(rs, c) {
+            var nums = shuffle(range(c ? c * 10 : 1, c === 8 ? 90 : c * 10 + 9)).slice(0, rs.length).sort(function(a, b) {
+              return a - b;
+            });
+            [0, 1, 2].forEach(function(r) {
+              card[r][c] = 0;
+            });
+            rs.forEach(function(r, i) {
+              card[r][c] = nums[i];
+            });
+          });
+          return card;
+        }
+      }
+      var G = { phase: "lobi", clock: new hub.Clock() }, speed = { k: "speed", t: "Ka\xE7 saniyede bir say\u0131 \xE7ekilsin?", u: " sn", l: [4, 6, 8, 11], v: 6 }, bag, drawn, won;
+      G.opts = [speed];
+      function deal(p) {
+        var t = p.tom;
+        t.cards = range(1, t.count).map(makeCard);
+        t.marks = {};
+      }
+      function rowsDone(t) {
+        return Math.max.apply(null, t.cards.map(function(c) {
+          return c.filter(function(r) {
+            return r.every(function(n) {
+              return !n || t.marks[n];
+            });
+          }).length;
+        }));
+      }
+      function left(t) {
+        return Math.min.apply(null, t.cards.map(function(c) {
+          return c.reduce(function(s, r) {
+            return s + r.filter(function(n) {
+              return n && drawn.indexOf(n) < 0;
+            }).length;
+          }, 0);
+        }));
+      }
+      function draw() {
+        if (won[2] || !bag.length) {
+          G.phase = "bitti";
+          return hub.push();
+        }
+        var n = bag.pop();
+        drawn.push(n);
+        G.clock.run(speed.v * 1e3, draw);
+        hub.players.forEach(function(p) {
+          if (p.tom.play && p.tom.auto) mark(p, n);
+        });
+        hub.push();
+      }
+      function mark(p, n) {
+        var t = p.tom, done, i;
+        if (G.phase !== "oyun" || !t.play || drawn.indexOf(n) < 0 || t.marks[n]) return;
+        if (!t.cards.some(function(c) {
+          return c.some(function(r) {
+            return r.indexOf(n) >= 0;
+          });
+        })) return;
+        t.marks[n] = 1;
+        done = rowsDone(t);
+        for (i = 0; i < done; i++) {
+          if (won[i] && won[i].at !== drawn.length) continue;
+          if (!won[i]) won[i] = { at: drawn.length, ids: [], names: [] };
+          if (won[i].ids.indexOf(p.id) < 0) {
+            won[i].ids.push(p.id);
+            won[i].names.push(p.name);
+            G.clock.run(8e3, draw);
+          }
+        }
+      }
+      G.reset = function() {
+        drawn = [];
+        won = [null, null, null];
+        bag = [];
+        hub.players.forEach(function(p) {
+          if (p.tom) {
+            p.tom.play = false;
+            deal(p);
+          }
+        });
+      };
+      G.enter = function(p) {
+        if (!p.tom) p.tom = { count: 1, auto: false };
+        p.tom.play = false;
+        deal(p);
+      };
+      G.need = function() {
+        return hub.online().length ? "" : "En az 1 ki\u015Fi gerekir";
+      };
+      G.start = function() {
+        drawn = [];
+        won = [null, null, null];
+        bag = shuffle(range(1, 90));
+        hub.players.forEach(function(p) {
+          p.tom.play = true;
+          p.tom.marks = {};
+        });
+        G.phase = "oyun";
+        G.clock.run(4e3, draw);
+      };
+      G.tag = function(p) {
+        return { play: p.tom.play, kal: p.tom.play && G.phase !== "lobi" ? left(p.tom) : 15 };
+      };
+      G.view = function() {
+        return { drawn, left: G.clock.left(), won: won.map(function(w) {
+          return w && w.names;
+        }), fresh: won.map(function(w) {
+          return !!w && w.at === drawn.length;
+        }) };
+      };
+      G.mine = function(p) {
+        var t = p.tom;
+        return { cards: t.cards, marks: Object.keys(t.marks).map(Number), auto: t.auto, count: t.count, play: t.play };
+      };
+      G.msg = function(p, m) {
+        var t = p.tom;
+        if (m.c === "mark") mark(p, Number(m.n));
+        else if (m.c === "auto") {
+          t.auto = m.on === true;
+          if (t.auto) drawn.forEach(function(n) {
+            mark(p, n);
+          });
+        } else if (m.c === "cards" && !t.play) {
+          t.count = Math.max(1, Math.min(3, Math.round(Number(m.n)) || 1));
+          deal(p);
+        } else return false;
+        return true;
+      };
+      G.card = makeCard;
+      G.reset();
+      return G;
+    };
+  }
+});
+
+// src/oyun.js
+var require_oyun = __commonJS({
+  "src/oyun.js"(exports2, module2) {
+    var crypto2 = require("crypto");
+    var GAMES = { tabu: require_tabu(), bilgi: require_bilgi(), ciz: require_ciz(), casus: require_casus(), tombala: require_tombala() };
+    function Clock() {
+      var t = null, end = 0, rest = 0, fn = null, me = this;
+      this.run = function(ms, f) {
+        clearTimeout(t);
+        fn = f;
+        end = Date.now() + ms;
+        t = setTimeout(function() {
+          t = null;
+          rest = 0;
+          f();
+        }, ms);
+      };
+      this.left = function() {
+        return t ? Math.max(0, end - Date.now()) : rest;
+      };
+      this.stop = function() {
+        clearTimeout(t);
+        t = null;
+        rest = 0;
+        fn = null;
+      };
+      this.pause = function() {
+        if (!t) return;
+        var l = Math.max(500, me.left());
+        clearTimeout(t);
+        t = null;
+        rest = l;
+      };
+      this.resume = function() {
+        if (!t && rest && fn) me.run(rest, fn);
+      };
+    }
+    module2.exports = function(qr2) {
+      var hub = { players: [] }, tvs = [], cur = "", G = null, pushT2 = null, no = 0, api = {};
+      hub.rnd = function(n) {
+        return crypto2.randomBytes(4).readUInt32BE(0) % n;
+      };
+      hub.shuffle = function(a) {
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = hub.rnd(i + 1), t = a[i];
+          a[i] = a[j];
+          a[j] = t;
+        }
+        return a;
+      };
+      hub.on = function(p) {
+        return p.socks.length > 0;
+      };
+      hub.online = function() {
+        return hub.players.filter(hub.on);
+      };
+      hub.raw = function(o, p) {
+        var s = JSON.stringify(o);
+        (p ? p.socks : tvs).forEach(function(c) {
+          c.send(s);
+        });
+      };
+      hub.Clock = Clock;
+      function host() {
+        return hub.online()[0] || null;
+      }
+      function idle() {
+        return !G || G.phase === "lobi" || G.phase === "bitti";
+      }
+      function purge() {
+        hub.players = hub.online();
+      }
+      function send2() {
+        pushT2 = null;
+        var h = host(), g = { game: cur, phase: "menu" }, v = G ? G.view() : {}, k;
+        for (k in v) g[k] = v[k];
+        if (G) {
+          g.phase = G.phase;
+          g.need = G.need();
+          g.opts = G.phase === "lobi" ? G.opts : null;
+        }
+        g.players = [];
+        hub.players.forEach(function(p) {
+          var t = G && G.tag(p) || {}, o = { n: p.name, no: p.no, on: hub.on(p), host: p === h }, k2;
+          if (!o.on && !t.play) return;
+          for (k2 in t) o[k2] = t[k2];
+          g.players.push(o);
+        });
+        hub.raw({ g });
+        hub.online().forEach(function(p) {
+          var m = G ? G.mine(p) : {};
+          m.name = p.name;
+          m.no = p.no;
+          m.host = p === h;
+          hub.raw({ g, me: m }, p);
+        });
+      }
+      hub.push = function() {
+        if (!pushT2) pushT2 = setTimeout(send2, 30);
+      };
+      function pick(n) {
+        if (n && !Object.prototype.hasOwnProperty.call(GAMES, n)) return;
+        if (G) G.clock.stop();
+        cur = n || "";
+        purge();
+        G = n ? GAMES[n](hub) : null;
+        if (G) hub.players.forEach(G.enter);
+        hub.push();
+      }
+      function reset() {
+        G.clock.stop();
+        purge();
+        G.phase = "lobi";
+        G.reset();
+      }
+      function pause() {
+        if (!idle() && G.phase !== "ara" && G.clock.left()) {
+          G.clock.pause();
+          G.prev = G.phase;
+          G.phase = "ara";
+        }
+      }
       api.toggle = function() {
-        if (phase === "lobi") start2();
-        else if (phase === "sira") {
-          if (who && on(who)) begin();
-          else ready();
-        } else if (phase === "tur") pause();
-        else if (phase === "ara") run2(rest);
-        else fresh();
-        push2();
+        if (!G) return;
+        if (G.phase === "lobi") {
+          if (!G.need()) {
+            purge();
+            G.start();
+          }
+        } else if (G.phase === "bitti") reset();
+        else if (G.phase === "ara") {
+          G.phase = G.prev;
+          G.clock.resume();
+        } else if (!G.ok || !G.ok()) pause();
+        hub.push();
+      };
+      api.playing = function() {
+        return !!G;
       };
       api.tv = function(c) {
         tvs.push(c);
         var q = qr2();
         c.send(JSON.stringify({ qr: q.svg, addr: q.addr }));
-        push2();
+        if (G && G.tv) c.send(JSON.stringify(G.tv()));
+        hub.push();
+        c.onmessage = function(s) {
+          var m;
+          try {
+            m = JSON.parse(s);
+          } catch (e) {
+            return;
+          }
+          if (m && m.c === "pick" && !G) pick(String(m.n));
+        };
         c.onclose = function() {
           tvs = tvs.filter(function(x) {
             return x !== c;
           });
           if (!tvs.length) {
             pause();
-            push2();
+            hub.push();
           }
         };
       };
       api.join = function(c, m) {
         var id = String(m.id || ""), name = String(m.name || "").replace(/\s+/g, " ").trim().slice(0, 14), p;
         if (!/^[a-z0-9]{16,40}$/.test(id) || !name) return c.close();
-        p = players.filter(function(x) {
+        p = hub.players.filter(function(x) {
           return x.id === id;
         })[0];
         if (!p) {
-          if (players.length >= 40) {
+          if (hub.players.length >= 40) {
             c.send('{"full":1}');
             return setTimeout(c.close, 200);
           }
-          p = { id, name, socks: [], team: smaller() };
-          players.push(p);
-        }
+          p = { id, no: ++no, name, socks: [] };
+          hub.players.push(p);
+          p.socks.push(c);
+          if (G) G.enter(p);
+        } else p.socks.push(c);
         p.name = name;
-        p.socks.push(c);
-        push2();
+        if (G && G.back) G.back(p);
+        hub.push();
         c.onmessage = function(s) {
-          var m2, boss = p === host();
+          var m2, boss = p === host(), o;
           try {
             m2 = JSON.parse(s);
           } catch (e) {
             return;
           }
           if (!m2 || typeof m2 !== "object") return;
-          var live = phase === "tur" && m2.no === cardNo;
-          if (m2.c === "team" && phase !== "tur" && phase !== "ara" && p !== who) p.team = m2.t === 1 ? 1 : 0;
-          else if (m2.c === "go" && phase === "sira" && p === who) begin();
-          else if ((m2.c === "dogru" || m2.c === "pas") && live && p === who) judge(m2.c);
-          else if (m2.c === "tabu" && live && p.team !== team) judge("tabu");
-          else if (m2.c === "toggle" && boss) api.toggle();
-          else if (m2.c === "skip" && boss && phase === "sira") ready();
-          else if (m2.c === "new" && boss) fresh();
-          else if (m2.c === "secs" && boss && phase === "lobi" && TIMES.indexOf(m2.n) >= 0) secs = m2.n;
-          else if (m2.c === "rounds" && boss && phase === "lobi" && ROUNDS.indexOf(m2.n) >= 0) rounds = m2.n;
-          else return;
-          push2();
+          if (m2.c === "pick") {
+            if (!boss) return;
+            pick(String(m2.n || ""));
+          } else if (!G) return;
+          else if (m2.c === "toggle") {
+            if (boss) api.toggle();
+            return;
+          } else if (m2.c === "new") {
+            if (!boss) return;
+            reset();
+          } else if (m2.c === "skip") {
+            if (!boss || !G.skip || G.phase === "ara") return;
+            G.skip();
+          } else if (m2.c === "opt") {
+            o = G.opts.filter(function(x) {
+              return x.k === m2.k;
+            })[0];
+            if (!boss || G.phase !== "lobi" || !o || o.l.indexOf(m2.n) < 0) return;
+            o.v = m2.n;
+          } else if (G.phase === "ara" || !G.msg(p, m2)) return;
+          hub.push();
         };
         c.onclose = function() {
           p.socks = p.socks.filter(function(x) {
             return x !== c;
           });
           setTimeout(function() {
-            if (!on(p) && phase === "lobi") {
-              players = players.filter(function(x) {
+            if (!hub.on(p) && idle()) {
+              hub.players = hub.players.filter(function(x) {
                 return x !== p;
               });
-              push2();
+              hub.push();
             }
           }, 6e4);
-          push2();
+          hub.push();
         };
       };
       api.ping = function() {
         tvs.forEach(function(c) {
           c.ping();
         });
-        players.forEach(function(p) {
+        hub.players.forEach(function(p) {
           p.socks.forEach(function(c) {
             c.ping();
           });
         });
       };
       api.stop = function() {
-        halt();
+        if (G) G.clock.stop();
         clearTimeout(pushT2);
       };
       return api;
@@ -2441,17 +3109,17 @@ var require_tabu = __commonJS({
   }
 });
 
-// src/tabu-tv.html
-var require_tabu_tv = __commonJS({
-  "src/tabu-tv.html"(exports2, module2) {
-    module2.exports = "<!DOCTYPE html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\"><title>Tabu</title>\n<style>\n*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;background:#1d1a2b;color:#fff;font-family:sans-serif;display:grid;grid-template-columns:23vw 1fr 23vw}\nh1,h2,p,ul{margin:0;padding:0}ul{list-style:none}\n.t{padding:5vh 2vw;text-align:center;overflow:hidden;opacity:.55}.t.on{opacity:1}#t0{background:#c2352b}#t1{background:#1f63b5}\n.t h2{font-size:4vh}.t b{display:block;font-size:24vh;line-height:1.15;font-weight:800}.t p{font-size:2.600vh;margin-bottom:3vh}.t li{font-size:3.200vh;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t .w{background:#fff;color:#1d1a2b;border-radius:1vh;font-weight:700}\n#m{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4vh 3vw;text-align:center;min-width:0}\n#h{font-size:6.500vh;line-height:1.2}#s{font-size:3.200vh;line-height:1.45;color:#cfcade;margin-top:1.500vh}\n#c{font-size:34vh;line-height:1.1;font-weight:800;letter-spacing:-.03em}#c.z{color:#ffcf3f}\n#q{background:#fff;border-radius:1vw;width:46vh;height:46vh;margin:3vh 0;padding:1vh}#q svg{width:100%;height:100%}#ad{font-size:3.200vh}\n#l{display:flex;flex-wrap:wrap;justify-content:center;margin-top:3vh;max-height:27vh;overflow:hidden}#l li{font-size:3vh;padding:.8vh 1.200vw;margin:.5vh .4vw;border-radius:1vh;background:#38334d}#l .dogru{background:#1f7a4a}#l .tabu{background:#c2352b}#l .pas,#l .sure{color:#cfcade}\n.hide{display:none!important}\n</style></head><body>\n<div class=\"t\" id=\"t0\"><h2>K\u0131rm\u0131z\u0131</h2><b></b><p></p><ul></ul></div>\n<div id=\"m\"><h1 id=\"h\"></h1><div id=\"c\"></div><p id=\"s\"></p><div id=\"q\"></div><p id=\"ad\"></p><ul id=\"l\"></ul></div>\n<div class=\"t\" id=\"t1\"><h2>Mavi</h2><b></b><p></p><ul></ul></div>\n<script>\nvar $ = function (i) { return document.getElementById(i); }, g = null, end = 0, was = '', cnt = 0, tick = 0, audio = null, N = ['K\u0131rm\u0131z\u0131', 'Mavi'];\nfunction el(t, x, c) { var e = document.createElement(t); e.textContent = x; if (c) e.className = c; return e; }\nfunction beep(l, d) { try { audio = audio || new AudioContext(); l.forEach(function (f, i) { var o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + i * .15; o.type = d ? 'square' : 'sine'; o.frequency.value = f; o.connect(v); v.connect(audio.destination); v.gain.setValueAtTime(d ? .12 : .2, t); v.gain.exponentialRampToValueAtTime(.001, t + (d || .25)); o.start(t); o.stop(t + (d || .25) + .02); }); } catch (e) {} }\nfunction clock() { if (!g) return; var s = Math.ceil((g.phase === 'tur' ? Math.max(0, end - Date.now()) : g.left) / 1000); if ($('c').textContent !== String(s)) $('c').textContent = s; $('c').className = g.phase !== 'tur' && g.phase !== 'ara' ? 'hide' : s <= 10 ? 'z' : ''; if (g.phase === 'tur' && s <= 5 && s > 0 && s !== tick) beep([880]); tick = s; }\nfunction draw() {\n  var lob = g.phase === 'lobi', live = g.phase === 'tur' || g.phase === 'ara', fin = g.phase === 'bitti', win = g.score[0] > g.score[1] ? 0 : 1;\n  [0, 1].forEach(function (t) {\n    var b = $('t' + t), u = b.querySelector('ul'); b.className = 't' + (lob || (fin ? win === t : g.team === t) ? ' on' : '');\n    b.querySelector('b').textContent = g.score[t]; b.querySelector('p').textContent = lob ? '' : g.turns[t] + ' / ' + Math.max(g.rounds, g.turns[t]) + ' tur';\n    u.textContent = ''; g.players.filter(function (p) { return p.t === t; }).slice(0, 9).forEach(function (p) { u.appendChild(el('li', p.n, !lob && !fin && g.team === t && p.n === g.who ? 'w' : '')); });\n  });\n  $('h').textContent = lob ? 'Tabu' : g.phase === 'sira' ? (g.who ? 'S\u0131ra: ' + g.who : 'Anlatacak oyuncu bekleniyor') : fin ? N[win] + ' tak\u0131m kazand\u0131!' : g.phase === 'ara' ? 'Duraklat\u0131ld\u0131' : g.who + ' anlat\u0131yor';\n  $('s').textContent = lob ? (g.ok ? 'Herkes geldiyse ilk kat\u0131lan telefonundan ba\u015Flats\u0131n ya da kumandada Tamam\\'a bas\u0131n' : 'Karekodu okutup kat\u0131l\u0131n. Her tak\u0131mda en az 2 ki\u015Fi olmal\u0131') : g.phase === 'sira' ? 'Telefonunda Ba\u015Fla\\'ya dokununca s\xFCre i\u015Fler' : fin ? g.score[0] + ' - ' + g.score[1] + '. Yeni oyun i\xE7in Tamam' : g.phase === 'ara' ? 'S\xFCrd\xFCrmek i\xE7in Tamam' : N[g.team] + ' tak\u0131m tahmin ediyor. Kalan pas: ' + g.pass;\n  $('q').className = $('ad').className = lob ? '' : 'hide';\n  var l = $('l'); l.textContent = ''; g.log.slice(-14).forEach(function (x) { l.appendChild(el('li', x.w + (x.r === 'dogru' ? ' +1' : x.r === 'tabu' ? ' tabu \u22121' : x.r === 'pas' ? ' pas' : ' s\xFCre bitti'), x.r)); });\n  if (g.log.length > cnt && live) { var r = g.log[g.log.length - 1].r; if (r === 'dogru') beep([660, 880]); else if (r === 'tabu') beep([140], .7); else beep([440]); }\n  if (was === 'tur' && (g.phase === 'sira' || fin)) beep(fin ? [523, 659, 784, 1047, 784, 1047] : [392, 330, 262]);\n  cnt = g.log.length; was = g.phase; clock();\n}\nsetInterval(clock, 200);\n(function open() {\n  var w = new WebSocket('ws://' + location.host + '/ws');\n  w.onopen = function () { w.send('{\"oyun\":\"tv\"}'); };\n  w.onmessage = function (e) { var m = JSON.parse(e.data); if (m.qr) { $('q').innerHTML = m.qr; $('ad').textContent = m.addr; } if (m.g) { g = m.g; end = Date.now() + g.left; draw(); } };\n  w.onclose = function () { setTimeout(open, 1500); };\n})();\n</script></body></html>\n";
+// src/oyun-tv.html
+var require_oyun_tv = __commonJS({
+  "src/oyun-tv.html"(exports2, module2) {
+    module2.exports = "<!DOCTYPE html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\"><title>Oyunlar</title>\n<style>\n*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;background:#1d1a2b;color:#fff;font-family:sans-serif}\nh1,h2,p,ul{margin:0;padding:0}ul{list-style:none}button{font:inherit;color:inherit;border:0;text-align:left}\n.hide{display:none!important}section{position:absolute;top:0;right:0;bottom:0;left:0;display:grid}\n.qr{background:#fff;border-radius:1vw;padding:1vh;line-height:0}.qr svg{width:100%;height:100%}\n/* Oyun se\xE7imi */\n#menu{grid-template-columns:30vw 1fr;grid-gap:4vw;padding:6vh 4vw}#menu .qr{width:30vw;height:30vw}#menu .ad{font-size:3vh;margin-top:2vh;text-align:center;font-weight:700}\n#menu h1{font-size:7vh}#menu .mu{font-size:2.800vh;margin:1vh 0 3vh}.mu{color:#cfcade}\n#gs{display:grid;grid-template-columns:1fr 1fr;grid-gap:1.200vw}#gs button{background:#38334d;border-radius:1vw;padding:2vh 1.400vw;min-height:13.500vh}#gs b{display:block;font-size:3.600vh}#gs span{font-size:2.200vh;color:#cfcade;line-height:1.35}\n#mp{font-size:2.800vh;margin-top:3vh;line-height:1.5;max-height:13vh;overflow:hidden}\n/* Tabu */\n#tabu{grid-template-columns:23vw 1fr 23vw}\n.t{padding:5vh 2vw;text-align:center;overflow:hidden;opacity:.55}.t.on{opacity:1}#t0{background:#c2352b}#t1{background:#1f63b5}\n.t h2{font-size:4vh}.t b{display:block;font-size:24vh;line-height:1.15;font-weight:800}.t p{font-size:2.600vh;margin-bottom:3vh}.t li{font-size:3.200vh;line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.t .w{background:#fff;color:#1d1a2b;border-radius:1vh;font-weight:700}\n.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4vh 3vw;text-align:center;min-width:0}\n.mid h1{font-size:6.500vh;line-height:1.2}.mid .s{font-size:3.200vh;line-height:1.45;color:#cfcade;margin-top:1.500vh}.mid .qr{width:46vh;height:46vh;margin:3vh 0}.mid .ad{font-size:3.200vh;font-weight:700}\n#tc{font-size:34vh;line-height:1.1;font-weight:800;letter-spacing:-.03em}.z{color:#ffcf3f}\n#tl{display:flex;flex-wrap:wrap;justify-content:center;margin-top:3vh;max-height:27vh;overflow:hidden}#tl li{font-size:3vh;padding:.8vh 1.200vw;margin:.5vh .4vw;border-radius:1vh;background:#38334d}#tl .dogru{background:#1f7a4a}#tl .tabu{background:#c2352b}#tl .pas,#tl .sure{color:#cfcade}\n/* Di\u011Fer oyunlar: solda oyun, sa\u011Fda oyuncular */\n#oda{grid-template-columns:1fr 23vw}#side{background:#292540;padding:4vh 1.600vw;overflow:hidden;min-width:0}\n#side .k{display:flex;align-items:center;margin-bottom:3vh}#side .qr{width:7.500vw;height:7.500vw;flex:none}#side .ad{font-size:2vh;margin-left:1vw;line-height:1.4;min-width:0;overflow-wrap:break-word}\n#side h2{font-size:2.600vh;margin-bottom:1vh;color:#cfcade}#side li{display:flex;justify-content:space-between;font-size:2.800vh;padding:.7vh .6vw;border-radius:.6vh}#side li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#side li b{margin-left:1vw;flex:none}#side .off{opacity:.45}#side .dn{background:#1f7a4a}\n#lg{margin-top:2.500vh}#lg li{display:block;font-size:2.400vh;padding:.5vh .6vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfcade}#lg .ok{color:#7fe0a8;font-weight:700}\n#main{position:relative;min-width:0;padding:4vh 3vw}#main>div{height:100%}\n#hd{position:absolute;right:3vw;top:4vh;font-size:8vh;line-height:1;font-weight:800}\n#bq{display:flex;flex-direction:column}#bn{font-size:3vh;color:#cfcade}#bs{font-size:6.600vh;line-height:1.2;flex:1;display:flex;align-items:center;padding:2vh 0}\n#ba{display:grid;grid-template-columns:1fr 1fr;grid-gap:1.400vw}#ba div{border-radius:1vw;padding:2vh 1.600vw;min-height:17vh;font-size:4.200vh;font-weight:700;display:flex;align-items:center;line-height:1.15}#ba i{font-style:normal;margin-right:1.200vw;opacity:.8}#ba u{margin-left:auto;text-decoration:none;padding-left:1vw}\n.o0{background:#c2352b}.o1{background:#1f63b5}.o2{background:#1f7a4a}.o3{background:#9a5b00}#ba .no{opacity:.28}\n#cz{display:flex;flex-direction:column;align-items:center}#cw{font-size:7vh;line-height:1.15;font-weight:800;letter-spacing:.18em;min-height:8vh;padding-right:9vw}#ci{font-size:2.800vh;color:#cfcade;margin-bottom:1.500vh}#cv{background:#fff;border-radius:1vw;width:98vh;height:73.500vh}\n#cs h1{font-size:6vh;padding-right:14vw}#cs p{font-size:3.200vh;color:#cfcade;margin:1vh 12vw 3vh 0;line-height:1.4}#pl{display:grid;grid-template-columns:repeat(4,1fr);grid-gap:1vh 1vw}#pl li{background:#38334d;border-radius:.8vh;font-size:2.900vh;padding:1.700vh 1vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#tm{display:grid;grid-template-columns:20vw 1fr;grid-gap:2.400vw}#ball{width:19vw;height:19vw;border-radius:50%;background:#c2352b;display:flex;align-items:center;justify-content:center}#num{width:13.500vw;height:13.500vw;line-height:13.500vw;border-radius:50%;background:#fff;color:#1d1a2b;text-align:center;font-size:8.500vw;font-weight:800;letter-spacing:-.04em}#num.w{font-size:2.600vw;letter-spacing:0}\n#la{font-size:3.600vh;margin-top:3vh;text-align:center;font-weight:700}#od{margin-top:4vh}#od div{font-size:2.700vh;padding:1vh 0;border-bottom:1px solid #4a4466}#od b{display:block;color:#ffcf3f}\n#bo{display:grid;grid-template-columns:repeat(10,1fr);grid-gap:.45vw}#bo i{font-style:normal;background:#38334d;border-radius:.6vw;color:#a9a3c4;font-size:2vw;font-weight:700;display:flex;align-items:center;justify-content:center}#bo .on{background:#fff;color:#1d1a2b}#bo .now{background:#c2352b;color:#fff}\n#win{position:fixed;left:0;right:0;top:32vh;background:#ffcf3f;color:#2b2100;text-align:center;padding:5vh 4vw;z-index:3}#win h1{font-size:11vh;line-height:1}#win p{font-size:6vh;margin-top:2vh;font-weight:700}\n#rs{margin-top:4vh;width:36vw}#rs li{display:flex;justify-content:space-between;font-size:4.400vh;padding:1.200vh 0;border-bottom:1px solid #4a4466}#rs li:first-child{color:#ffcf3f;font-weight:700}\n</style></head><body>\n<section id=\"menu\"><div><div class=\"qr\"></div><p class=\"ad\"></p></div><div><h1>Oyunlar</h1><p class=\"mu\" id=\"ms\"></p><div id=\"gs\"></div><p id=\"mp\"></p></div></section>\n<section id=\"tabu\" class=\"hide\"><div class=\"t\" id=\"t0\"><h2>K\u0131rm\u0131z\u0131</h2><b></b><p></p><ul></ul></div>\n<div class=\"mid\"><h1 id=\"th\"></h1><div id=\"tc\"></div><p class=\"s\" id=\"ts\"></p><div class=\"qr tq\"></div><p class=\"ad tq\"></p><ul id=\"tl\"></ul></div>\n<div class=\"t\" id=\"t1\"><h2>Mavi</h2><b></b><p></p><ul></ul></div></section>\n<section id=\"oda\" class=\"hide\"><div id=\"main\"><div id=\"hd\"></div>\n<div id=\"lo\" class=\"mid\"><h1 id=\"lh\"></h1><p class=\"s\" id=\"ls\"></p><div class=\"qr lq\"></div><p class=\"ad lq\"></p><ul id=\"rs\"></ul></div>\n<div id=\"bq\"><p id=\"bn\"></p><div id=\"bs\"></div><div id=\"ba\"></div></div>\n<div id=\"cz\"><div id=\"cw\"></div><p id=\"ci\"></p><canvas id=\"cv\" width=\"960\" height=\"720\"></canvas></div>\n<div id=\"cs\"><h1 id=\"ch\"></h1><p id=\"cp\"></p><ul id=\"pl\"></ul></div>\n<div id=\"tm\"><div><div id=\"ball\"><div id=\"num\"></div></div><p id=\"la\"></p><div id=\"od\"></div></div><div id=\"bo\"></div></div>\n</div><div id=\"side\"><div class=\"k\"><div class=\"qr\"></div><p class=\"ad\"></p></div><h2 id=\"sh\"></h2><ul id=\"sp\"></ul><ul id=\"lg\"></ul></div></section>\n<div id=\"win\" class=\"hide\"><h1></h1><p></p></div>\n<script>\nvar $ = function (i) { return document.getElementById(i); }, all = function (q) { return [].slice.call(document.querySelectorAll(q)); };\nvar g = null, w, end = 0, tick = 0, was = '', cnt = 0, seen = '', shown = 0, audio = null, voice = null, ink = [], cells = [], i;\nvar N = ['K\u0131rm\u0131z\u0131', 'Mavi'], P = ['1. \xE7inko', '2. \xE7inko', 'Tombala'], COL = ['#1d1a2b', '#d6332a', '#1f63b5', '#1f8a4c', '#f2b705', '#8a5426', '#ffffff'], WID = [7, 18, 48];\nvar GAMES = [['tabu', 'Tabu', 'Yasak kelimeleri s\xF6ylemeden anlat. 4 ki\u015Fi ve \xFCst\xFC', 'Yasak kelimeleri s\xF6ylemeden tak\u0131m\u0131na anlat.'], ['bilgi', 'Bilgi yar\u0131\u015Fmas\u0131', 'H\u0131zl\u0131 ve do\u011Fru bilen kazan\u0131r. 1 ki\u015Fi ve \xFCst\xFC', 'Soru TV\\'de, \u015F\u0131klar telefonda. H\u0131zl\u0131 bilen daha \xE7ok puan al\u0131r.'], ['ciz', '\xC7iz ve tahmin et', 'Telefonda \xE7iz, TV\\'de tahmin etsinler. 3 ki\u015Fi ve \xFCst\xFC', 'S\u0131ras\u0131 gelen telefonunda \xE7izer, di\u011Ferleri tahminini telefondan yazar.'], ['casus', 'Casus kim?', 'Yeri bilmeyen casusu bul. 4 ki\u015Fi ve \xFCst\xFC', 'Herkes ayn\u0131 yerdedir, casus yeri bilmez. Birbirinize soru sorup casusu bulun.'], ['tombala', 'Tombala', 'Ka\u011F\u0131d\u0131n telefonda, say\u0131lar TV\\'de. 2 ki\u015Fi ve \xFCst\xFC', 'TV say\u0131lar\u0131 \xE7eker, siz ka\u011F\u0131d\u0131n\u0131zda i\u015Faretlersiniz.']];\nfunction el(t, x, c) { var e = document.createElement(t); e.textContent = x; if (c) e.className = c; return e; }\nfunction vis(e, on) { e.classList.toggle('hide', !on); }\nfunction beep(l, d) { try { audio = audio || new AudioContext(); l.forEach(function (f, i) { var o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + i * .15; o.type = d ? 'square' : 'sine'; o.frequency.value = f; o.connect(v); v.connect(audio.destination); v.gain.setValueAtTime(d ? .12 : .2, t); v.gain.exponentialRampToValueAtTime(.001, t + (d || .25)); o.start(t); o.stop(t + (d || .25) + .02); }); } catch (e) {} }\nfunction voices() { try { voice = speechSynthesis.getVoices().filter(function (v) { return /^tr/i.test(v.lang); })[0] || null; } catch (e) {} }\nvoices(); try { speechSynthesis.onvoiceschanged = voices; } catch (e) {}\nfunction speak(t) { if (!voice) return; try { var u = new SpeechSynthesisUtterance(t); u.voice = voice; u.lang = 'tr-TR'; speechSynthesis.speak(u); } catch (e) {} }\nGAMES.forEach(function (x) { var b = document.createElement('button'); b.appendChild(el('b', x[1])); b.appendChild(el('span', x[2])); b.onclick = function () { w.send(JSON.stringify({ c: 'pick', n: x[0] })); }; $('gs').appendChild(b); });\nfor (i = 1; i <= 90; i++) { cells[i] = el('i', i); $('bo').appendChild(cells[i]); }\n['A', 'B', 'C', 'D'].forEach(function (l, i) { var d = el('div', '', 'o' + i); d.appendChild(el('i', l)); d.appendChild(el('span', '')); d.appendChild(el('u', '')); $('ba').appendChild(d); });\n\n// ---------- \xC7izim ----------\nvar cx = $('cv').getContext('2d'), lx = 0, ly = 0;\nfunction stroke(a, cont) {\n  var W = 960, H = 720, j, x = a[2] * W / 1000, y = a[3] * H / 1000;\n  cx.strokeStyle = COL[a[0]] || COL[0]; cx.lineWidth = (WID[a[1]] || 7) * .96; cx.lineCap = cx.lineJoin = 'round'; cx.beginPath();\n  if (cont) { cx.moveTo(lx, ly); cx.lineTo(x, y); } else { cx.moveTo(x, y); cx.lineTo(x + .1, y); }\n  for (j = 4; j < a.length; j += 2) { x = a[j] * W / 1000; y = a[j + 1] * H / 1000; cx.lineTo(x, y); }\n  cx.stroke(); lx = x; ly = y;\n}\nfunction repaint(l) { cx.clearRect(0, 0, 960, 720); l.forEach(function (a) { stroke(a); }); }\n\nfunction timed() { return g && ['tur', 'soru', 'cevap', 'sec', 'ciz', 'son', 'oyun', 'oy'].indexOf(g.phase) >= 0; }\nfunction clock() {\n  if (!g || !g.game) return;\n  var big = g.game === 'tabu', e = $(big ? 'tc' : 'hd'), s = Math.ceil((timed() ? Math.max(0, end - Date.now()) : g.left || 0) / 1000), on = (timed() || g.phase === 'ara') && g.phase !== 'cevap' && g.phase !== 'son' && g.game !== 'tombala';\n  var t = !on ? '' : g.game === 'casus' ? Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) : String(s);\n  if (e.textContent !== t) e.textContent = t;\n  e.className = !on ? 'hide' : s <= 10 ? 'z' : '';\n  if (on && timed() && g.phase !== 'sec' && s <= 5 && s > 0 && s !== tick) beep([880]); tick = s;\n}\nsetInterval(clock, 200);\nfunction names(l) { return l.map(function (p) { return p.n; }).join(', '); }\n\nfunction tabu() {\n  var lob = g.phase === 'lobi', live = g.phase === 'tur' || g.phase === 'ara', fin = g.phase === 'bitti', win = g.score[0] > g.score[1] ? 0 : 1;\n  [0, 1].forEach(function (t) {\n    var b = $('t' + t), u = b.querySelector('ul'); b.className = 't' + (lob || (fin ? win === t : g.team === t) ? ' on' : '');\n    b.querySelector('b').textContent = g.score[t]; b.querySelector('p').textContent = lob ? '' : g.turns[t] + ' / ' + Math.max(g.rounds, g.turns[t]) + ' tur';\n    u.textContent = ''; g.players.filter(function (p) { return p.t === t; }).slice(0, 9).forEach(function (p) { u.appendChild(el('li', p.n, !lob && !fin && g.team === t && p.n === g.who ? 'w' : '')); });\n  });\n  $('th').textContent = lob ? 'Tabu' : g.phase === 'sira' ? (g.who ? 'S\u0131ra: ' + g.who : 'Anlatacak oyuncu bekleniyor') : fin ? N[win] + ' tak\u0131m kazand\u0131!' : g.phase === 'ara' ? 'Duraklat\u0131ld\u0131' : g.who + ' anlat\u0131yor';\n  $('ts').textContent = lob ? ready() : g.phase === 'sira' ? 'Telefonunda Ba\u015Fla\\'ya dokununca s\xFCre i\u015Fler' : fin ? g.score[0] + ' - ' + g.score[1] + '. Yeni oyun i\xE7in Tamam' : g.phase === 'ara' ? 'S\xFCrd\xFCrmek i\xE7in Tamam' : N[g.team] + ' tak\u0131m tahmin ediyor. Kalan pas: ' + g.pass;\n  all('.tq').forEach(function (e) { vis(e, lob); });\n  var l = $('tl'); l.textContent = ''; g.log.slice(-14).forEach(function (x) { l.appendChild(el('li', x.w + (x.r === 'dogru' ? ' +1' : x.r === 'tabu' ? ' tabu \u22121' : x.r === 'pas' ? ' pas' : ' s\xFCre bitti'), x.r)); });\n  if (g.log.length > cnt && live) { var r = g.log[g.log.length - 1].r; if (r === 'dogru') beep([660, 880]); else if (r === 'tabu') beep([140], .7); else beep([440]); }\n  if (was === 'tur' && (g.phase === 'sira' || fin)) beep(fin ? [523, 659, 784, 1047, 784, 1047] : [392, 330, 262]);\n  cnt = g.log.length;\n}\nfunction ready() { return g.need ? 'Karekodu okutup kat\u0131l\u0131n. ' + g.need : 'Herkes geldiyse ilk kat\u0131lan telefonundan ba\u015Flats\u0131n ya da kumandada Tamam\\'a bas\u0131n'; }\nfunction rank() { return g.players.slice().sort(function (a, b) { return (b.s || 0) - (a.s || 0); }); }\nfunction info() { return GAMES.filter(function (x) { return x[0] === g.game; })[0]; }\n\nfunction oda() {\n  var ph = g.phase, lob = ph === 'lobi', fin = ph === 'bitti', l = rank(), board = fin && (g.game === 'bilgi' || g.game === 'ciz');\n  vis($('lo'), lob || board || fin && g.game === 'casus'); vis($('bq'), g.game === 'bilgi' && !lob && !fin); vis($('cz'), g.game === 'ciz' && !lob && !fin); vis($('cs'), g.game === 'casus' && !lob && !fin); vis($('tm'), g.game === 'tombala' && !lob);\n  all('.lq').forEach(function (e) { vis(e, lob); }); $('rs').textContent = '';\n  if (lob) { $('lh').textContent = info()[1]; $('ls').textContent = info()[3] + ' ' + ready(); }\n  if (board) {\n    var top = l.length ? l[0].s : 0, ws = l.filter(function (p) { return p.s === top && top; });\n    $('lh').textContent = ws.length ? names(ws) + ' kazand\u0131!' : 'Oyun bitti'; $('ls').textContent = 'Yeni oyun i\xE7in Tamam';\n    l.slice(0, 7).forEach(function (p, i) { var li = el('li', ''); li.appendChild(el('span', i + 1 + '. ' + p.n)); li.appendChild(el('b', p.s)); $('rs').appendChild(li); });\n    if (was !== 'bitti') beep([523, 659, 784, 1047, 784, 1047]);\n  }\n  // Sa\u011F taraf\n  if (g.game === 'tombala') l = g.players.slice().sort(function (a, b) { return a.kal - b.kal; });\n  $('sh').textContent = 'Oyuncular (' + l.length + ')'; $('sp').textContent = '';\n  l.slice(0, g.game === 'ciz' && !lob ? 8 : 14).forEach(function (p) { var li = el('li', '', (p.on ? '' : 'off ') + (p.done && !lob && !fin ? 'dn' : '')); li.appendChild(el('span', p.n)); li.appendChild(el('b', g.game === 'tombala' ? (lob ? '' : p.kal ? p.kal + ' kald\u0131' : 'tamam') : lob && !p.s ? '' : p.s)); $('sp').appendChild(li); });\n  $('lg').textContent = ''; if (g.game === 'ciz' && !lob && !fin) g.log.slice().reverse().forEach(function (x) { $('lg').appendChild(el('li', x.ok ? x.n + ' bildi! +' + x.ok : x.n + ': ' + x.t, x.ok ? 'ok' : '')); });\n  if (g.game === 'bilgi' && g.q) {\n    $('bn').textContent = ph === 'ara' ? 'Duraklat\u0131ld\u0131. S\xFCrd\xFCrmek i\xE7in Tamam' : 'Soru ' + (g.idx + 1) + ' / ' + g.count; $('bs').textContent = g.q;\n    g.a.forEach(function (t, i) { var d = $('ba').children[i]; d.children[1].textContent = t; d.className = 'o' + i + (g.right >= 0 && g.right !== i ? ' no' : ''); d.children[2].textContent = g.votes ? g.votes[i] + ' ki\u015Fi' : ''; });\n    if (ph === 'cevap' && was === 'soru') beep([660, 880]);\n  }\n  if (g.game === 'ciz' && !lob && !fin) {\n    $('cw').textContent = ph === 'sec' ? '' : g.word; $('cw').style.letterSpacing = ph === 'son' ? '0' : '';\n    $('ci').textContent = ph === 'sec' ? g.who + ' kelimesini se\xE7iyor' : ph === 'son' ? 'Kelime buydu' : ph === 'ara' ? 'Duraklat\u0131ld\u0131. S\xFCrd\xFCrmek i\xE7in Tamam' : g.who + ' \xE7iziyor, tahmininizi telefondan yaz\u0131n';\n    var k = g.log.filter(function (x) { return x.ok; }).length; if (k > cnt) beep([660, 880]); cnt = k; if (ph === 'son' && was === 'ciz') beep([392, 330, 262]);\n  }\n  if (g.game === 'casus' && !lob) {\n    if (fin) { $('lh').textContent = g.res.win ? 'Casus kazand\u0131!' : 'Casus yakaland\u0131!'; $('ls').textContent = 'Casus: ' + g.res.spy + '. Yer: ' + g.res.place + '. ' + g.res.why + '. Yeni tur i\xE7in Tamam'; if (was !== 'bitti') beep([523, 659, 784, 1047]); }\n    $('ch').textContent = ph === 'oy' ? 'Casus kim? Oy verin' : ph === 'ara' ? 'Duraklat\u0131ld\u0131' : 'Aran\u0131zda bir casus var';\n    $('cp').textContent = ph === 'oy' ? 'Herkes telefonundan \u015F\xFCphelendi\u011Fi ki\u015Fiyi se\xE7sin' : ph === 'ara' ? 'S\xFCrd\xFCrmek i\xE7in Tamam' : '\u0130lk soruyu ' + g.first + ' sorsun. Cevaplayan s\u0131radaki soruyu sorar. Olas\u0131 yerler:';\n    if (!$('pl').children.length) g.places.forEach(function (p) { $('pl').appendChild(el('li', p)); });\n  }\n  if (g.game === 'tombala' && !lob) tombala();\n}\nfunction tombala() {\n  var d = g.drawn, n = d[d.length - 1], i, t = -1;\n  for (i = 1; i <= 90; i++) { var k = i === n ? 'now' : d.indexOf(i) >= 0 ? 'on' : ''; if (cells[i].className !== k) cells[i].className = k; }\n  $('num').className = n ? '' : 'w'; $('num').textContent = n || 'Haz\u0131r';\n  if (d.length > shown) { beep([660]); speak(String(n)); } shown = d.length;\n  $('la').textContent = g.phase === 'bitti' ? 'Oyun bitti' : g.phase === 'ara' ? 'Duraklat\u0131ld\u0131' : d.slice(-6, -1).reverse().join('  ');\n  $('od').textContent = ''; P.forEach(function (x, i) { var r = el('div', x); r.appendChild(el('b', g.won[i] ? g.won[i].join(', ') : '')); $('od').appendChild(r); if (g.fresh[i]) t = i; });\n  var key = t < 0 ? '' : t + ':' + g.won[t].join(); vis($('win'), t >= 0 && g.phase !== 'bitti');\n  if (t >= 0) { $('win').children[0].textContent = P[t] + '!'; $('win').children[1].textContent = g.won[t].join(', '); if (key !== seen) { beep(t === 2 ? [523, 659, 784, 1047, 784, 1047] : [523, 659, 784]); speak(P[t].replace('1.', 'birinci').replace('2.', 'ikinci') + '. ' + g.won[t].join(', ')); } }\n  seen = key;\n}\nfunction draw() {\n  vis($('menu'), !g.game); vis($('tabu'), g.game === 'tabu'); vis($('oda'), g.game && g.game !== 'tabu'); if (g.game !== 'tombala' || g.phase === 'lobi') vis($('win'), false);\n  if (!g.game) { var h = g.players.filter(function (p) { return p.host; })[0]; $('ms').textContent = h ? h.n + ' telefonundan oyunu se\xE7sin' : 'Karekodu telefonla okutup kat\u0131l\u0131n'; $('mp').textContent = g.players.length ? 'Kat\u0131lanlar: ' + names(g.players) : ''; }\n  else if (g.game === 'tabu') tabu(); else oda();\n  clock(); was = g.phase;\n}\n(function open() {\n  w = new WebSocket('ws://' + location.host + '/ws');\n  w.onopen = function () { w.send('{\"oyun\":\"tv\"}'); };\n  w.onmessage = function (e) {\n    var m = JSON.parse(e.data);\n    if (m.qr) { all('.qr').forEach(function (x) { x.innerHTML = m.qr; }); all('.ad').forEach(function (x) { x.textContent = m.addr; }); }\n    if (m.ink) repaint(m.ink);\n    if (m.line) stroke(m.line, m.k);\n    if (m.g) { if (!g || g.game !== m.g.game) { cnt = 0; was = ''; } g = m.g; if (g.drawn && g.drawn.length < shown) shown = 0; end = Date.now() + (g.left || 0); draw(); }\n  };\n  w.onclose = function () { setTimeout(open, 1500); };\n})();\n</script></body></html>\n";
   }
 });
 
-// src/tabu.html
-var require_tabu2 = __commonJS({
-  "src/tabu.html"(exports2, module2) {
-    module2.exports = "<!DOCTYPE html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\"><title>Tabu</title>\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover\"><meta name=\"theme-color\" content=\"#1d1a2b\">\n<style>\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{background:#1d1a2b}\nbody{margin:0 auto;max-width:560px;min-height:100dvh;color:#fff;font:17px/1.4 system-ui,-apple-system,sans-serif;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column}\n[hidden]{display:none!important}h1,p{margin:0}h1{font-size:30px;line-height:1.2}\nbutton,input{font:inherit;border:0;border-radius:12px;min-height:52px;padding:0 14px;margin:0}button{background:#38334d;color:#fff;font-weight:650;touch-action:manipulation;user-select:none;-webkit-user-select:none}button:active{opacity:.6}button:disabled{opacity:.45}button:focus-visible,input:focus-visible{outline:3px solid #ffcf3f}\ninput{background:#fff;color:#1d1a2b;font-size:20px;width:100%}.go{background:#ffcf3f;color:#2b2100}[aria-pressed=true]{background:#fff;color:#1d1a2b}\n.b,#play{display:flex;flex-direction:column;gap:12px}#play{flex:1}.r{display:flex;gap:8px}.r button{flex:1;padding:0 6px}.mu{color:#cfcade;font-size:15px}\n#top{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:12px;padding:10px 14px;font-weight:700}.k0{background:#c2352b}.k1{background:#1f63b5}#tm{font-size:28px;font-variant-numeric:tabular-nums}\n#card{background:#fff;color:#1d1a2b;border-radius:14px;overflow:hidden;text-align:center}#card h1{padding:18px 10px;background:#ffcf3f;overflow-wrap:break-word}#card p{font-size:23px;font-weight:650;padding:9px;border-top:1px solid #e6e2ef}\n#big{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:10px;min-height:150px}\n#act{display:flex;gap:10px}#act button{min-height:84px;font-size:22px;flex:1}#ok{background:#1f7a4a;flex:2!important}#ta{background:#c2352b}\n#tl{display:grid;grid-template-columns:1fr 1fr;gap:10px}#tl>div{border-radius:12px;padding:10px 14px;min-height:90px;overflow-wrap:anywhere}#tl b{display:block}\n</style></head><body>\n<form id=\"in\" class=\"b\"><h1>Tabu</h1><p>Ad\u0131n\u0131z\u0131 yaz\u0131p kat\u0131l\u0131n.</p><input id=\"nm\" maxlength=\"14\" placeholder=\"Ad\u0131n\u0131z\" autocomplete=\"given-name\" enterkeyhint=\"go\"><button class=\"go\">Kat\u0131l</button></form>\n<div id=\"play\" hidden><div id=\"top\"><span id=\"tt\"></span><span id=\"tm\"></span></div>\n<div id=\"card\" hidden></div><div id=\"big\"><h1 id=\"st\" role=\"status\"></h1><p id=\"sb\" class=\"mu\"></p></div>\n<div id=\"act\"><button id=\"pa\">Pas</button><button id=\"ok\">Do\u011Fru</button><button id=\"ta\">TABU!</button></div>\n<button id=\"go\" class=\"go\" hidden>Ba\u015Fla</button>\n<div id=\"lob\" class=\"b\"><div id=\"tl\"></div><button id=\"sw\">Tak\u0131m de\u011Fi\u015Ftir</button></div>\n<div id=\"bo\" class=\"b\"><div id=\"se\" class=\"b\"><p class=\"mu\">Tur s\xFCresi</p><div class=\"r\" id=\"sc\"></div><p class=\"mu\">Tak\u0131m ba\u015F\u0131na tur</p><div class=\"r\" id=\"ro\"></div></div><button id=\"tg\"></button><button id=\"sk\">Bu oyuncuyu atla</button><button id=\"nw\">Oyunu ba\u015Ftan ba\u015Flat</button></div></div>\n<script>\nconst $ = i => document.getElementById(i), N = ['K\u0131rm\u0131z\u0131', 'Mavi'];\nconst get = k => { try { return localStorage[k] || ''; } catch (e) { return ''; } }, put = (k, v) => { try { localStorage[k] = v; } catch (e) {} };\nlet id = get('oid'), name = get('oad'), w = null, g = null, me = null, end = 0, full = false, seen = -1;\nif (!id) { id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); put('oid', id); }\nconst send = o => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };\nconst mk = (t, x) => { const e = document.createElement(t); e.textContent = x; return e; };\nfunction open() {\n  if (!name || full || w && w.readyState < 2) return;\n  const c = w = new WebSocket('ws://' + location.host + '/ws');\n  c.onopen = () => c.send(JSON.stringify({ oyun: 'ben', id, name }));\n  c.onmessage = e => { const m = JSON.parse(e.data); if (m.full) { full = true; $('st').textContent = 'Oyun dolu'; return; } if (m.g) { g = m.g; me = m.me; end = Date.now() + g.left; draw(); } };\n  c.onclose = () => { if (!full) { $('sb').textContent = 'TV ba\u011Flant\u0131s\u0131 koptu, yeniden deneniyor'; setTimeout(open, 1500); } };\n  $('in').hidden = true; $('play').hidden = false; if (!g) { ['act', 'lob', 'bo'].forEach(i => $(i).hidden = true); $('st').textContent = 'Ba\u011Flan\u0131yor'; }\n}\ndocument.addEventListener('visibilitychange', () => { if (!document.hidden) open(); });\nconst clock = () => { if (g) $('tm').textContent = g.phase === 'tur' || g.phase === 'ara' ? Math.ceil((g.phase === 'tur' ? Math.max(0, end - Date.now()) : g.left) / 1000) : g.phase === 'lobi' ? '' : g.score.join(' - '); };\nsetInterval(clock, 200);\nfunction pick(box, l, cur, u, f) { box.replaceChildren(...l.map(v => { const b = mk('button', v + u); b.setAttribute('aria-pressed', v === cur); b.onclick = () => f(v); return b; })); }\nfunction draw() {\n  const p = g.phase, r = me.role, lob = p === 'lobi', tur = p === 'tur', win = g.score[0] > g.score[1] ? 0 : 1, card = tur && me.card;\n  $('top').className = 'k' + me.team; $('tt').textContent = me.name + ', ' + N[me.team] + ' tak\u0131m'; clock();\n  $('card').hidden = !card; $('big').hidden = !!card;\n  if (card && seen !== me.no) { $('card').replaceChildren(mk('h1', card.w), ...card.no.map(x => mk('p', x))); if (r === 'anlatan') scrollTo(0, 0); }\n  seen = card ? me.no : -1;\n  $('st').textContent = lob ? (g.ok ? (me.host ? 'Herkes geldiyse ba\u015Flat\u0131n' : 'Ba\u015Flamas\u0131 bekleniyor') : 'Oyuncular bekleniyor') : p === 'bitti' ? (win === me.team ? 'Kazand\u0131n\u0131z!' : N[win] + ' tak\u0131m kazand\u0131') : p === 'ara' ? 'Duraklat\u0131ld\u0131' : p === 'sira' ? (r === 'anlatan' ? 'S\u0131ra sizde!' : 'S\u0131ra: ' + (g.who || 'bekleniyor')) : 'Tahmin edin!';\n  $('sb').textContent = lob ? (g.ok ? '' : 'Her tak\u0131mda en az 2 ki\u015Fi olmal\u0131') : p === 'sira' ? (r === 'anlatan' ? 'Kelimeyi tak\u0131m\u0131n\u0131za anlat\u0131n, alttaki yasak kelimeleri s\xF6ylemeyin. Haz\u0131r olunca ba\u015Flay\u0131n.' : r === 'rakip' ? 'Rakip anlatacak. Yasak kelimeyi s\xF6ylerse Tabu\\'ya basacaks\u0131n\u0131z.' : 'Tak\u0131m\u0131n\u0131z tahmin edecek') : tur ? g.who + ' anlat\u0131yor, siz ba\u011F\u0131rarak tahmin edin' : '';\n  $('act').hidden = !card; $('pa').hidden = $('ok').hidden = r !== 'anlatan'; $('ta').hidden = r !== 'rakip'; $('pa').disabled = !g.pass; $('pa').textContent = 'Pas (' + g.pass + ')';\n  $('go').hidden = !(p === 'sira' && r === 'anlatan');\n  $('lob').hidden = !lob && p !== 'bitti';\n  $('tl').replaceChildren(...[0, 1].map(t => { const d = document.createElement('div'); d.className = 'k' + t; d.append(mk('b', N[t]), mk('span', g.players.filter(x => x.t === t).map(x => x.n).join(', ') || 'Kimse yok')); return d; }));\n  $('bo').hidden = !me.host || tur && r === 'anlatan'; $('se').hidden = !lob; $('sk').hidden = p !== 'sira'; $('nw').hidden = lob || p === 'bitti' || tur;\n  $('tg').hidden = p === 'sira'; $('tg').disabled = lob && !g.ok; $('tg').className = tur ? '' : 'go'; $('tg').textContent = { lobi: 'Oyunu ba\u015Flat', tur: 'Duraklat', ara: 'S\xFCrd\xFCr', bitti: 'Yeni oyun' }[p] || '';\n  pick($('sc'), [45, 60, 90], g.secs, ' sn', n => send({ c: 'secs', n })); pick($('ro'), [3, 5, 8], g.rounds, '', n => send({ c: 'rounds', n }));\n}\n$('in').onsubmit = e => { e.preventDefault(); name = $('nm').value.trim(); if (!name) return $('nm').focus(); put('oad', name); $('nm').blur(); open(); scrollTo(0, 0); };\n[['ok', 'dogru'], ['pa', 'pas'], ['ta', 'tabu']].forEach(([b, c]) => $(b).onclick = () => send({ c, no: me.no }));\n$('go').onclick = () => send({ c: 'go' }); $('tg').onclick = () => send({ c: 'toggle' }); $('sk').onclick = () => send({ c: 'skip' }); $('sw').onclick = () => send({ c: 'team', t: 1 - me.team });\n$('nw').onclick = () => { if (confirm('Skor silinip ba\u015Ftan ba\u015Flas\u0131n m\u0131?')) send({ c: 'new' }); };\n$('nm').value = name; open();\n</script></body></html>\n";
+// src/oyun.html
+var require_oyun2 = __commonJS({
+  "src/oyun.html"(exports2, module2) {
+    module2.exports = "<!DOCTYPE html>\n<html lang=\"tr\"><head><meta charset=\"utf-8\"><title>Oyunlar</title>\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover\"><meta name=\"theme-color\" content=\"#1d1a2b\">\n<style>\n*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{background:#1d1a2b}\nbody{margin:0 auto;max-width:560px;min-height:100dvh;color:#fff;font:17px/1.4 system-ui,-apple-system,sans-serif;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 16px);display:flex;flex-direction:column}\n[hidden]{display:none!important}h1,p{margin:0}h1{font-size:28px;line-height:1.2}\nbutton,input{font:inherit;border:0;border-radius:12px;min-height:52px;padding:0 14px;margin:0;min-width:0}button{background:#38334d;color:#fff;font-weight:650;touch-action:manipulation;user-select:none;-webkit-user-select:none}button:active{opacity:.6}button:disabled{opacity:.45}button:focus-visible,input:focus-visible{outline:3px solid #ffcf3f}\ninput{background:#fff;color:#1d1a2b;font-size:20px;width:100%}.go{background:#ffcf3f;color:#2b2100}[aria-pressed=true]{background:#fff;color:#1d1a2b}\n.b,#play{display:flex;flex-direction:column;gap:12px}#play{flex:1}.r{display:flex;gap:8px}.r button{flex:1;padding:0 6px}.mu{color:#cfcade;font-size:15px}\n#top{display:flex;align-items:center;justify-content:space-between;gap:10px;border-radius:12px;padding:10px 14px;font-weight:700;background:#38334d;min-height:48px}#top.k0,.k0{background:#c2352b}#top.k1,.k1{background:#1f63b5}#tm{font-size:24px;font-variant-numeric:tabular-nums}\n#big{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:10px;min-height:130px}\n#card{background:#fff;color:#1d1a2b;border-radius:14px;overflow:hidden;text-align:center}#card h1{padding:18px 10px;background:#ffcf3f;overflow-wrap:break-word}#card p{font-size:23px;font-weight:650;padding:9px;border-top:1px solid #e6e2ef}\n#act{display:flex;gap:10px}#act button{min-height:84px;font-size:22px;flex:1}#ok{background:#1f7a4a;flex:2!important}#ta{background:#c2352b}\n#tl{display:grid;grid-template-columns:1fr 1fr;gap:10px}#tl>div{border-radius:12px;padding:10px 14px;min-height:80px;overflow-wrap:anywhere}#tl b{display:block}\n#gs button{text-align:left;padding:12px 16px}#gs small{display:block;color:#cfcade;font-weight:400;font-size:14px}\n#qa{display:grid;gap:10px;flex:1;grid-auto-rows:minmax(72px,1fr)}#qa button{font-size:20px;text-align:left;padding:10px 16px}#qa button:disabled{opacity:.3}#qa .me{opacity:1!important;box-shadow:0 0 0 4px #fff}#qa .ri{opacity:1!important}\n.o0{background:#c2352b}.o1{background:#1f63b5}.o2{background:#1f7a4a}.o3{background:#9a5b00}\n#cv{width:100%;aspect-ratio:4/3;background:#fff;border-radius:12px;touch-action:none;display:block}#co button{min-height:44px;border:3px solid #6b6590}#co button[aria-pressed=true]{border-color:#fff;background:var(--c)}#co button{background:var(--c)}\n#gz{text-align:center;font-size:32px;font-weight:800;letter-spacing:.16em;overflow-wrap:anywhere}\n#sec{min-height:130px;font-size:22px;line-height:1.35;padding:14px;touch-action:none;-webkit-touch-callout:none}#sec.op{background:#fff;color:#1d1a2b}\n#ye{display:grid;grid-template-columns:1fr 1fr;gap:8px}#ye button{min-height:44px;font-size:15px;font-weight:500}#ye .x{opacity:.35;text-decoration:line-through}\n.card{background:#fff;border-radius:10px;padding:6px;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}\n.card div,.card button{aspect-ratio:3/4;min-height:0;padding:0;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:clamp(17px,5.400vw,30px);font-weight:800;color:#1d1a2b;background:#f1eef8}.card div{background:#c9c3dc}.card .m{background:#c2352b;color:#fff;border-radius:50%}.card .f{box-shadow:0 0 0 2px #ffcf3f}.card .no{animation:s .3s}@keyframes s{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}\n#pz p{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #4a4466}#pz b{color:#ffcf3f;text-align:right}\nlabel{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}label input{width:26px;min-height:26px;accent-color:#ffcf3f;flex:none}\n#bo{border-top:1px solid #4a4466;padding-top:14px;margin-top:4px}\n</style></head><body>\n<form id=\"in\" class=\"b\"><h1>Oyunlar</h1><p>Ad\u0131n\u0131z\u0131 yaz\u0131p kat\u0131l\u0131n.</p><input id=\"nm\" maxlength=\"14\" placeholder=\"Ad\u0131n\u0131z\" autocomplete=\"given-name\" enterkeyhint=\"go\"><button class=\"go\">Kat\u0131l</button></form>\n<div id=\"play\" hidden><div id=\"top\"><span id=\"tt\"></span><span id=\"tm\"></span></div>\n<div id=\"big\"><h1 id=\"st\" role=\"status\"></h1><p id=\"sb\" class=\"mu\"></p></div>\n<div id=\"tabu\" class=\"b\"><div id=\"card\" hidden></div><div id=\"act\"><button id=\"pa\">Pas</button><button id=\"ok\">Do\u011Fru</button><button id=\"ta\">TABU!</button></div><button id=\"go\" class=\"go\">Ba\u015Fla</button><div id=\"lob\" class=\"b\"><div id=\"tl\"></div><button id=\"sw\">Tak\u0131m de\u011Fi\u015Ftir</button></div></div>\n<div id=\"qa\"></div>\n<div id=\"ciz\" class=\"b\"><div id=\"ch\" class=\"b\"></div><div id=\"dr\" class=\"b\"><h1 id=\"wo\" style=\"text-align:center\"></h1><canvas id=\"cv\" width=\"1000\" height=\"750\"></canvas><div class=\"r\" id=\"co\"></div><div class=\"r\" id=\"wi\"></div><div class=\"r\"><button id=\"un\">Geri al</button><button id=\"cl\">Temizle</button></div></div>\n<form id=\"gf\" class=\"b\"><div id=\"gz\"></div><p id=\"gn\" class=\"mu\" role=\"status\"></p><input id=\"gi\" maxlength=\"30\" placeholder=\"Tahmininiz\" autocomplete=\"off\" autocorrect=\"off\" enterkeyhint=\"send\"><button class=\"go\">G\xF6nder</button></form></div>\n<div id=\"casus\" class=\"b\"><button id=\"sec\"></button><div id=\"vo\" class=\"b\"></div><p class=\"mu\" id=\"yt\"></p><div id=\"ye\"></div><button id=\"ys\"></button></div>\n<div id=\"tom\" class=\"b\"><div id=\"wn\" class=\"go\" style=\"border-radius:12px;padding:12px;text-align:center;font-weight:700\"></div><div id=\"cards\" class=\"b\"></div><div id=\"tk\" class=\"b\"><p class=\"mu\">Ka\xE7 ka\u011F\u0131tla oynayacaks\u0131n\u0131z?</p><div class=\"r\" id=\"ct\"></div><button id=\"cc\">Ka\u011F\u0131d\u0131m\u0131 de\u011Fi\u015Ftir</button></div><div id=\"pz\"></div><div><label>\xC7\u0131kan say\u0131lar\u0131 kendisi i\u015Faretlesin<input type=\"checkbox\" id=\"au\"></label><label>Say\u0131lar\u0131 bu telefon sesli okusun<input type=\"checkbox\" id=\"vc\"></label></div></div>\n<div id=\"bo\" class=\"b\"><div id=\"gs\" class=\"b\"></div><div id=\"op\" class=\"b\"></div><button id=\"tg\"></button><button id=\"sk\"></button><div class=\"r\"><button id=\"nw\">Ba\u015Ftan ba\u015Flat</button><button id=\"mn\">Oyunu de\u011Fi\u015Ftir</button></div></div></div>\n<script>\nconst $ = i => document.getElementById(i), N = ['K\u0131rm\u0131z\u0131', 'Mavi'], P = ['1. \xE7inko', '2. \xE7inko', 'Tombala'], COL = ['#1d1a2b', '#d6332a', '#1f63b5', '#1f8a4c', '#f2b705', '#8a5426', '#ffffff'], WID = [7, 18, 48];\nconst GAMES = [['tabu', 'Tabu', 'Yasak kelimeleri s\xF6ylemeden anlat. 4 ki\u015Fi ve \xFCst\xFC'], ['bilgi', 'Bilgi yar\u0131\u015Fmas\u0131', 'H\u0131zl\u0131 ve do\u011Fru bilen kazan\u0131r. 1 ki\u015Fi ve \xFCst\xFC'], ['ciz', '\xC7iz ve tahmin et', 'Sen \xE7iz, di\u011Ferleri TV\\'den tahmin etsin. 3 ki\u015Fi ve \xFCst\xFC'], ['casus', 'Casus kim?', 'Yeri bilmeyen casusu bulun. 4 ki\u015Fi ve \xFCst\xFC'], ['tombala', 'Tombala', 'Ka\u011F\u0131t telefonda, say\u0131lar TV\\'de. 2 ki\u015Fi ve \xFCst\xFC']];\nconst get = k => { try { return localStorage[k] || ''; } catch (e) { return ''; } }, put = (k, v) => { try { localStorage[k] = v; } catch (e) {} };\nlet id = get('oid'), name = get('oad'), w = null, g = null, me = null, end = 0, full = false, was = '', seen = -1, said = 0, sig = '', told = '', ink = [], col = 0, wid = 0, guess = false, struck = new Set();\nif (!id) { id = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); put('oid', id); }\nconst send = o => { if (w && w.readyState === 1) w.send(JSON.stringify(o)); };\nconst mk = (t, x, c) => { const e = document.createElement(t); e.textContent = x; if (c) e.className = c; return e; };\nconst btn = (x, f, on, c) => { const b = mk('button', x, c); b.type = 'button'; if (on !== undefined) b.setAttribute('aria-pressed', !!on); b.onclick = f; return b; };\nconst speak = t => { if (!$('vc').checked) return; try { const u = new SpeechSynthesisUtterance(t); u.lang = 'tr-TR'; speechSynthesis.speak(u); } catch (e) {} };\nfunction open() {\n  if (!name || full || w && w.readyState < 2) return;\n  const c = w = new WebSocket('ws://' + location.host + '/ws');\n  c.onopen = () => c.send(JSON.stringify({ oyun: 'ben', id, name }));\n  c.onmessage = e => {\n    const m = JSON.parse(e.data);\n    if (m.full) { full = true; $('st').textContent = 'Oyun dolu'; return; }\n    if (m.ink) { ink = m.ink; repaint(); }\n    if (m.g) { if (g && g.game !== m.g.game) { was = ''; sig = ''; scrollTo(0, 0); } g = m.g; me = m.me; end = Date.now() + (g.left || 0); draw(); was = g.phase; }\n  };\n  c.onclose = () => { if (!full) { $('big').hidden = false; $('sb').textContent = 'TV ba\u011Flant\u0131s\u0131 koptu, yeniden deneniyor'; setTimeout(open, 1500); } };\n  $('in').hidden = true; $('play').hidden = false; if (!g) { ['tabu', 'qa', 'ciz', 'casus', 'tom', 'bo'].forEach(i => $(i).hidden = true); $('st').textContent = 'Ba\u011Flan\u0131yor'; }\n}\ndocument.addEventListener('visibilitychange', () => { if (!document.hidden) open(); });\nconst live = () => g && !['menu', 'lobi', 'bitti', 'ara', 'sira'].includes(g.phase);\nfunction clock() {\n  if (!g || !g.game) return $('tm').textContent = '';\n  const s = Math.ceil((live() ? Math.max(0, end - Date.now()) : g.left || 0) / 1000), t = live() || g.phase === 'ara';\n  $('tm').textContent = g.game === 'tombala' ? '' : t && g.phase !== 'cevap' && g.phase !== 'son' ? (g.game === 'casus' ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s) : g.game === 'tabu' && g.phase !== 'lobi' ? g.score.join(' - ') : me.s ? me.s + ' puan' : '';\n}\nsetInterval(clock, 200);\nfunction say(a, b) { $('big').hidden = !a; $('st').textContent = a || ''; $('sb').textContent = b || ''; }\n\nfunction draw() {\n  const p = g.phase, lob = p === 'lobi', G = g.game;\n  $('top').className = G === 'tabu' ? 'k' + me.team : ''; $('tt').textContent = me.name + (G === 'tabu' ? ', ' + N[me.team] + ' tak\u0131m' : ''); clock();\n  $('tabu').hidden = G !== 'tabu'; $('qa').hidden = G !== 'bilgi' || lob || p === 'bitti' || p === 'ara'; $('ciz').hidden = G !== 'ciz' || lob || p === 'bitti'; $('casus').hidden = G !== 'casus' || !me.in; $('tom').hidden = G !== 'tombala';\n  if (!G) say(me.host ? 'Oyunu se\xE7in' : 'Oyun se\xE7ilmesi bekleniyor', g.players.length + ' ki\u015Fi kat\u0131ld\u0131');\n  else if (lob) say(g.need ? 'Oyuncular bekleniyor' : me.host ? 'Herkes geldiyse ba\u015Flat\u0131n' : 'Ba\u015Flamas\u0131 bekleniyor', g.need || GAMES.find(x => x[0] === G)[1] + ', ' + g.players.length + ' oyuncu');\n  else if (p === 'ara') say('Duraklat\u0131ld\u0131', 'Ba\u015Flatan ki\u015Fi s\xFCrd\xFCrebilir');\n  ({ tabu, bilgi, ciz, casus, tombala }[G] || (() => {}))(p, lob);\n  // Kurucunun d\xFC\u011Fmeleri; anlatan ya da \xE7izen ki\u015Finin ekran\u0131n\u0131 kalabal\u0131kla\u015Ft\u0131rmaz\n  const busy = live() && (G === 'tabu' && me.role === 'anlatan' || G === 'ciz' && me.draw);\n  $('bo').hidden = !me.host || busy; if (!me.host) return;\n  $('gs').hidden = !!G; if (!G && !$('gs').children.length) $('gs').append(...GAMES.map(x => { const b = btn(x[1], () => send({ c: 'pick', n: x[0] })); b.append(mk('small', x[2])); return b; }));\n  $('op').replaceChildren(...(g.opts || []).flatMap(o => { const r = mk('div', '', 'r'); r.append(...o.l.map(n => btn(n + o.u, () => send({ c: 'opt', k: o.k, n }), n === o.v))); return [mk('p', o.t, 'mu'), r]; }));\n  $('tg').hidden = !G || p === 'sira'; $('tg').disabled = lob && !!g.need; $('tg').className = live() ? '' : 'go'; $('tg').textContent = lob ? 'Oyunu ba\u015Flat' : p === 'ara' ? 'S\xFCrd\xFCr' : p === 'bitti' ? 'Yeni oyun' : 'Duraklat';\n  $('sk').hidden = !g.skip || p === 'ara'; $('sk').textContent = g.skip || ''; $('mn').hidden = !G; $('nw').hidden = !G || lob || p === 'bitti';\n}\n\nfunction tabu(p, lob) {\n  const r = me.role, tur = p === 'tur', win = g.score[0] > g.score[1] ? 0 : 1, c = tur && me.card;\n  $('card').hidden = !c;\n  if (c && seen !== me.cn) { $('card').replaceChildren(mk('h1', c.w), ...c.no.map(x => mk('p', x))); if (r === 'anlatan') scrollTo(0, 0); }\n  seen = c ? me.cn : -1;\n  if (c) say(); else if (tur) say('Tahmin edin!', g.who + ' anlat\u0131yor, siz ba\u011F\u0131rarak tahmin edin');\n  else if (p === 'bitti') say(win === me.team ? 'Kazand\u0131n\u0131z!' : N[win] + ' tak\u0131m kazand\u0131');\n  else if (p === 'sira') say(r === 'anlatan' ? 'S\u0131ra sizde!' : 'S\u0131ra: ' + (g.who || 'bekleniyor'), r === 'anlatan' ? 'Kelimeyi tak\u0131m\u0131n\u0131za anlat\u0131n, alttaki yasak kelimeleri s\xF6ylemeyin. Haz\u0131r olunca ba\u015Flay\u0131n.' : r === 'rakip' ? 'Rakip anlatacak. Yasak kelimeyi s\xF6ylerse TABU!\\'ya basacaks\u0131n\u0131z.' : 'Tak\u0131m\u0131n\u0131z tahmin edecek');\n  $('act').hidden = !c; $('pa').hidden = $('ok').hidden = r !== 'anlatan'; $('ta').hidden = r !== 'rakip'; $('pa').disabled = !g.pass; $('pa').textContent = 'Pas (' + g.pass + ')';\n  $('go').hidden = !(p === 'sira' && r === 'anlatan'); $('lob').hidden = !lob && p !== 'bitti';\n  $('tl').replaceChildren(...[0, 1].map(t => { const d = mk('div', '', 'k' + t); d.append(mk('b', N[t]), mk('span', g.players.filter(x => x.t === t).map(x => x.n).join(', ') || 'Kimse yok')); return d; }));\n}\nconst place = () => { const l = g.players.slice().sort((a, b) => b.s - a.s), i = l.findIndex(x => x.no === me.no); return l.length && me.s ? (l.findIndex(x => x.s === me.s) + 1) + '. oldunuz' : 'Oyun bitti'; };\nfunction bilgi(p) {\n  if (p === 'bitti') return say(place(), (me.s || 0) + ' puan');\n  if (p !== 'soru' && p !== 'cevap') return;\n  const open = p === 'soru' && me.pick < 0;\n  if (p === 'cevap') say(me.gain ? 'Do\u011Fru! +' + me.gain : me.pick < 0 ? 'Cevap vermediniz' : 'Yanl\u0131\u015F'); else if (open) say(); else say('Cevab\u0131n\u0131z al\u0131nd\u0131', 'Di\u011Ferleri bekleniyor');\n  $('qa').replaceChildren(...g.a.map((t, i) => { const b = btn('ABCD'[i] + '  ' + t, () => send({ c: 'cevap', n: i, q: g.idx }), undefined, 'o' + i + (i === me.pick ? ' me' : '') + (i === g.right ? ' ri' : '')); b.disabled = !open; return b; }));\n}\n\n// ---------- \xC7izim ----------\nconst cx = $('cv').getContext('2d'); let cur = null, buf = [], cont = false, lx = 0, ly = 0;\nfunction stroke(a, k) {\n  cx.strokeStyle = COL[a[0]]; cx.lineWidth = WID[a[1]]; cx.lineCap = cx.lineJoin = 'round'; cx.beginPath(); let x = a[2], y = a[3] * .75;\n  if (k) { cx.moveTo(lx, ly); cx.lineTo(x, y); } else { cx.moveTo(x, y); cx.lineTo(x + .1, y); }\n  for (let i = 4; i < a.length; i += 2) cx.lineTo(x = a[i], y = a[i + 1] * .75);\n  cx.stroke(); lx = x; ly = y;\n}\nfunction repaint() { cx.clearRect(0, 0, 1000, 750); ink.forEach(a => stroke(a)); }\nconst at = e => { const r = $('cv').getBoundingClientRect(), f = (v, a, s) => Math.max(0, Math.min(1000, Math.round((v - a) / s * 1000))); return [f(e.clientX, r.left, r.width), f(e.clientY, r.top, r.height)]; };\nfunction flush() { if (buf.length) { send({ c: 'ink', s: [col, wid, ...buf.splice(0, 300)], k: cont }); cont = true; } }\n$('cv').onpointerdown = e => { if (g.phase !== 'ciz' || cur !== null) return; e.preventDefault(); cur = e.pointerId; try { $('cv').setPointerCapture(cur); } catch (x) {} cont = false; buf = at(e); stroke([col, wid, ...buf]); };\n$('cv').onpointermove = e => { if (e.pointerId !== cur) return; const q = at(e); if (Math.abs(q[0] - lx) + Math.abs(q[1] * .75 - ly) < 4) return; buf.push(...q); stroke([col, wid, ...q], true); };\n$('cv').onpointerup = $('cv').onpointercancel = e => { if (e.pointerId === cur) { flush(); cur = null; } };\nsetInterval(flush, 60);\nfunction tools() {\n  $('co').replaceChildren(...COL.map((c, i) => { const b = btn('', () => { flush(); col = i; tools(); }, i === col); b.style.setProperty('--c', c); b.setAttribute('aria-label', ['Siyah', 'K\u0131rm\u0131z\u0131', 'Mavi', 'Ye\u015Fil', 'Sar\u0131', 'Kahverengi', 'Silgi'][i]); if (i === 6) { b.textContent = 'Silgi'; b.style.cssText += 'color:#1d1a2b;font-size:13px;flex:1.5'; } return b; }));\n  $('wi').replaceChildren(...['\u0130nce', 'Orta', 'Kal\u0131n'].map((t, i) => btn(t, () => { flush(); wid = i; tools(); }, i === wid)));\n}\ntools();\nfunction ciz(p) {\n  if (p === 'bitti') return say(place(), (me.s || 0) + ' puan');\n  if (p === 'sec' && was !== 'sec') { ink = []; repaint(); cur = null; buf = []; $('gi').value = ''; if (me.draw) scrollTo(0, 0); }\n  const d = me.draw;\n  if (p === 'sec') say(d ? 'S\u0131ra sizde, kelime se\xE7in' : g.who + ' \xE7izecek', d ? 'Yaz\u0131 ve rakam \xE7izmek yok' : '\xC7izim TV\\'de \xE7\u0131kacak');\n  else if (p === 'son') say('Kelime: ' + g.word); else if (p === 'ciz') say();\n  $('ch').hidden = !(p === 'sec' && d); if (me.choice) $('ch').replaceChildren(...me.choice.map((x, i) => btn(x, () => send({ c: 'sec', n: i }), undefined, 'go')));\n  $('dr').hidden = !(p === 'ciz' && d); $('wo').textContent = me.word;\n  $('gf').hidden = !(p === 'ciz' && !d); if ($('gf').hidden) return;\n  $('gz').textContent = g.word; $('gi').hidden = $('gf').lastElementChild.hidden = me.knew;\n  $('gn').textContent = me.knew ? 'Bildiniz! Di\u011Ferleri bekleniyor.' : me.close ? '\"' + me.close + '\" \xE7ok yak\u0131n!' : '\xC7izim TV\\'de, ' + g.who + ' \xE7iziyor';\n}\n$('gf').onsubmit = e => { e.preventDefault(); const t = $('gi').value.trim(); if (t) send({ c: 'tahmin', t }); $('gi').value = ''; $('gi').focus(); };\n$('un').onclick = () => { flush(); send({ c: 'undo' }); }; $('cl').onclick = () => { buf = []; send({ c: 'wipe' }); };\n\n// ---------- Casus: kart bas\u0131l\u0131 tutunca a\xE7\u0131l\u0131r, yan\u0131n\u0131zdaki g\xF6remesin ----------\nfunction face(on) { $('sec').className = on ? 'op' : ''; $('sec').textContent = !on ? 'Kart\u0131n\u0131z\u0131 g\xF6rmek i\xE7in bas\u0131l\u0131 tutun' : me.spy ? 'CASUS S\u0130ZS\u0130N\u0130Z. Yeri anlamaya \xE7al\u0131\u015F\u0131n, belli etmeyin.' : 'Yer: ' + me.place; }\n$('sec').onpointerdown = e => { e.preventDefault(); face(true); }; ['pointerup', 'pointercancel', 'pointerleave'].forEach(x => $('sec').addEventListener(x, () => face(false))); $('sec').oncontextmenu = e => e.preventDefault();\nfunction casus(p) {\n  if (p === 'bitti') return say(g.res.win ? 'Casus kazand\u0131!' : 'Casus yakaland\u0131!', 'Casus: ' + g.res.spy + '. Yer: ' + g.res.place + '. ' + g.res.why);\n  if (p === 'lobi') return;\n  if (!me.in) return say('Oyun s\xFCr\xFCyor', 'Sonraki tura kat\u0131lacaks\u0131n\u0131z');\n  if (p === 'oyun' && was !== 'oyun' && was !== 'ara') { struck.clear(); guess = false; face(false); }\n  if (p === 'oy') say('Casus kim?', me.vote ? 'Oyunuz al\u0131nd\u0131, de\u011Fi\u015Ftirebilirsiniz' : '\u015E\xFCphelendi\u011Finiz ki\u015Fiye dokunun'); else if (p === 'oyun') say('\u0130lk soru: ' + g.first, 'Yer hakk\u0131nda birbirinize soru sorun');\n  $('vo').hidden = p !== 'oy'; $('vo').replaceChildren(...g.players.filter(x => x.in && x.no !== me.no).map(x => btn(x.n, () => send({ c: 'oy', n: x.no }), x.no === me.vote)));\n  places();\n}\nfunction places() {\n  $('yt').textContent = guess ? 'Hangi yerdesiniz? Yanl\u0131\u015F bilirseniz kaybedersiniz.' : 'Olas\u0131 yerler. Eledi\u011Finize dokunup \xE7izebilirsiniz.';\n  $('ye').replaceChildren(...g.places.map((x, i) => btn(x, () => { if (guess) { if (confirm('Tahmininiz: ' + x + '. Emin misiniz?')) send({ c: 'yer', n: i }); } else { struck.has(i) ? struck.delete(i) : struck.add(i); places(); } }, undefined, struck.has(i) && !guess ? 'x' : '')));\n  $('ys').textContent = guess ? 'Vazge\xE7' : 'Casus benim, yeri tahmin edece\u011Fim';\n}\n$('ys').onclick = () => { if (!me.spy) return alert('Casus siz de\u011Filsiniz.'); guess = !guess; places(); };\n\nfunction tombala(p, lob) {\n  const d = g.drawn, n = d[d.length - 1], wait = !lob && !me.play;\n  if (p === 'oyun') say(wait ? 'Oyun s\xFCr\xFCyor' : n ? String(n) : 'Ba\u015Fl\u0131yor', wait ? 'Sonraki oyuna kat\u0131lacaks\u0131n\u0131z' : d.length > 1 ? '\xD6ncekiler: ' + d.slice(-7, -1).reverse().join(', ') : 'Ka\u011F\u0131d\u0131n\u0131zda varsa dokunun');\n  if (p === 'bitti') say('Oyun bitti');\n  if (d.length > said && n) speak(String(n)); said = d.length;\n  const t = g.fresh.lastIndexOf(true), won = t >= 0 && !lob ? P[t] + ': ' + g.won[t].join(', ') : ''; $('wn').hidden = !won; $('wn').textContent = won;\n  if (won && won !== told) speak(won.replace('1.', 'birinci').replace('2.', 'ikinci')); told = won;\n  const k = JSON.stringify([me.cards, me.marks]);\n  if (k !== sig) {\n    sig = k; const s = new Set(me.marks);\n    $('cards').replaceChildren(...me.cards.map(c => { const e = mk('div', '', 'card'); c.forEach(r => { const f = r.every(x => !x || s.has(x)); r.forEach(x => { if (!x) return e.append(mk('div', '')); const b = btn(x, () => { if (g.drawn.includes(x)) { b.classList.add('m'); send({ c: 'mark', n: x }); } else { b.classList.remove('no'); b.offsetWidth; b.classList.add('no'); } }, s.has(x), (s.has(x) ? 'm' : '') + (f ? ' f' : '')); e.append(b); }); }); return e; }));\n  }\n  $('cards').hidden = wait; $('tk').hidden = !lob; $('pz').hidden = lob;\n  $('ct').replaceChildren(...[1, 2, 3].map(n => btn(n + ' ka\u011F\u0131t', () => send({ c: 'cards', n }), n === me.count)));\n  $('pz').replaceChildren(...P.map((x, i) => { const q = mk('p', x); q.append(mk('b', g.won[i] ? g.won[i].join(', ') : '')); return q; })); $('au').checked = me.auto;\n}\n$('cc').onclick = () => send({ c: 'cards', n: me.count }); $('au').onchange = () => send({ c: 'auto', on: $('au').checked }); $('vc').onchange = () => speak('Tombala');\n\n$('in').onsubmit = e => { e.preventDefault(); name = $('nm').value.trim(); if (!name) return $('nm').focus(); put('oad', name); $('nm').blur(); open(); scrollTo(0, 0); };\n[['ok', 'dogru'], ['pa', 'pas'], ['ta', 'tabu']].forEach(([b, c]) => $(b).onclick = () => send({ c, no: me.cn }));\n$('go').onclick = () => send({ c: 'go' }); $('tg').onclick = () => send({ c: 'toggle' }); $('sk').onclick = () => send({ c: 'skip' }); $('sw').onclick = () => send({ c: 'team', t: 1 - me.team });\n$('nw').onclick = () => { if (confirm('Oyun silinip ba\u015Ftan ba\u015Flas\u0131n m\u0131?')) send({ c: 'new' }); };\n$('mn').onclick = () => { if (['lobi', 'bitti'].includes(g.phase) || confirm('Oyun yar\u0131da kesilsin mi?')) send({ c: 'pick', n: '' }); };\n$('nm').value = name; open();\n</script></body></html>\n";
   }
 });
 
@@ -2470,12 +3138,12 @@ var pageScript = require_page();
 var pairScript = require_pair();
 var phoneHtml = require_phone();
 var homeHtml = require_home();
-var tabu = require_tabu();
-var gameTvHtml = require_tabu_tv();
-var gameHtml = require_tabu2();
+var oyun = require_oyun();
+var gameTvHtml = require_oyun_tv();
+var gameHtml = require_oyun2();
 var PORT = 8790;
 var HOME = "http://127.0.0.1:" + PORT + "/home";
-var GAME = "http://127.0.0.1:" + PORT + "/tabu";
+var GAME = "http://127.0.0.1:" + PORT + "/oyun";
 var FILE = "/home/owner/share/tvTarayici.json";
 var K = "_" + crypto.randomBytes(8).toString("hex");
 var SECRET = crypto.randomBytes(16).toString("hex");
@@ -2743,7 +3411,7 @@ var said = {
     move(m.x, m.y, true);
   },
   ok: function() {
-    if (st.url === GAME) game.toggle();
+    if (st.url === GAME && game.playing()) game.toggle();
     else click();
   },
   back: function() {
@@ -2966,7 +3634,7 @@ function lanIp() {
     return /^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\./.test(a);
   })[0] || out[0] || "127.0.0.1";
 }
-var game = tabu(function() {
+var game = oyun(function() {
   var base = "http://" + lanIp() + ":" + PORT + "/t", q = qrcode(0, "M");
   q.addData(base);
   q.make();
@@ -3014,7 +3682,7 @@ function unpair() {
 }
 function home() {
   var q = qr();
-  var tiles = '<a href="/tabu"><b style="background:#c8302b">T</b><span>Tabu</span></a>' + cfg.favs.slice(0, 11).map(function(f) {
+  var tiles = '<a href="/oyun"><b style="background:#c8302b">O</b><span>Oyunlar</span></a>' + cfg.favs.slice(0, 11).map(function(f) {
     return '<a href="' + esc(f.u) + '"><b style="background:hsl(' + hue(hostOf(f.u)) + ',42%,38%)">' + esc((f.t || "?").charAt(0).toUpperCase()) + "</b><span>" + esc(f.t) + "</span></a>";
   }).join("");
   var map = { CLS: phones.length ? "on" : "", QR: q.svg, ADDR: q.addr, CODE: cfg.code, TILES: tiles };
@@ -3037,7 +3705,7 @@ var server = http.createServer(function(req, res) {
   var p = url.parse(req.url).pathname;
   if (p === "/") return out(200, "text/html", phoneHtml);
   if (p === "/t") return out(200, "text/html", gameHtml);
-  if (p === "/tabu" && local(req)) return out(200, "text/html", gameTvHtml);
+  if (p === "/oyun" && local(req)) return out(200, "text/html", gameTvHtml);
   if (p === "/home" && local(req)) return out(200, "text/html", home());
   if (p === "/hello" && local(req) && /^http:\/\/(127\.0\.0\.1|localhost):8081$/.test(req.headers.origin || "")) {
     active = true;

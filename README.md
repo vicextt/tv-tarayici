@@ -24,8 +24,10 @@ Samsung TV (Tizen) için telefondan kontrol edilen sade tarayıcı. Siteleri old
 - Büyük alan imleci oynatır, dokununca tıklar. İki parmakla ya da sağdaki şeritle sayfa kayar.
 - TV'de bir yazı kutusuna tıklayın, sonra alttaki klavye satırına yazın. Yazdıklarınız anında TV'ye gider.
 
-## Tabu
-TV ana sayfasında **Tabu**'yu açın ya da telefonda adres kutusuna dokunup **Tabu**'yu seçin. Oyuncular TV'deki karekodu okutup adını yazar ve iki takıma dağılır. Kart yalnızca anlatanın ve rakip takımın telefonunda görünür, TV süreyi ve skoru gösterir. Telefonlar TV ile aynı Wi-Fi'da olmalıdır. Kelimeler `src/kartlar.txt` dosyasındadır.
+## Oyunlar
+TV ana sayfasında ya da telefondaki kumandada **Oyunlar**'ı açın. Herkes TV'deki karekodu bir kez okutup adını yazar, ilk katılan oyunu seçer ve başlatır: Tabu, Bilgi yarışması, Çiz ve tahmin et, Casus kim?, Tombala. Telefonlar TV ile aynı Wi-Fi'da olmalıdır.
+
+Kelimeler ve sorular `src/kartlar.txt` (Tabu), `src/sorular.txt` (ilk şık doğru cevap), `src/cizim.txt` ve `src/yerler.txt` dosyalarındadır.
 
 ## Güncelleme
 Tarayıcı açılışta ve 6 saatte bir bu depodaki `package.json` sürümüne bakar. Daha yenisi varsa ana sayfadayken kendiliğinden geçer. Yeni sürüm yayınlamak için sürüm numarasını artırıp `main` dalına gönderin.
