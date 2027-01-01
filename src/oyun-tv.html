@@ -6,9 +6,9 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}button{font:inherit;color:inher
 .hide{display:none!important}section{position:absolute;top:0;right:0;bottom:0;left:0;display:grid}
 .qr{background:#fff;border-radius:1vw;padding:1vh;line-height:0}.qr svg{width:100%;height:100%}
 /* Oyun seçimi */
-#menu{grid-template-columns:30vw 1fr;grid-gap:4vw;padding:6vh 4vw}#menu .qr{width:30vw;height:30vw}#menu .ad{font-size:3vh;margin-top:2vh;text-align:center;font-weight:700}
+#menu{grid-template-columns:25vw 1fr;grid-gap:3vw;padding:5vh 3vw}#menu .qr{width:25vw;height:25vw}#menu .ad{font-size:3vh;margin-top:2vh;text-align:center;font-weight:700}
 #menu h1{font-size:7vh}#menu .mu{font-size:2.800vh;margin:1vh 0 3vh}.mu{color:#cfcade}
-#gs{display:grid;grid-template-columns:1fr 1fr;grid-gap:1.200vw}#gs button{background:#38334d;border-radius:1vw;padding:2vh 1.400vw;min-height:13.500vh}#gs b{display:block;font-size:3.600vh}#gs span{font-size:2.200vh;color:#cfcade;line-height:1.35}
+#gs{display:grid;grid-template-columns:1fr 1fr 1fr;grid-gap:1vw}#gs button{background:#38334d;border-radius:1vw;padding:1.800vh 1.200vw;min-height:17vh}#gs b{display:block;font-size:3.300vh;margin-bottom:.6vh}#gs span{font-size:2.200vh;color:#cfcade;line-height:1.35}
 #mp{font-size:2.800vh;margin-top:3vh;line-height:1.5;max-height:13vh;overflow:hidden}
 /* Tabu */
 #tabu{grid-template-columns:23vw 1fr 23vw}
@@ -34,6 +34,8 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}button{font:inherit;color:inher
 #la{font-size:3.600vh;margin-top:3vh;text-align:center;font-weight:700}#od{margin-top:4vh}#od div{font-size:2.700vh;padding:1vh 0;border-bottom:1px solid #4a4466}#od b{display:block;color:#ffcf3f}
 #bo{display:grid;grid-template-columns:repeat(10,1fr);grid-gap:.45vw}#bo i{font-style:normal;background:#38334d;border-radius:.6vw;color:#a9a3c4;font-size:2vw;font-weight:700;display:flex;align-items:center;justify-content:center}#bo .on{background:#fff;color:#1d1a2b}#bo .now{background:#c2352b;color:#fff}
 #win{position:fixed;left:0;right:0;top:32vh;background:#ffcf3f;color:#2b2100;text-align:center;padding:5vh 4vw;z-index:3}#win h1{font-size:11vh;line-height:1}#win p{font-size:6vh;margin-top:2vh;font-weight:700}
+#gn{display:flex;flex-direction:column}#gh{font-size:3vh;color:#cfcade;padding-right:12vw}#gb{font-size:6vh;line-height:1.2;font-weight:700;padding:3vh 9vw 2vh 0}#gb.hf{font-size:38vh;line-height:1;text-align:center;padding:4vh 0 2vh}#gt{font-size:3.400vh;color:#cfcade;margin-bottom:2.500vh}
+#gl{display:grid;grid-template-columns:1fr 1fr;grid-gap:1.300vh 1.200vw}#gl li{background:#38334d;border-radius:.8vw;padding:1.600vh 1.300vw;font-size:3.400vh;font-weight:700;display:flex;align-items:center;justify-content:space-between;min-width:0}#gl.cok li{font-size:2.700vh;padding:1vh 1vw}#gl span{min-width:0;overflow-wrap:break-word}#gl small{display:block;font-size:2.300vh;font-weight:400;color:#e4e0f0;margin-top:.3vh}#gl b{margin-left:1vw;flex:none}#gl .ok{background:#1f7a4a}#gl .hi{background:#ffcf3f;color:#2b2100}#gl .hi small{color:#2b2100}#gl .zz{opacity:.45;text-decoration:line-through}
 #rs{margin-top:4vh;width:36vw}#rs li{display:flex;justify-content:space-between;font-size:4.400vh;padding:1.200vh 0;border-bottom:1px solid #4a4466}#rs li:first-child{color:#ffcf3f;font-weight:700}
 </style></head><body>
 <section id="menu"><div><div class="qr"></div><p class="ad"></p></div><div><h1>Oyunlar</h1><p class="mu" id="ms"></p><div id="gs"></div><p id="mp"></p></div></section>
@@ -45,6 +47,7 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}button{font:inherit;color:inher
 <div id="bq"><p id="bn"></p><div id="bs"></div><div id="ba"></div></div>
 <div id="cz"><div id="cw"></div><p id="ci"></p><canvas id="cv" width="960" height="720"></canvas></div>
 <div id="cs"><h1 id="ch"></h1><p id="cp"></p><ul id="pl"></ul></div>
+<div id="gn"><p id="gh"></p><div id="gb"></div><p id="gt"></p><ul id="gl"></ul></div>
 <div id="tm"><div><div id="ball"><div id="num"></div></div><p id="la"></p><div id="od"></div></div><div id="bo"></div></div>
 </div><div id="side"><div class="k"><div class="qr"></div><p class="ad"></p></div><h2 id="sh"></h2><ul id="sp"></ul><ul id="lg"></ul></div></section>
 <div id="win" class="hide"><h1></h1><p></p></div>
@@ -52,7 +55,8 @@ h1,h2,p,ul{margin:0;padding:0}ul{list-style:none}button{font:inherit;color:inher
 var $ = function (i) { return document.getElementById(i); }, all = function (q) { return [].slice.call(document.querySelectorAll(q)); };
 var g = null, w, end = 0, tick = 0, was = '', cnt = 0, seen = '', shown = 0, audio = null, voice = null, ink = [], cells = [], i;
 var N = ['Kırmızı', 'Mavi'], P = ['1. çinko', '2. çinko', 'Tombala'], COL = ['#1d1a2b', '#d6332a', '#1f63b5', '#1f8a4c', '#f2b705', '#8a5426', '#ffffff'], WID = [7, 18, 48];
-var GAMES = [['tabu', 'Tabu', 'Yasak kelimeleri söylemeden anlat. 4 kişi ve üstü', 'Yasak kelimeleri söylemeden takımına anlat.'], ['bilgi', 'Bilgi yarışması', 'Hızlı ve doğru bilen kazanır. 1 kişi ve üstü', 'Soru TV\'de, şıklar telefonda. Hızlı bilen daha çok puan alır.'], ['ciz', 'Çiz ve tahmin et', 'Telefonda çiz, TV\'de tahmin etsinler. 3 kişi ve üstü', 'Sırası gelen telefonunda çizer, diğerleri tahminini telefondan yazar.'], ['casus', 'Casus kim?', 'Yeri bilmeyen casusu bul. 4 kişi ve üstü', 'Herkes aynı yerdedir, casus yeri bilmez. Birbirinize soru sorup casusu bulun.'], ['tombala', 'Tombala', 'Kağıdın telefonda, sayılar TV\'de. 2 kişi ve üstü', 'TV sayıları çeker, siz kağıdınızda işaretlersiniz.']];
+var GAMES = [['tabu', 'Tabu', 'Yasak kelimeleri söylemeden anlat. 4 kişi ve üstü', 'Yasak kelimeleri söylemeden takımına anlat.'], ['bilgi', 'Bilgi yarışması', 'Hızlı ve doğru bilen kazanır. 1 kişi ve üstü', 'Soru TV\'de, şıklar telefonda. Hızlı bilen daha çok puan alır.'], ['ciz', 'Çiz ve tahmin et', 'Telefonda çiz, TV\'de tahmin etsinler. 3 kişi ve üstü', 'Sırası gelen telefonunda çizer, diğerleri tahminini telefondan yazar.'], ['casus', 'Casus kim?', 'Yeri bilmeyen casusu bul. 4 kişi ve üstü', 'Herkes aynı yerdedir, casus yeri bilmez. Birbirinize soru sorup casusu bulun.'], ['tombala', 'Tombala', 'Kağıdın telefonda, sayılar TV\'de. 2 kişi ve üstü', 'TV sayıları çeker, siz kağıdınızda işaretlersiniz.'],
+['yalan', 'Yalanı bul', 'Yalan uydur, doğruyu bul. 3 kişi ve üstü', 'Az bilinen bir soruya inandırıcı bir yalan yazın. Yalanınıza inanan da doğruyu bulmanız da puan getirir.'], ['yakin', 'Yakını bul', 'En yakın sayıyı yazan kazanır. 2 kişi ve üstü', 'Cevabı sayı olan sorular. En yakın tahmin en çok puanı alır.'], ['kim', 'Kim yapar?', 'Gizlice oyla, kime çıktığını gör. 4 kişi ve üstü', 'Soruya en çok kim uyuyorsa onu gizlice seçin. Çoğunlukla aynı kişiyi seçen puan alır.'], ['isim', 'İsim şehir', 'TV harfi çeker, telefondan doldur. 2 kişi ve üstü', 'TV harfi çeker, beş sütunu telefondan doldurursunuz. Tek bulan 20, farklı yazan 10, aynısını yazan 5 puan alır.']];
 function el(t, x, c) { var e = document.createElement(t); e.textContent = x; if (c) e.className = c; return e; }
 function vis(e, on) { e.classList.toggle('hide', !on); }
 function beep(l, d) { try { audio = audio || new AudioContext(); l.forEach(function (f, i) { var o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + i * .15; o.type = d ? 'square' : 'sine'; o.frequency.value = f; o.connect(v); v.connect(audio.destination); v.gain.setValueAtTime(d ? .12 : .2, t); v.gain.exponentialRampToValueAtTime(.001, t + (d || .25)); o.start(t); o.stop(t + (d || .25) + .02); }); } catch (e) {} }
@@ -74,14 +78,14 @@ function stroke(a, cont) {
 }
 function repaint(l) { cx.clearRect(0, 0, 960, 720); l.forEach(function (a) { stroke(a); }); }
 
-function timed() { return g && ['tur', 'soru', 'cevap', 'sec', 'ciz', 'son', 'oyun', 'oy'].indexOf(g.phase) >= 0; }
+function timed() { return g && ['menu', 'lobi', 'bitti', 'ara', 'sira'].indexOf(g.phase) < 0; }
 function clock() {
   if (!g || !g.game) return;
-  var big = g.game === 'tabu', e = $(big ? 'tc' : 'hd'), s = Math.ceil((timed() ? Math.max(0, end - Date.now()) : g.left || 0) / 1000), on = (timed() || g.phase === 'ara') && g.phase !== 'cevap' && g.phase !== 'son' && g.game !== 'tombala';
+  var big = g.game === 'tabu', e = $(big ? 'tc' : 'hd'), s = Math.ceil((timed() ? Math.max(0, end - Date.now()) : g.left || 0) / 1000), on = (timed() || g.phase === 'ara') && g.phase !== 'cevap' && g.phase !== 'son' && g.phase !== 'harf' && g.game !== 'tombala';
   var t = !on ? '' : g.game === 'casus' ? Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) : String(s);
   if (e.textContent !== t) e.textContent = t;
   e.className = !on ? 'hide' : s <= 10 ? 'z' : '';
-  if (on && timed() && g.phase !== 'sec' && s <= 5 && s > 0 && s !== tick) beep([880]); tick = s;
+  if (on && timed() && !(g.game === 'ciz' && g.phase === 'sec') && g.phase !== 'kontrol' && s <= 5 && s > 0 && s !== tick) beep([880]); tick = s;
 }
 setInterval(clock, 200);
 function names(l) { return l.map(function (p) { return p.n; }).join(', '); }
@@ -106,8 +110,8 @@ function rank() { return g.players.slice().sort(function (a, b) { return (b.s ||
 function info() { return GAMES.filter(function (x) { return x[0] === g.game; })[0]; }
 
 function oda() {
-  var ph = g.phase, lob = ph === 'lobi', fin = ph === 'bitti', l = rank(), board = fin && (g.game === 'bilgi' || g.game === 'ciz');
-  vis($('lo'), lob || board || fin && g.game === 'casus'); vis($('bq'), g.game === 'bilgi' && !lob && !fin); vis($('cz'), g.game === 'ciz' && !lob && !fin); vis($('cs'), g.game === 'casus' && !lob && !fin); vis($('tm'), g.game === 'tombala' && !lob);
+  var ph = g.phase, lob = ph === 'lobi', fin = ph === 'bitti', l = rank(), yeni = ['yalan', 'yakin', 'kim', 'isim'].indexOf(g.game) >= 0, board = fin && (g.game === 'bilgi' || g.game === 'ciz' || yeni);
+  vis($('lo'), lob || board || fin && g.game === 'casus'); vis($('bq'), g.game === 'bilgi' && !lob && !fin); vis($('cz'), g.game === 'ciz' && !lob && !fin); vis($('cs'), g.game === 'casus' && !lob && !fin); vis($('tm'), g.game === 'tombala' && !lob); vis($('gn'), yeni && !lob && !fin);
   all('.lq').forEach(function (e) { vis(e, lob); }); $('rs').textContent = '';
   if (lob) { $('lh').textContent = info()[1]; $('ls').textContent = info()[3] + ' ' + ready(); }
   if (board) {
@@ -138,6 +142,32 @@ function oda() {
     if (!$('pl').children.length) g.places.forEach(function (p) { $('pl').appendChild(el('li', p)); });
   }
   if (g.game === 'tombala' && !lob) tombala();
+  if (yeni && !lob && !fin) ortak(ph);
+}
+function big(n) { return n >= 10000 ? String(n).replace(/\B(?=(\d{3})+$)/g, '.') : String(n); }
+// Yalanı bul, Yakını bul, Kim yapar ve İsim şehir aynı düzeni kullanır: başlık, soru, kutular
+function ortak(ph) {
+  var G = g.game, l = [], tip = '', q = ph === 'ara' ? '' : g.q, head = (G === 'isim' ? 'Tur ' : 'Soru ') + (g.idx + 1) + ' / ' + g.count;
+  function row(t, r, c, s) { l.push([t, r, c, s]); }
+  if (ph === 'ara') { q = 'Duraklatıldı'; tip = 'Sürdürmek için Tamam'; }
+  else if (G === 'yakin') {
+    if (ph === 'soru') tip = 'Tahmininizi telefondan yazın (' + g.unit + ')';
+    else { tip = 'Doğru cevap: ' + big(g.right) + ' ' + g.unit; g.rows.slice(0, 12).forEach(function (r, i) { row(r.n + ': ' + big(r.v), r.w ? '+' + r.w : '', i ? '' : 'hi'); }); }
+  } else if (G === 'yalan') {
+    tip = ph === 'yaz' ? 'Herkes telefonuna inandırıcı bir yalan yazsın' : ph === 'sec' ? 'Doğrusu hangisi? Telefondan seçin' : 'Yeşil olan doğru';
+    g.list.forEach(function (o) { var s = ph !== 'cevap' ? '' : (o.ok ? '' : o.by.length ? 'Uyduran: ' + o.by.join(', ') : 'Hazır yalan') + (o.who.length ? (o.ok ? '' : '. ') + 'Seçen: ' + o.who.join(', ') : ''); row(o.t, '', o.ok ? 'ok' : '', s); });
+  } else if (G === 'kim') {
+    if (ph === 'soru') tip = 'Telefondan gizlice seçin, kendinizi de seçebilirsiniz'; else { tip = g.rows.length ? '' : 'Kimse oy vermedi'; g.rows.slice(0, 12).forEach(function (r) { row(r.n, r.c + ' oy', r.top ? 'hi' : ''); }); }
+  } else {
+    q = g.letter; tip = ph === 'harf' ? 'Hazırlanın' : ph === 'yaz' ? (g.ended ? g.ended + ' bitirdi, son saniyeler!' : g.cats.join(', ')) : 'Yanlış bulduğunuza telefondan itiraz edin';
+    if (ph === 'kontrol') { q = g.cats[g.cat] + ' (' + g.letter + ')'; if (!g.rows.length) tip = 'Kimse yazmadı'; g.rows.slice(0, 16).forEach(function (r) { row(r.t, r.w ? '+' + r.w : '0', r.w ? '' : 'zz', r.n + (r.x ? ', ' + r.x + ' itiraz' : '')); }); }
+  }
+  $('gh').textContent = head; $('gb').textContent = q; $('gb').className = G === 'isim' && (ph === 'harf' || ph === 'yaz') ? 'hf' : ''; $('gt').textContent = tip; $('gt').style.textAlign = $('gb').className ? 'center' : '';
+  $('gl').textContent = ''; $('gl').className = l.length > 8 ? 'cok' : '';
+  l.forEach(function (r) { var li = el('li', '', r[2]), s = el('span', r[0]); if (r[3]) s.appendChild(el('small', r[3])); li.appendChild(s); if (r[1]) li.appendChild(el('b', r[1])); $('gl').appendChild(li); });
+  if (ph !== was && (ph === 'cevap' || ph === 'sec')) beep([660, 880]);
+  if (ph === 'harf' && was !== 'harf') { beep([523, 784]); speak(g.letter); }
+  if (G === 'isim' && ph === 'kontrol' && was === 'yaz') beep([392, 330, 262]);
 }
 function tombala() {
   var d = g.drawn, n = d[d.length - 1], i, t = -1;

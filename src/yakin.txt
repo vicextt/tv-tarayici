@@ -1,0 +1,70 @@
+Galata Kulesi yerden kaç metre yüksekliktedir?|63|metre
+Eyfel Kulesi anteniyle birlikte kaç metredir?|330|metre
+Everest Dağı kaç metredir?|8849|metre
+Ağrı Dağı kaç metredir?|5137|metre
+Uludağ kaç metredir?|2543|metre
+Burj Khalifa kaç metredir?|828|metre
+Keops Piramidi ilk yapıldığında yaklaşık kaç metreydi?|146|metre
+Özgürlük Heykeli kaidesiyle birlikte kaç metredir?|93|metre
+Van Gölü'nün yüz ölçümü kaç kilometrekaredir?|3713|km²
+Nil Nehri yaklaşık kaç kilometredir?|6650|km
+Kızılırmak kaç kilometredir?|1355|km
+Çin Seddi bütün kollarıyla kaç kilometre ölçüldü?|21196|km
+1915 Çanakkale Köprüsü'nün orta açıklığı kaç metredir?|2023|metre
+İstanbul'daki ilk Boğaz köprüsü hangi yıl açıldı?|1973|yılı
+Fatih Sultan Mehmet Köprüsü hangi yıl açıldı?|1988|yılı
+Marmaray hangi yıl açıldı?|2013|yılı
+Ayasofya hangi yıl tamamlandı?|537|yılı
+Titanik hangi yıl battı?|1912|yılı
+Eyfel Kulesi hangi yıl tamamlandı?|1889|yılı
+Telefonun patenti hangi yıl alındı?|1876|yılı
+İlk iPhone hangi yıl satışa çıktı?|2007|yılı
+YouTube hangi yıl kuruldu?|2005|yılı
+Facebook hangi yıl kuruldu?|2004|yılı
+Google hangi yıl kuruldu?|1998|yılı
+Vikipedi hangi yıl açıldı?|2001|yılı
+TRT ilk televizyon yayınını hangi yıl yaptı?|1968|yılı
+Galatasaray hangi yıl kuruldu?|1905|yılı
+Fenerbahçe hangi yıl kuruldu?|1907|yılı
+Beşiktaş hangi yıl kuruldu?|1903|yılı
+Trabzonspor hangi yıl kuruldu?|1967|yılı
+Fransız Devrimi hangi yıl başladı?|1789|yılı
+İlk modern Olimpiyat Oyunları hangi yıl yapıldı?|1896|yılı
+İlk futbol Dünya Kupası hangi yıl oynandı?|1930|yılı
+Ay, Dünya'ya ortalama kaç kilometre uzaktadır?|384400|km
+Dünya'nın ekvatordaki çevresi kaç kilometredir?|40075|km
+Ay'ın çapı kaç kilometredir?|3474|km
+Işık saniyede kaç kilometre yol alır?|299792|km
+Güneş ışığı Dünya'ya yaklaşık kaç saniyede ulaşır?|500|saniye
+Mars'ta bir yıl kaç Dünya günü sürer?|687|gün
+Merkür'de bir yıl kaç Dünya günü sürer?|88|gün
+Neptün'ün bir yılı yaklaşık kaç Dünya yılıdır?|165|yıl
+İnsan kalbi bir günde yaklaşık kaç kez atar?|100000|kez
+Filin hamileliği yaklaşık kaç ay sürer?|22|ay
+Kedinin hamileliği yaklaşık kaç gün sürer?|65|gün
+İneğin hamileliği yaklaşık kaç gün sürer?|283|gün
+Tavuk yumurtasından civciv kaç günde çıkar?|21|gün
+Çitanın en yüksek hızı yaklaşık saatte kaç kilometredir?|110|km
+Zürafanın boynunda kaç omur vardır?|7|omur
+İstanbul'un kaç ilçesi vardır?|39|ilçe
+Ankara'nın kaç ilçesi vardır?|25|ilçe
+Türkiye'nin kaç ili vardır?|81|il
+Birleşmiş Milletler'e üye kaç ülke vardır?|193|ülke
+Almanya kaç eyaletten oluşur?|16|eyalet
+Kur'an-ı Kerim'de kaç sure vardır?|114|sure
+Okey takımında toplam kaç taş vardır?|106|taş
+Domino takımında kaç taş vardır?|28|taş
+Rubik küpünde toplam kaç renkli kare vardır?|54|kare
+Basketbol çemberi yerden kaç santimetre yüksektedir?|305|cm
+Futbol kalesi kaç santimetre genişliktedir?|732|cm
+Erkekler voleybolda file kaç santimetredir?|243|cm
+Maraton tam olarak kaç metredir?|42195|metre
+Bir günde kaç dakika vardır?|1440|dakika
+Bir haftada kaç saat vardır?|168|saat
+Bir mil kaç metredir?|1609|metre
+Bir deniz mili kaç metredir?|1852|metre
+365 günlük bir yılda kaç saniye vardır?|31536000|saniye
+Altın kaç derecede erir?|1064|°C
+Demir kaç derecede erir?|1538|°C
+Güneş'in yüzeyi yaklaşık kaç derecedir?|5500|°C
+"Titanic" filmi kaç Oscar kazandı?|11|Oscar

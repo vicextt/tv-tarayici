@@ -1,14 +1,7 @@
 // Çiz ve tahmin et: kelime yalnızca çizene gider, çizim TV'ye akar, tahminler telefondan yazılır.
 var WORDS = require('./cizim.txt').split('\n').filter(Boolean);
-var deck = [], MAP = { 'ı': 'i', 'ç': 'c', 'ş': 's', 'ğ': 'g', 'ü': 'u', 'ö': 'o', 'â': 'a', 'î': 'i', 'û': 'u' };
-function norm(s) { return s.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase().replace(/[ıçşğüöâîû]/g, function (c) { return MAP[c]; }).replace(/[^a-z0-9]/g, ''); }
-function near(a, b) {
-  if (Math.abs(a.length - b.length) > 1) return false;
-  var i = 0, j = a.length, k = b.length;
-  while (i < j && i < k && a[i] === b[i]) i++;
-  while (j > i && k > i && a[j - 1] === b[k - 1]) { j--; k--; }
-  return j - i < 2 && k - i < 2;
-}
+var metin = require('./metin.js'), norm = metin.norm, near = metin.near;
+var deck = [];
 
 module.exports = function (hub) {
   // phase: lobi, sec (çizen kelime seçiyor), ciz, son, ara, bitti

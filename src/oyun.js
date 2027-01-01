@@ -1,7 +1,7 @@
 // Oyun salonu: oyuncular bir kez katılır, kurucu oyunu seçer. TV ortak ekranı, telefonlar kişiye özel bilgiyi gösterir.
 // Her oyun: phase, need(), start(), view() herkese, mine(p) yalnızca o kişiye, tag(p) oyuncu listesine, msg(p, m) değiştiyse true
 var crypto = require('crypto');
-var GAMES = { tabu: require('./tabu.js'), bilgi: require('./bilgi.js'), ciz: require('./ciz.js'), casus: require('./casus.js'), tombala: require('./tombala.js') };
+var GAMES = { tabu: require('./tabu.js'), bilgi: require('./bilgi.js'), ciz: require('./ciz.js'), casus: require('./casus.js'), tombala: require('./tombala.js'), yakin: require('./yakin.js'), yalan: require('./yalan.js'), kim: require('./kim.js'), isim: require('./isim.js') };
 
 // Duraklatılabilen sayaç
 function Clock() {

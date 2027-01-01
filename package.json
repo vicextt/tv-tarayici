@@ -1,7 +1,7 @@
 {
   "name": "tv-tarayici",
   "appName": "TV Tarayıcı",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "description": "Telefondan kontrol edilen sade tarayıcı",
   "packageType": "app",
   "appPath": "index.html",
